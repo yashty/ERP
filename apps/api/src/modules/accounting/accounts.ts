@@ -3,7 +3,7 @@ import { onCompanyCreated } from '../../kernel/company-hooks.ts';
 import { financialYearOf, todayInIndia } from '@erp/shared';
 import { AppError, notFound } from '../../kernel/errors.ts';
 import { stale } from '../masters/index.ts';
-import { type Ctx, toDate } from './common.ts';
+import { type Ctx, toDate } from '../../kernel/context.ts';
 import { ensureYear } from './ledger.ts';
 
 onCompanyCreated(async (tx, tenantId, { userId: createdBy }) => {

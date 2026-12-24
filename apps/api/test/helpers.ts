@@ -143,6 +143,23 @@ export class Company {
     });
     return id;
   }
+  /** A stocked item counted in pieces, and in boxes of 12. */
+  async item(name: string, more: object = {}): Promise<{ itemId: string; unitId: string; boxId: string }> {
+    const units = await this.get<{ id: string; code: string }[]>('units');
+    const unitOf = (code: string) => units.find((unit) => unit.code === code)?.id ?? '';
+    const [unitId, boxId] = [unitOf('PCS'), unitOf('BOX')];
+    const { id } = await this.send<{ id: string }>('post', 'items', {
+      name, sku: null, barcode: null, kind: 'stocked', hsnCode: null, groupId: null, unitId,
+      packs: [{ unitId: boxId, quantity: '12' }], mrp: null, salePrice: null, trackBatch: false, trackExpiry: false,
+      isActive: true, ...more,
+    });
+    return { itemId: id, unitId, boxId };
+  }
+  async warehouse(name?: string): Promise<string> {
+    if (!name) return (await this.get<{ id: string; isDefault: boolean }[]>('warehouses')).find((w) => w.isDefault)?.id ?? '';
+    const place = { line1: null, city: null, stateCode: null, pincode: null };
+    return (await this.send<{ id: string }>('post', 'warehouses', { name, ...place, isDefault: false, isActive: true })).id;
+  }
   /** Account ids by role, or by name for accounts without one. */
   async accounts(): Promise<Record<string, string>> {
     const rows = await this.get<{ id: string; name: string; role: string | null }[]>('accounts');

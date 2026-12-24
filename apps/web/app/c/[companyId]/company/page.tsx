@@ -5,13 +5,14 @@ import {
   GST_SCHEMES,
   gstinCheckDigitFits,
   isGstin,
+  type StockSetting,
   stateOfGstin,
   updateCompanyDetailsSchema,
 } from '@erp/shared';
 import { useTranslations } from 'next-intl';
 import { type FormEvent, useState } from 'react';
 import { useCompany } from '../../../../components/company.tsx';
-import { SelectField, StateField, TextField, useForm } from '../../../../components/form.tsx';
+import { CheckField, SelectField, StateField, TextField, useForm } from '../../../../components/form.tsx';
 import { Done, ErrorNote, Loading } from '../../../../components/ui.tsx';
 import { useChange, useLoad } from '../../../../lib/hooks.ts';
 
@@ -40,7 +41,31 @@ export default function CompanyPage() {
       ) : (
         <Loading />
       )}
+      <StockSettings />
     </>
+  );
+}
+
+function StockSettings() {
+  const t = useTranslations('stock');
+  const { path, can } = useCompany();
+  const { data, error, reload } = useLoad<StockSetting>(`${path}/stock-settings`);
+  const { busy, error: failed, run } = useChange();
+  if (error?.code === 'forbidden') return null;
+  return (
+    <section className="panel stack tight">
+      <h2>{t('settings')}</h2>
+      <CheckField
+        label={t('allowNegative')}
+        checked={data?.allowNegativeStock ?? false}
+        disabled={!data || busy || !can('company.manage')}
+        onCheck={(allowNegativeStock) => {
+          if (data) void run('PUT', `${path}/stock-settings`, { allowNegativeStock, rowVersion: data.rowVersion }).then(reload);
+        }}
+      />
+      <p className="small muted">{t('allowNegativeHelp')}</p>
+      <ErrorNote error={error ?? failed} onRetry={reload} />
+    </section>
   );
 }
 

@@ -14,7 +14,7 @@ import { defineCommand } from '../../kernel/approvals.ts';
 import { notFound } from '../../kernel/errors.ts';
 import { issueNumber } from '../../kernel/numbering.ts';
 import { matchLines } from './bank.ts';
-import { type Ctx, invalid, need, toDate } from './common.ts';
+import { type Ctx, invalid, need, toDate } from '../../kernel/context.ts';
 import { outstanding, type Outstanding, type PostLine, postJournal, ROLE_OF_SIDE } from './ledger.ts';
 
 const PAGE = 50;

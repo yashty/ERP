@@ -3,7 +3,7 @@ import type { z } from 'zod';
 import { defineCommand, submit } from '../../kernel/approvals.ts';
 import { decryptField, encryptField } from '../../kernel/crypto.ts';
 import { notFound } from '../../kernel/errors.ts';
-import type { Ctx } from './common.ts';
+import type { Ctx } from '../../kernel/context.ts';
 
 /** Where a supplier is paid. Changing it is a common fraud, so a second person confirms each change. */
 

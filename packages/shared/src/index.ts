@@ -6,3 +6,6 @@ export * from './contracts.ts';
 export * from './gst.ts';
 export * from './masters.ts';
 export * from './accounting.ts';
+export * from './documents.ts';
+export * from './stock.ts';
+export * from './purchases.ts';

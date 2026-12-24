@@ -30,12 +30,27 @@ export const APPROVAL_TRIGGERS = {
   journal_amount: '50000.00',
   supplier_bank: null,
   period_reopen: null,
+  purchase_order: '100000.00',
+  bill_variance: '500.00',
+  stock_adjustment: '5000.00',
 } as const satisfies Record<string, string | null>;
 export type ApprovalTrigger = keyof typeof APPROVAL_TRIGGERS;
 export const approvalTriggerSchema = z.enum(
   Object.keys(APPROVAL_TRIGGERS) as [ApprovalTrigger, ...ApprovalTrigger[]],
 );
-export const APPROVAL_TYPES = ['receipt', 'payment', 'contra', 'journal', 'write_off', 'supplier_bank', 'period_reopen'] as const;
+export const APPROVAL_TYPES = [
+  'receipt',
+  'payment',
+  'contra',
+  'journal',
+  'write_off',
+  'supplier_bank',
+  'period_reopen',
+  'purchase_order',
+  'supplier_bill',
+  'stock_adjustment',
+  'stock_count',
+] as const;
 export type ApprovalType = (typeof APPROVAL_TYPES)[number];
 /** `no_right`: the person may prepare this document, but not post it. */
 const reason = z.union([approvalTriggerSchema, z.literal('no_right')]);
@@ -173,6 +188,10 @@ export const JOURNAL_SOURCES = [
   'allocation',
   'write_off',
   'year_close',
+  'goods_receipt',
+  'supplier_bill',
+  'purchase_return',
+  'stock_adjustment',
 ] as const;
 export type JournalSource = (typeof JOURNAL_SOURCES)[number];
 

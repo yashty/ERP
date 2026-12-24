@@ -3,12 +3,23 @@ import { useTranslations } from 'next-intl';
 import { type ReactNode, useEffect, useRef } from 'react';
 import type { ApiError } from '../lib/api.ts';
 
+/** Errors that can say what is short, and by how much. */
+const DETAILED = ['not_enough_stock', 'quantity_left', 'total_differs'] as const;
+
 export function ErrorNote({ error, onRetry }: { error?: ApiError | undefined; onRetry?: () => void }) {
   const t = useTranslations();
   if (!error) return null;
+  const detail = DETAILED.find((code) => code === error.code);
   return (
     <div className="note error" role="alert">
       <p>{t(`errors.${error.code}`)}</p>
+      {detail && error.fields.length > 0 ? (
+        <ul>
+          {error.fields.map(({ path, message }) => (
+            <li key={path}>{t(`errorDetails.${detail}`, { name: path, left: message })}</li>
+          ))}
+        </ul>
+      ) : null}
       {error.code === 'internal_error' && error.requestId ? (
         <p className="small">{t('app.reference', { id: error.requestId })}</p>
       ) : null}

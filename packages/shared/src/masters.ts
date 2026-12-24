@@ -226,7 +226,7 @@ export type SearchResult = z.infer<typeof searchResultSchema>;
 
 // Excel import --------------------------------------------------------------------------------
 
-export const IMPORT_KINDS = ['customers', 'suppliers', 'items', 'customer_dues', 'supplier_dues'] as const;
+export const IMPORT_KINDS = ['customers', 'suppliers', 'items', 'customer_dues', 'supplier_dues', 'opening_stock'] as const;
 export type ImportKind = (typeof IMPORT_KINDS)[number];
 export const MAX_IMPORT_ROWS = 5000;
 export const MAX_IMPORT_BYTES = 5 * 1024 * 1024;
@@ -249,6 +249,7 @@ const DUES_COLUMNS = ['partyName', 'billNumber', 'billDate', 'dueDate', 'dueAmou
 export const IMPORT_COLUMNS = {
   customer_dues: DUES_COLUMNS,
   supplier_dues: DUES_COLUMNS,
+  opening_stock: ['itemName', 'warehouse', 'batchNumber', 'expiryDate', 'quantity', 'unitCost'],
   customers: [...PARTY_COLUMNS, 'creditLimit', 'creditDays', 'priceList'],
   suppliers: PARTY_COLUMNS,
   items: [
@@ -279,6 +280,7 @@ export const REQUIRED_COLUMNS: Record<ImportKind, readonly ImportColumn[]> = {
   items: ['name', 'unit'],
   customer_dues: ['partyName', 'billNumber', 'billDate', 'dueAmount'],
   supplier_dues: ['partyName', 'billNumber', 'billDate', 'dueAmount'],
+  opening_stock: ['itemName', 'quantity', 'unitCost'],
 };
 
 export const IMPORT_STATUSES = ['mapping', 'review', 'importing', 'done', 'cancelled', 'failed'] as const;

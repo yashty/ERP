@@ -3,7 +3,7 @@ import { Money, type Reconciliation } from '@erp/shared';
 import { v7 as uuidv7 } from 'uuid';
 import { AppError, notFound } from '../../kernel/errors.ts';
 import { readAmount, readDate, readSheet } from '../masters/index.ts';
-import { type Ctx, invalid, toDate } from './common.ts';
+import { type Ctx, invalid, toDate } from '../../kernel/context.ts';
 
 /** How many lines of each kind the screen shows at a time. */
 const SHOWN = 300;

@@ -42,6 +42,12 @@ export const TITLES: Record<ImportColumn, string> = {
   kind: 'Type',
   trackBatch: 'Track batch',
   trackExpiry: 'Track expiry',
+  itemName: 'Item',
+  warehouse: 'Warehouse',
+  batchNumber: 'Batch number',
+  expiryDate: 'Expiry date',
+  quantity: 'Quantity',
+  unitCost: 'Cost per unit',
 };
 
 /** Other titles people and Tally use, without spaces or punctuation. */
@@ -75,6 +81,12 @@ const ALSO: Partial<Record<ImportColumn, string[]>> = {
   kind: ['itemtype'],
   trackBatch: ['batch'],
   trackExpiry: ['expiry'],
+  itemName: ['itemname', 'name', 'stockitem', 'productname', 'product', 'itemcode', 'sku', 'particulars', 'आइटम'],
+  warehouse: ['godown', 'location', 'store', 'गोदाम'],
+  batchNumber: ['batchno', 'batch', 'lotno', 'lot'],
+  expiryDate: ['expiry', 'exp', 'expdate', 'expirydt'],
+  quantity: ['qty', 'closingqty', 'closingstock', 'stock', 'closingquantity', 'मात्रा'],
+  unitCost: ['rate', 'cost', 'costprice', 'purchaserate', 'price', 'unitprice'],
 };
 
 const plain = (text: string) => text.toLowerCase().replaceAll(/[^\p{L}\p{M}\p{N}]/gu, '');

@@ -4,7 +4,7 @@ import { defineCommand } from '../../kernel/approvals.ts';
 import { AppError, notFound } from '../../kernel/errors.ts';
 import { issueNumber } from '../../kernel/numbering.ts';
 import { stale } from '../masters/index.ts';
-import { type Ctx, fromDate, invalid, need, toDate } from './common.ts';
+import { type Ctx, fromDate, invalid, need, toDate } from '../../kernel/context.ts';
 import { accountIds, type PostLine, postJournal, reverseJournal } from './ledger.ts';
 
 const PAGE = 50;

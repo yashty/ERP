@@ -64,7 +64,15 @@
     "own_request": "Someone else must approve what you prepared.",
     "account_in_use": "This account is in use, so its type cannot change and it cannot be switched off.",
     "control_account": "The app keeps one of these accounts itself. Use the customer, supplier or stock screens instead.",
-    "books_started": "The books already have entries, so the start date is fixed."
+    "books_started": "The books already have entries, so the start date is fixed.",
+    "not_enough_stock": "There is not enough stock.",
+    "not_enough_stock_then": "There was not enough stock on that date. Goods that came later cannot go out before they came.",
+    "item_in_use": "This item has stock entries, so its unit, type and batch settings cannot change.",
+    "quantity_left": "This is more than what is left.",
+    "has_later_documents": "Another document depends on this one. Cancel that first.",
+    "duplicate_bill": "This bill number of this supplier is already entered this year.",
+    "nothing_to_post": "There is nothing left to do here.",
+    "total_differs": "The total on the bill does not match the lines and GST you entered."
   },
   "auth": {
     "password": "Password",
@@ -100,7 +108,7 @@
     "users": "Users",
     "series": "Number series",
     "audit": "Audit log",
-    "none": "Nothing here for your role yet. Sales, stock and purchase screens are coming.",
+    "none": "Nothing here for your role yet. Ask an owner of the company.",
     "customers": "Customers",
     "suppliers": "Suppliers",
     "items": "Items",
@@ -136,7 +144,18 @@
     "limits": "Approval rules",
     "customer_dues": "Customer dues",
     "supplier_dues": "Supplier dues",
-    "menu": "Menu"
+    "menu": "Menu",
+    "stock": "Stock",
+    "stockTransfers": "Stock transfers",
+    "adjustments": "Adjustments",
+    "counts": "Stock count",
+    "expiring": "Expiring",
+    "reorder": "To order",
+    "purchaseOrders": "Orders",
+    "goodsReceipts": "Goods received",
+    "bills": "Bills",
+    "purchaseReturns": "Returns",
+    "opening_stock": "Opening stock"
   },
   "roles": {
     "owner": "Owner",
@@ -273,7 +292,25 @@
       "tds": "TDS (₹)",
       "holder_name": "Account holder",
       "ifsc": "IFSC",
-      "last4": "Last 4 digits"
+      "last4": "Last 4 digits",
+      "allow_negative_stock": "Allow stock below zero",
+      "batch_number": "Batch number",
+      "expiry_date": "Expiry date",
+      "level": "Order below",
+      "order_quantity": "How many to order",
+      "order_date": "Date",
+      "receipt_date": "Date",
+      "return_date": "Date",
+      "transfer_date": "Date",
+      "received_date": "Arrived on",
+      "count_date": "Date",
+      "adjustment_date": "Date",
+      "supplier_number": "Supplier's bill number",
+      "total": "Total (₹)",
+      "reason": "Reason",
+      "notes": "Note",
+      "is_cancelled": "Cancelled",
+      "is_closed": "Closed"
     },
     "values": {
       "yes": "Yes",
@@ -293,7 +330,8 @@
       "waiting": "Waiting",
       "approved": "Approved",
       "rejected": "Rejected",
-      "withdrawn": "Withdrawn"
+      "withdrawn": "Withdrawn",
+      "posted": "Finished"
     },
     "tables": {
       "tenant": "company",
@@ -324,7 +362,17 @@
       "money_voucher": "receipt or payment",
       "party_bank": "supplier's bank details",
       "bank_statement": "bank statement",
-      "bank_match": "bank match"
+      "bank_match": "bank match",
+      "inventory_setting": "Stock settings",
+      "batch": "Batch",
+      "stock_transfer": "Stock transfer",
+      "stock_count": "Stock count",
+      "stock_adjustment": "Stock adjustment",
+      "reorder_rule": "Order reminder",
+      "purchase_order": "Purchase order",
+      "goods_receipt": "Goods receipt",
+      "supplier_bill": "Supplier bill",
+      "purchase_return": "Purchase return"
     },
     "system": "The system"
   },
@@ -391,7 +439,32 @@
     "to": "To",
     "threshold": "Limit (₹)",
     "booksFrom": "Books start on",
-    "side": "Who owes"
+    "side": "Who owes",
+    "quantity": "Quantity",
+    "warehouse": "Warehouse",
+    "fromWarehouse": "From warehouse",
+    "toWarehouse": "To warehouse",
+    "expectedDate": "Expected on",
+    "discountPercent": "Discount %",
+    "batchNumber": "Batch number",
+    "expiryDate": "Expiry date",
+    "batch": "Batch",
+    "deliveryNote": "Supplier's delivery note",
+    "supplierNumber": "Supplier's bill number",
+    "entryDate": "Entry date",
+    "charges": "Freight and other charges (₹)",
+    "chargesTo": "Add these charges to",
+    "cgst": "CGST (₹)",
+    "sgst": "SGST or UTGST (₹)",
+    "igst": "IGST (₹)",
+    "cess": "Cess (₹)",
+    "total": "Total on the bill (₹)",
+    "description": "Description",
+    "itemName": "Item",
+    "unitCost": "Cost per unit (₹)",
+    "level": "Order when below",
+    "orderQuantity": "How many to order",
+    "adjustmentReason": "What happened"
   },
   "hints": {
     "name": "Enter a name of 2 to 200 letters.",
@@ -456,7 +529,32 @@
     "to": "Choose a date on or after the start.",
     "threshold": "Enter an amount like 50000.",
     "booksFrom": "Choose the first day of a month.",
-    "side": "Choose one."
+    "side": "Choose one.",
+    "quantity": "Enter a number above zero.",
+    "warehouse": "Choose a warehouse.",
+    "fromWarehouse": "Choose a warehouse.",
+    "toWarehouse": "Choose a different warehouse.",
+    "expectedDate": "Use a date after the order.",
+    "discountPercent": "Enter 0 to 100.",
+    "batchNumber": "Enter the batch number on the pack.",
+    "expiryDate": "Enter the expiry date on the pack.",
+    "batch": "Choose a batch.",
+    "deliveryNote": "Use at most 50 letters.",
+    "supplierNumber": "Enter the number printed on the bill.",
+    "entryDate": "Use the bill date or later.",
+    "charges": "Enter an amount like 250.",
+    "chargesTo": "Choose where these charges go.",
+    "cgst": "Enter the amount on the bill.",
+    "sgst": "Enter the amount on the bill.",
+    "igst": "Enter the amount on the bill.",
+    "cess": "Enter the amount on the bill.",
+    "total": "Enter the total printed on the bill.",
+    "description": "Use at most 200 letters.",
+    "itemName": "Use the name or code of an item you keep in stock.",
+    "unitCost": "Enter a price like 12.50.",
+    "level": "Enter a number.",
+    "orderQuantity": "Enter a number above zero.",
+    "adjustmentReason": "Choose what happened."
   },
   "masters": {
     "search": "Search",
@@ -728,7 +826,11 @@
       "contra": "Transfer",
       "allocation": "Advance used",
       "write_off": "Write-off",
-      "year_close": "Year closing"
+      "year_close": "Year closing",
+      "goods_receipt": "Goods received",
+      "supplier_bill": "Supplier bill",
+      "purchase_return": "Purchase return",
+      "stock_adjustment": "Stock adjustment"
     }
   },
   "reports": {
@@ -782,7 +884,7 @@
     "theyOwe": "Customer owes us",
     "weOwe": "We owe the supplier",
     "save": "Save opening balances",
-    "stockLater": "Enter customers' and suppliers' dues below, bill by bill. Opening stock comes in with your items."
+    "stockLater": "Enter customers' and suppliers' dues below, bill by bill. Bring opening stock from Excel, or enter it under Stock, Adjustments."
   },
   "periods": {
     "help": "Close a month once its GST returns are filed, so nothing in it can change.",
@@ -801,7 +903,7 @@
     "marchHelp": "Closing March also closes the year: profit moves to retained earnings.",
     "checks": {
       "earlier_open": "{ok, select, yes {Earlier months are closed} other {Close the earlier months first}}",
-      "records_differ": "{ok, select, yes {Dues agree with the ledger} other {Dues do not agree with the ledger. Contact support}}",
+      "records_differ": "{ok, select, yes {Dues and stock agree with the ledger} other {Dues or stock do not agree with the ledger. Contact support}}",
       "opening_difference": "{ok, select, yes {Opening balances are complete} other {Opening balances do not add up yet}}",
       "approvals_waiting": "{ok, select, yes {Nothing waits for approval} other {{count} waiting for approval}}",
       "bank_unmatched": "{ok, select, yes {Bank statement lines are matched} other {{count} bank lines are not matched}}"
@@ -825,14 +927,21 @@
       "journal": "Journal",
       "write_off": "Write-off",
       "supplier_bank": "Supplier's bank details",
-      "period_reopen": "Reopen a month"
+      "period_reopen": "Reopen a month",
+      "purchase_order": "Purchase order",
+      "supplier_bill": "Supplier bill",
+      "stock_adjustment": "Stock adjustment",
+      "stock_count": "Stock count"
     },
     "reasons": {
       "payment_amount": "Large payment",
       "journal_amount": "Large journal",
       "supplier_bank": "Bank details changed",
       "period_reopen": "Closed month",
-      "no_right": "Prepared by someone who cannot post it"
+      "no_right": "Prepared by someone who cannot post it",
+      "purchase_order": "Large order",
+      "bill_variance": "Bill differs from the goods received",
+      "stock_adjustment": "Large stock correction"
     }
   },
   "limits": {
@@ -847,7 +956,10 @@
       "payment_amount": "Payments",
       "journal_amount": "Journals and write-offs",
       "supplier_bank": "Supplier's bank details",
-      "period_reopen": "Reopening a closed month"
+      "period_reopen": "Reopening a closed month",
+      "purchase_order": "Purchase orders",
+      "bill_variance": "Bills that differ from the goods received (by this much, or by 1%)",
+      "stock_adjustment": "Stock corrections"
     }
   },
   "rolesPage": {
@@ -870,7 +982,13 @@
       "payments": "Money paid",
       "periods": "Month closing",
       "approvals": "Approval rules",
-      "supplier_bank": "Suppliers' bank details"
+      "supplier_bank": "Suppliers' bank details",
+      "costs": "Cost of goods",
+      "stock": "Stock",
+      "purchase_orders": "Purchase orders",
+      "goods_receipts": "Goods received",
+      "bills": "Supplier bills",
+      "purchase_returns": "Purchase returns"
     },
     "actions": {
       "view": "See",
@@ -879,7 +997,10 @@
       "post": "Post",
       "approve": "Approve",
       "reopen": "Reopen",
-      "export": "Download"
+      "export": "Download",
+      "transfer": "Move between warehouses",
+      "count": "Count and report differences",
+      "adjust": "Correct stock"
     }
   },
   "supplierBank": {
@@ -895,5 +1016,165 @@
     "approval_requested": "Waiting for your approval: {what}",
     "approval_approved": "Approved: {what}",
     "approval_rejected": "Rejected: {what}"
+  },
+  "errorDetails": {
+    "not_enough_stock": "{name}: only {left} there",
+    "quantity_left": "{name}: only {left} left",
+    "total_differs": "The lines add up to ₹{left}"
+  },
+  "documents": {
+    "states": {
+      "open": "Open",
+      "part": "Partly done",
+      "done": "Done",
+      "closed": "Closed",
+      "cancelled": "Cancelled",
+      "posted": "Posted",
+      "sent": "On the way",
+      "received": "Arrived"
+    },
+    "onlyOpen": "Still open",
+    "reference": "Reference",
+    "item": "Item",
+    "addItem": "Find an item to add",
+    "keys": "Press Enter to add the next item, and Ctrl+Enter to save.",
+    "noLines": "Add at least one item.",
+    "removeLine": "Remove {name}",
+    "of": "{field}, {name}",
+    "lineTotal": "Total before GST: ₹{amount}",
+    "cancel": "Cancel this",
+    "cancelHelp": "The document stays, and stock and accounts go back on the date you choose.",
+    "cancelled": "{number} is cancelled.",
+    "copy": "Copy to a new one",
+    "anyBatch": "Automatic (first to expire)",
+    "batchLeft": "{number}, {quantity} there",
+    "batchExpiry": "{number}, expires {date}, {quantity} there",
+    "expires": "expires {date}"
+  },
+  "stock": {
+    "inStock": "In stock",
+    "promised": "Promised",
+    "reorderLevel": "Order below",
+    "value": "Value",
+    "averageCost": "Average cost",
+    "empty": "No stock yet. Receive goods from a supplier, or bring your opening stock from Excel.",
+    "show": {
+      "in_stock": "In stock",
+      "all": "All items",
+      "low": "Below the order level"
+    },
+    "allWarehouses": "All warehouses",
+    "onTheWay": "On the way",
+    "where": "Where it is",
+    "nowhere": "None in stock.",
+    "reminder": "Remind me to order",
+    "stopReminder": "Stop reminding",
+    "history": "History",
+    "change": "Change",
+    "balance": "Balance",
+    "sources": {
+      "goods_receipt": "Goods received",
+      "supplier_bill": "Supplier bill",
+      "purchase_return": "Returned to supplier",
+      "stock_transfer": "Transfer",
+      "stock_adjustment": "Adjustment",
+      "delivery": "Delivery",
+      "sales_invoice": "Sales invoice",
+      "credit_note": "Returned by customer"
+    },
+    "cancelled": "cancelled",
+    "days": "Expiring within",
+    "withinDays": "{days} days",
+    "expired": "Already expired",
+    "noneExpiring": "Nothing expires in this time.",
+    "allowNegative": "Allow selling goods the app does not show in stock",
+    "allowNegativeHelp": "Keep this off if you can. When it is on, costs are corrected only after the goods come in.",
+    "settings": "Stock settings"
+  },
+  "transfers": {
+    "add": "Send goods",
+    "empty": "Move goods between your warehouses here.",
+    "arrived": "The goods are already there",
+    "receive": "Goods have arrived",
+    "arrivedOn": "Arrived on {date}",
+    "oneWarehouse": "Add a second warehouse first."
+  },
+  "adjustments": {
+    "add": "Correct stock",
+    "empty": "Record lost, damaged or found goods here.",
+    "reasons": {
+      "found": "Found extra goods",
+      "lost": "Lost or stolen",
+      "damaged": "Damaged",
+      "expired": "Expired",
+      "sample": "Given as a sample",
+      "opening": "Opening stock",
+      "count": "Stock count"
+    },
+    "gst": "Give back GST credit on these goods",
+    "gstHelp": "Ask your CA if you must give back credit for lost, damaged or free goods, and how much.",
+    "costHelp": "Leave the cost empty to use the present average."
+  },
+  "counts": {
+    "start": "Start a count",
+    "empty": "Count your shelves and correct the stock here.",
+    "help": "Goods may move while you count. Only the difference is corrected.",
+    "progress": "{counted} of {lines} counted",
+    "expected": "In the app",
+    "counted": "Counted",
+    "difference": "Difference",
+    "finish": "Finish and correct stock",
+    "uncounted": "{count, plural, one {# line is} other {# lines are}} not counted and will not change.",
+    "drop": "Drop this count",
+    "savedNow": "Saved.",
+    "statuses": {
+      "open": "Counting",
+      "posted": "Finished",
+      "cancelled": "Dropped"
+    },
+    "wholeWarehouse": "Everything there"
+  },
+  "purchases": {
+    "addOrder": "New order",
+    "ordersEmpty": "Order goods from your suppliers here.",
+    "receive": "Receive goods",
+    "receiptsEmpty": "Record goods here when they arrive.",
+    "addBill": "Enter a bill",
+    "billsEmpty": "Enter your suppliers' bills here.",
+    "addReturn": "Return goods",
+    "returnsEmpty": "To return goods, open the bill or receipt they came with.",
+    "pending": "Still to come",
+    "close": "Expect nothing more",
+    "unbilled": "Goods you received, not billed yet",
+    "noUnbilled": "Nothing from this supplier waits for a bill.",
+    "include": "Include {name} from {receipt}",
+    "goodsWithBill": "Goods that came with this bill",
+    "goodsWithBillHelp": "Use this when the goods were not received in the app before. They are added to stock now.",
+    "expenses": "Services and expenses",
+    "addExpense": "Add an expense",
+    "expense": "Expense {number}",
+    "gst": "GST on the bill",
+    "gstHelp": "Copy the amounts from the bill. The app does not work them out.",
+    "chargesTo": {
+      "stock": "Cost of the goods",
+      "expense": "Freight expense"
+    },
+    "noCredit": "No GST credit can be taken on this bill",
+    "reverseCharge": "Reverse charge: we pay this GST to the government",
+    "addsUp": "The lines, charges and GST add up to ₹{amount}.",
+    "outstanding": "Still to pay",
+    "roundOff": "Round-off",
+    "billDates": "Supplier's bill {bill}. Due {due}.",
+    "orderPrice": "Leave the price empty to use the order's price.",
+    "pay": "Pay this supplier",
+    "canReturn": "Can go back",
+    "against": "Against {number}",
+    "returnHelp": "Goods leave stock now. The bill is lowered, and anything already paid becomes an advance with the supplier.",
+    "onOrder": "On order",
+    "reorderHelp": "Items below the level you set, less what is already on order.",
+    "reorderNone": "Nothing to order. Open an item in Stock to set its level.",
+    "lastSupplier": "Last supplier",
+    "orderThese": "Order from {name}",
+    "orderOthers": "Order the others"
   }
 }

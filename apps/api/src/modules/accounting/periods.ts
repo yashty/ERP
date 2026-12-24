@@ -16,7 +16,7 @@ import { defineCommand, submit } from '../../kernel/approvals.ts';
 import { AppError, notFound } from '../../kernel/errors.ts';
 import { issueNumber } from '../../kernel/numbering.ts';
 import { stale } from '../masters/index.ts';
-import { type Ctx, fromDate, invalid, need, toDate } from './common.ts';
+import { type Ctx, fromDate, invalid, need, toDate } from '../../kernel/context.ts';
 import { openingStatus } from './journals.ts';
 import { ensureYear, postJournal, reverseJournal } from './ledger.ts';
 import { recordsThatDiffer } from './reports.ts';

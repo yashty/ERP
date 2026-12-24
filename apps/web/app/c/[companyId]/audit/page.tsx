@@ -1,5 +1,6 @@
 'use client';
 import {
+  type Adjustment,
   type AccountCategory,
   type ApprovalTrigger,
   type ApprovalType,
@@ -93,6 +94,24 @@ function AuditList({ table }: { table: string }) {
 
 /** Fields worth showing. Ids, versions and creation stamps add nothing for a reader. */
 const FIELDS = [
+  'allow_negative_stock',
+  'batch_number',
+  'expiry_date',
+  'level',
+  'order_quantity',
+  'order_date',
+  'receipt_date',
+  'return_date',
+  'transfer_date',
+  'received_date',
+  'count_date',
+  'adjustment_date',
+  'supplier_number',
+  'total',
+  'reason',
+  'notes',
+  'is_cancelled',
+  'is_closed',
   'name',
   'email',
   'status',
@@ -168,7 +187,8 @@ type Status =
   | 'waiting'
   | 'approved'
   | 'rejected'
-  | 'withdrawn';
+  | 'withdrawn'
+  | 'posted';
 
 function useShow() {
   const t = useTranslations();
@@ -187,6 +207,7 @@ function useShow() {
     if (field === 'kind' && table === 'item') return t(`items.${value as Item['kind']}`);
     if (field === 'kind' && table === 'import_job') return t(`nav.${value as ImportKind}`);
     if (field === 'kind' && table === 'money_voucher') return t(`approvals.types.${value as VoucherKind}`);
+    if (field === 'reason' && table === 'stock_adjustment') return t(`adjustments.reasons.${value as Adjustment['reason']}`);
     if (field === 'trigger') return t(`limits.names.${value as ApprovalTrigger}`);
     if (field === 'type') return t(`approvals.types.${value as ApprovalType}`);
     if (field === 'category') return t(`chart.categories.${value as AccountCategory}`);

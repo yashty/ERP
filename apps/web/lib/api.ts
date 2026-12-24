@@ -7,6 +7,8 @@ export class ApiError extends Error {
   constructor(
     readonly code: ErrorKey,
     readonly requestId?: string,
+    /** Which field, and for some errors how much is left. */
+    readonly fields: { path: string; message: string }[] = [],
   ) {
     super(code);
   }
@@ -50,8 +52,8 @@ export async function api<T>(path: string, options: Options = {}): Promise<T> {
 }
 
 function errorOf(data: unknown): ApiError {
-  const error = (data as { error?: { code?: ErrorCode; requestId?: string } } | null)?.error;
-  return new ApiError(error?.code ?? 'internal_error', error?.requestId);
+  const error = (data as { error?: { code?: ErrorCode; requestId?: string; fields?: ApiError['fields'] } } | null)?.error;
+  return new ApiError(error?.code ?? 'internal_error', error?.requestId, error?.fields);
 }
 
 /** Saves a file from the API. Going through fetch lets us show an error on the page. */

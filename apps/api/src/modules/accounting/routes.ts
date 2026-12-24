@@ -41,7 +41,7 @@ import { loadPermissions } from '../identity/index.ts';
 import { XLSX } from '../masters/index.ts';
 import { createAccount, listAccounts, updateAccount } from './accounts.ts';
 import { matchLines, reconciliation, unmatchLine, uploadStatement } from './bank.ts';
-import { need } from './common.ts';
+import { need } from '../../kernel/context.ts';
 import { cancelJournal, getJournal, journalCommand, listJournals, moveBooksStart, openingStatus, postOpening } from './journals.ts';
 import { changePeriod, checklist, listYears } from './periods.ts';
 import { dues, exportDues, exportLedger, exportTrialBalance, ledger, trialBalance } from './reports.ts';

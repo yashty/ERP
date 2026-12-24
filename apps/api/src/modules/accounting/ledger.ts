@@ -10,7 +10,7 @@ import { v7 as uuidv7 } from 'uuid';
 import type { Tx } from '../../kernel/db.ts';
 import { AppError, notFound } from '../../kernel/errors.ts';
 import { issueNumber } from '../../kernel/numbering.ts';
-import { type Ctx, fromDate, invalid, toDate } from './common.ts';
+import { type Ctx, fromDate, invalid, toDate } from '../../kernel/context.ts';
 
 /** Accounts the system posts to by purpose. Created by add_default_accounts() in the database. */
 export const ACCOUNT_ROLES = [
@@ -98,6 +98,26 @@ export async function accountIds(
   return map;
 }
 
+async function addLines(ctx: Ctx, journalId: string, lines: readonly PostLine[], after = 0): Promise<void> {
+  const { tx, tenantId } = ctx;
+  const nets = lines
+    .map((line) => ({ ...line, net: (line.debit ?? Money.ZERO).minus(line.credit ?? Money.ZERO) }))
+    .filter((line) => !line.net.isZero());
+  if (!Money.sum(nets.map((line) => line.net)).isZero()) throw new Error('Posting does not balance');
+  const roles = await accountIds(ctx, nets.flatMap(({ account }) => (typeof account === 'string' ? [account] : [])));
+  const rows = nets.map((line, index) => ({
+    tenantId,
+    journalId,
+    lineNo: after + index + 1,
+    accountId: typeof line.account === 'string' ? (roles.get(line.account) ?? '') : line.account.id,
+    partyId: line.partyId ?? null,
+    debit: line.net.compare(Money.ZERO) > 0 ? line.net.toString() : '0',
+    credit: line.net.compare(Money.ZERO) < 0 ? line.net.negate().toString() : '0',
+    memo: line.memo ?? null,
+  }));
+  for (let i = 0; i < rows.length; i += CHUNK) await tx.journalLine.createMany({ data: rows.slice(i, i + CHUNK) });
+}
+
 /**
  * The only way to write to the ledger. The database checks at commit that the journal balances,
  * and refuses closed months, wrong parties and over-settled bills whatever the app does.
@@ -105,12 +125,6 @@ export async function accountIds(
 export async function postJournal(ctx: Ctx, posting: Posting): Promise<string> {
   const { tx, tenantId } = ctx;
   const periodId = await lockOpenPeriod(ctx, posting.date);
-  const lines = posting.lines
-    .map((line) => ({ ...line, net: (line.debit ?? Money.ZERO).minus(line.credit ?? Money.ZERO) }))
-    .filter((line) => !line.net.isZero());
-  if (!Money.sum(lines.map((line) => line.net)).isZero()) throw new Error('Posting does not balance');
-  const roles = await accountIds(ctx, lines.flatMap(({ account }) => (typeof account === 'string' ? [account] : [])));
-
   const id = posting.source.type === 'journal' ? posting.source.id : uuidv7();
   await tx.journal.create({
     data: {
@@ -125,17 +139,7 @@ export async function postJournal(ctx: Ctx, posting: Posting): Promise<string> {
       createdBy: ctx.actor.userId,
     },
   });
-  const rows = lines.map((line, index) => ({
-    tenantId,
-    journalId: id,
-    lineNo: index + 1,
-    accountId: typeof line.account === 'string' ? (roles.get(line.account) ?? '') : line.account.id,
-    partyId: line.partyId ?? null,
-    debit: line.net.compare(Money.ZERO) > 0 ? line.net.toString() : '0',
-    credit: line.net.compare(Money.ZERO) < 0 ? line.net.negate().toString() : '0',
-    memo: line.memo ?? null,
-  }));
-  for (let i = 0; i < rows.length; i += CHUNK) await tx.journalLine.createMany({ data: rows.slice(i, i + CHUNK) });
+  await addLines(ctx, id, posting.lines);
   const items = (posting.openItems ?? []).filter((item) => !item.amount.isZero());
   for (let i = 0; i < items.length; i += CHUNK) {
     await tx.openItem.createMany({
@@ -157,6 +161,15 @@ export async function postJournal(ctx: Ctx, posting: Posting): Promise<string> {
   return id;
 }
 
+/** Posts unless every amount is zero, as for free goods. The month must be open either way. */
+export async function postJournalIfAny(ctx: Ctx, posting: Posting): Promise<string | null> {
+  if (posting.lines.some((line) => !(line.debit ?? Money.ZERO).equals(line.credit ?? Money.ZERO))) {
+    return postJournal(ctx, posting);
+  }
+  await lockOpenPeriod(ctx, posting.date);
+  return null;
+}
+
 /**
  * Cancels a journal by posting its mirror image. Bills it settled are due again. A bill it created
  * must not be settled by anything else yet.
@@ -164,7 +177,16 @@ export async function postJournal(ctx: Ctx, posting: Posting): Promise<string> {
 export async function reverseJournal(
   ctx: Ctx,
   journalId: string,
-  { date, narration }: { date: CalendarDate; narration: string | null },
+  {
+    date,
+    narration,
+    extra = [],
+  }: {
+    date: CalendarDate;
+    narration: string | null;
+    /** Lines on top of the mirror image, when stock cannot go back at its old cost. They must balance. */
+    extra?: PostLine[];
+  },
 ): Promise<string> {
   const { tx, tenantId } = ctx;
   // Taking turns on the source keeps two people from cancelling the same document.
@@ -210,6 +232,7 @@ export async function reverseJournal(
       memo: line.memo,
     })),
   });
+  await addLines(ctx, id, extra, original.journalLine_journal.length);
   const settlements = [
     ...original.settlement_journal.map((s) => ({ openItemId: s.openItemId, amount: s.amount.negated() })),
     ...original.openItem_journal.map((item) => ({ openItemId: item.id, amount: item.amount })),

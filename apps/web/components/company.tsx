@@ -19,6 +19,11 @@ export const NAV = [
     section: 'purchases',
     pages: [
       { key: 'suppliers', permission: 'suppliers.view' },
+      { key: 'reorder', permission: 'purchase_orders.view' },
+      { key: 'purchase-orders', label: 'purchaseOrders', permission: 'purchase_orders.view' },
+      { key: 'goods-receipts', label: 'goodsReceipts', permission: 'goods_receipts.view' },
+      { key: 'bills', permission: 'bills.view' },
+      { key: 'purchase-returns', label: 'purchaseReturns', permission: 'purchase_returns.view' },
       { key: 'payments', permission: 'payments.view' },
       { key: 'supplier-dues', label: 'supplierDues', permission: 'payments.view' },
     ],
@@ -26,7 +31,12 @@ export const NAV = [
   {
     section: 'stock',
     pages: [
+      { key: 'stock', permission: 'stock.view' },
       { key: 'items', permission: 'items.view' },
+      { key: 'stock-transfers', label: 'stockTransfers', permission: 'stock.view' },
+      { key: 'adjustments', permission: 'stock.view' },
+      { key: 'counts', permission: 'stock.view' },
+      { key: 'expiring', permission: 'stock.view' },
       { key: 'price-lists', label: 'priceLists', permission: 'items.view' },
       { key: 'warehouses', permission: 'items.view' },
       { key: 'units', permission: 'items.view' },

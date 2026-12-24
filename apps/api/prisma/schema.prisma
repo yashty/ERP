@@ -45,6 +45,26 @@ model Tenant {
   bankStatementRows     BankStatement[]
   bankStatementLineRows BankStatementLine[]
   bankMatchRows         BankMatch[]
+  inventorySettingRows InventorySetting[]
+  batchRows Batch[]
+  stockMovementRows StockMovement[]
+  itemCostRows ItemCost[]
+  stockPositionRows StockPosition[]
+  stockTransferRows StockTransfer[]
+  stockTransferLineRows StockTransferLine[]
+  stockCountRows StockCount[]
+  stockCountLineRows StockCountLine[]
+  stockAdjustmentRows StockAdjustment[]
+  stockAdjustmentLineRows StockAdjustmentLine[]
+  reorderRuleRows ReorderRule[]
+  purchaseOrderRows PurchaseOrder[]
+  purchaseOrderLineRows PurchaseOrderLine[]
+  goodsReceiptRows GoodsReceipt[]
+  goodsReceiptLineRows GoodsReceiptLine[]
+  supplierBillRows SupplierBill[]
+  supplierBillLineRows SupplierBillLine[]
+  purchaseReturnRows PurchaseReturn[]
+  purchaseReturnLineRows PurchaseReturnLine[]
 
   @@map("tenant")
 }
@@ -283,6 +303,17 @@ model Warehouse {
 
   tenant          Tenant           @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   gstRegistration GstRegistration? @relation(fields: [tenantId, gstRegistrationId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  isTransit Boolean   @default(false) @map("is_transit")
+  stockMovement_warehouse StockMovement[] @relation("stock_movement_warehouse_id")
+  stockPosition_warehouse StockPosition[] @relation("stock_position_warehouse_id")
+  stockTransfer_fromWarehouse StockTransfer[] @relation("stock_transfer_from_warehouse_id")
+  stockTransfer_toWarehouse StockTransfer[] @relation("stock_transfer_to_warehouse_id")
+  stockCount_warehouse StockCount[] @relation("stock_count_warehouse_id")
+  stockAdjustment_warehouse StockAdjustment[] @relation("stock_adjustment_warehouse_id")
+  purchaseOrder_warehouse PurchaseOrder[] @relation("purchase_order_warehouse_id")
+  goodsReceipt_warehouse GoodsReceipt[] @relation("goods_receipt_warehouse_id")
+  supplierBill_warehouse SupplierBill[] @relation("supplier_bill_warehouse_id")
+  purchaseReturn_warehouse PurchaseReturn[] @relation("purchase_return_warehouse_id")
 
   @@unique([tenantId, id])
   @@map("warehouse")
@@ -302,6 +333,11 @@ model Unit {
   tenant Tenant     @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   items  Item[]
   packs  ItemPack[]
+  stockTransferLine_unit StockTransferLine[] @relation("stock_transfer_line_unit_id")
+  purchaseOrderLine_unit PurchaseOrderLine[] @relation("purchase_order_line_unit_id")
+  goodsReceiptLine_unit GoodsReceiptLine[] @relation("goods_receipt_line_unit_id")
+  supplierBillLine_unit SupplierBillLine[] @relation("supplier_bill_line_unit_id")
+  purchaseReturnLine_unit PurchaseReturnLine[] @relation("purchase_return_line_unit_id")
 
   @@unique([tenantId, id])
   @@unique([tenantId, code])
@@ -347,6 +383,18 @@ model Item {
   unit   Unit            @relation(fields: [tenantId, unitId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
   packs  ItemPack[]
   prices PriceListLine[]
+  batch_item Batch[] @relation("batch_item_id")
+  stockMovement_item StockMovement[] @relation("stock_movement_item_id")
+  itemCost_item ItemCost[] @relation("item_cost_item_id")
+  stockPosition_item StockPosition[] @relation("stock_position_item_id")
+  stockTransferLine_item StockTransferLine[] @relation("stock_transfer_line_item_id")
+  stockCountLine_item StockCountLine[] @relation("stock_count_line_item_id")
+  stockAdjustmentLine_item StockAdjustmentLine[] @relation("stock_adjustment_line_item_id")
+  reorderRule_item ReorderRule[] @relation("reorder_rule_item_id")
+  purchaseOrderLine_item PurchaseOrderLine[] @relation("purchase_order_line_item_id")
+  goodsReceiptLine_item GoodsReceiptLine[] @relation("goods_receipt_line_item_id")
+  supplierBillLine_item SupplierBillLine[] @relation("supplier_bill_line_item_id")
+  purchaseReturnLine_item PurchaseReturnLine[] @relation("purchase_return_line_item_id")
 
   @@unique([tenantId, id])
   @@unique([tenantId, sku])
@@ -423,6 +471,10 @@ model Party {
   openItem_party     OpenItem[]     @relation("open_item_party_id")
   moneyVoucher_party MoneyVoucher[] @relation("money_voucher_party_id")
   partyBank_party    PartyBank[]    @relation("party_bank_party_id")
+  purchaseOrder_party PurchaseOrder[] @relation("purchase_order_party_id")
+  goodsReceipt_party GoodsReceipt[] @relation("goods_receipt_party_id")
+  supplierBill_party SupplierBill[] @relation("supplier_bill_party_id")
+  purchaseReturn_party PurchaseReturn[] @relation("purchase_return_party_id")
 
   @@unique([tenantId, id])
   @@map("party")
@@ -560,6 +612,7 @@ model Account {
   moneyVoucher_otherAccount MoneyVoucher[]      @relation("money_voucher_other_account_id")
   bankStatement_account     BankStatement[]     @relation("bank_statement_account_id")
   bankStatementLine_account BankStatementLine[] @relation("bank_statement_line_account_id")
+  supplierBillLine_account SupplierBillLine[] @relation("supplier_bill_line_account_id")
 
   @@unique([tenantId, id])
   @@map("account")
@@ -630,6 +683,7 @@ model Journal {
   journalLine_journal JournalLine[]    @relation("journal_line_journal_id")
   openItem_journal    OpenItem[]       @relation("open_item_journal_id")
   settlement_journal  Settlement[]     @relation("settlement_journal_id")
+  stockMovement_journal StockMovement[] @relation("stock_movement_journal_id")
 
   @@unique([tenantId, id])
   @@unique([tenantId, reversesId])
@@ -799,4 +853,494 @@ model BankMatch {
   @@unique([tenantId, journalLineId])
   @@index([tenantId, statementLineId], map: "bank_match_statement_line_idx")
   @@map("bank_match")
+}
+
+model InventorySetting {
+  id                 String    @id @default(uuid(7)) @db.Uuid
+  tenantId           String    @map("tenant_id") @db.Uuid
+  allowNegativeStock Boolean   @default(false) @map("allow_negative_stock")
+  rowVersion         Int       @default(1) @map("row_version")
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy          String    @map("created_by") @db.Uuid
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, id])
+  @@unique([tenantId])
+  @@map("inventory_setting")
+}
+
+model Batch {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  tenantId    String    @map("tenant_id") @db.Uuid
+  itemId      String    @map("item_id") @db.Uuid
+  batchNumber String    @map("batch_number")
+  expiryDate  DateTime? @map("expiry_date") @db.Date
+  mrp         Decimal?  @db.Decimal(18, 2)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy   String    @map("created_by") @db.Uuid
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  item Item @relation("batch_item_id", fields: [tenantId, itemId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  stockMovement_batch StockMovement[] @relation("stock_movement_batch_id")
+  stockPosition_batch StockPosition[] @relation("stock_position_batch_id")
+  stockTransferLine_batch StockTransferLine[] @relation("stock_transfer_line_batch_id")
+  stockCountLine_batch StockCountLine[] @relation("stock_count_line_batch_id")
+  stockAdjustmentLine_batch StockAdjustmentLine[] @relation("stock_adjustment_line_batch_id")
+  goodsReceiptLine_batch GoodsReceiptLine[] @relation("goods_receipt_line_batch_id")
+  supplierBillLine_batch SupplierBillLine[] @relation("supplier_bill_line_batch_id")
+  purchaseReturnLine_batch PurchaseReturnLine[] @relation("purchase_return_line_batch_id")
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, itemId, batchNumber])
+  @@map("batch")
+}
+
+model StockMovement {
+  id            String    @id @default(uuid(7)) @db.Uuid
+  tenantId      String    @map("tenant_id") @db.Uuid
+  seq           BigInt    @default(autoincrement())
+  itemId        String    @map("item_id") @db.Uuid
+  warehouseId   String    @map("warehouse_id") @db.Uuid
+  batchId       String?   @map("batch_id") @db.Uuid
+  effectiveDate DateTime  @map("effective_date") @db.Date
+  quantity      Decimal   @db.Decimal(18, 3)
+  value         Decimal   @db.Decimal(18, 2)
+  sourceType    String    @map("source_type")
+  sourceId      String    @map("source_id") @db.Uuid
+  sourceLineId  String?   @map("source_line_id") @db.Uuid
+  journalId     String?   @map("journal_id") @db.Uuid
+  reversesId    String?   @map("reverses_id") @db.Uuid
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy     String    @map("created_by") @db.Uuid
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  item Item @relation("stock_movement_item_id", fields: [tenantId, itemId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  warehouse Warehouse @relation("stock_movement_warehouse_id", fields: [tenantId, warehouseId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  batch Batch? @relation("stock_movement_batch_id", fields: [tenantId, batchId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  journal Journal? @relation("stock_movement_journal_id", fields: [tenantId, journalId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  reverses StockMovement? @relation("stock_movement_reverses_id", fields: [tenantId, reversesId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  stockMovement_reverses StockMovement[] @relation("stock_movement_reverses_id")
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, reversesId])
+  @@index([tenantId, itemId, seq], map: "stock_movement_item_idx")
+  @@index([tenantId, sourceId], map: "stock_movement_source_idx")
+  @@index([tenantId, effectiveDate], map: "stock_movement_date_idx")
+  @@map("stock_movement")
+}
+
+model ItemCost {
+  tenantId String    @map("tenant_id") @db.Uuid
+  itemId   String    @map("item_id") @db.Uuid
+  quantity Decimal   @default(0) @db.Decimal(18, 3)
+  value    Decimal   @default(0) @db.Decimal(18, 2)
+  lastRate Decimal   @default(0) @map("last_rate") @db.Decimal(18, 6)
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  item Item @relation("item_cost_item_id", fields: [tenantId, itemId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([tenantId, itemId])
+  @@map("item_cost")
+}
+
+model StockPosition {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  tenantId    String    @map("tenant_id") @db.Uuid
+  itemId      String    @map("item_id") @db.Uuid
+  warehouseId String    @map("warehouse_id") @db.Uuid
+  batchId     String?   @map("batch_id") @db.Uuid
+  quantity    Decimal   @default(0) @db.Decimal(18, 3)
+  lastDate    DateTime  @map("last_date") @db.Date
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  item Item @relation("stock_position_item_id", fields: [tenantId, itemId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  warehouse Warehouse @relation("stock_position_warehouse_id", fields: [tenantId, warehouseId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  batch Batch? @relation("stock_position_batch_id", fields: [tenantId, batchId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, id])
+  @@map("stock_position")
+}
+
+model StockTransfer {
+  id              String    @id @default(uuid(7)) @db.Uuid
+  tenantId        String    @map("tenant_id") @db.Uuid
+  fromWarehouseId String    @map("from_warehouse_id") @db.Uuid
+  toWarehouseId   String    @map("to_warehouse_id") @db.Uuid
+  transferDate    DateTime  @map("transfer_date") @db.Date
+  receivedDate    DateTime? @map("received_date") @db.Date
+  notes           String?
+  isCancelled     Boolean   @default(false) @map("is_cancelled")
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy       String    @map("created_by") @db.Uuid
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  fromWarehouse Warehouse @relation("stock_transfer_from_warehouse_id", fields: [tenantId, fromWarehouseId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  toWarehouse Warehouse @relation("stock_transfer_to_warehouse_id", fields: [tenantId, toWarehouseId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  stockTransferLine_transfer StockTransferLine[] @relation("stock_transfer_line_transfer_id")
+
+  @@unique([tenantId, id])
+  @@map("stock_transfer")
+}
+
+model StockTransferLine {
+  id           String    @id @default(uuid(7)) @db.Uuid
+  tenantId     String    @map("tenant_id") @db.Uuid
+  transferId   String    @map("transfer_id") @db.Uuid
+  lineNo       Int       @map("line_no")
+  itemId       String    @map("item_id") @db.Uuid
+  batchId      String?   @map("batch_id") @db.Uuid
+  unitId       String    @map("unit_id") @db.Uuid
+  unitQuantity Decimal   @map("unit_quantity") @db.Decimal(18, 3)
+  quantity     Decimal   @db.Decimal(18, 3)
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  transfer StockTransfer @relation("stock_transfer_line_transfer_id", fields: [tenantId, transferId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  item Item @relation("stock_transfer_line_item_id", fields: [tenantId, itemId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  batch Batch? @relation("stock_transfer_line_batch_id", fields: [tenantId, batchId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  unit Unit @relation("stock_transfer_line_unit_id", fields: [tenantId, unitId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, transferId, lineNo])
+  @@map("stock_transfer_line")
+}
+
+model StockCount {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  tenantId    String    @map("tenant_id") @db.Uuid
+  warehouseId String    @map("warehouse_id") @db.Uuid
+  countDate   DateTime  @map("count_date") @db.Date
+  notes       String?
+  status      String    @default("open")
+  rowVersion  Int       @default(1) @map("row_version")
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy   String    @map("created_by") @db.Uuid
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  warehouse Warehouse @relation("stock_count_warehouse_id", fields: [tenantId, warehouseId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  stockCountLine_count StockCountLine[] @relation("stock_count_line_count_id")
+  stockAdjustment_count StockAdjustment[] @relation("stock_adjustment_count_id")
+
+  @@unique([tenantId, id])
+  @@map("stock_count")
+}
+
+model StockCountLine {
+  id       String    @id @default(uuid(7)) @db.Uuid
+  tenantId String    @map("tenant_id") @db.Uuid
+  countId  String    @map("count_id") @db.Uuid
+  lineNo   Int       @map("line_no")
+  itemId   String    @map("item_id") @db.Uuid
+  batchId  String?   @map("batch_id") @db.Uuid
+  expected Decimal   @db.Decimal(18, 3)
+  counted  Decimal?  @db.Decimal(18, 3)
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  count StockCount @relation("stock_count_line_count_id", fields: [tenantId, countId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  item Item @relation("stock_count_line_item_id", fields: [tenantId, itemId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  batch Batch? @relation("stock_count_line_batch_id", fields: [tenantId, batchId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, countId, lineNo])
+  @@map("stock_count_line")
+}
+
+model StockAdjustment {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  tenantId       String    @map("tenant_id") @db.Uuid
+  warehouseId    String    @map("warehouse_id") @db.Uuid
+  adjustmentDate DateTime  @map("adjustment_date") @db.Date
+  reason         String
+  notes          String?
+  countId        String?   @map("count_id") @db.Uuid
+  cgst           Decimal   @default(0) @db.Decimal(18, 2)
+  sgst           Decimal   @default(0) @db.Decimal(18, 2)
+  igst           Decimal   @default(0) @db.Decimal(18, 2)
+  cess           Decimal   @default(0) @db.Decimal(18, 2)
+  isCancelled    Boolean   @default(false) @map("is_cancelled")
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy      String    @map("created_by") @db.Uuid
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  warehouse Warehouse @relation("stock_adjustment_warehouse_id", fields: [tenantId, warehouseId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  count StockCount? @relation("stock_adjustment_count_id", fields: [tenantId, countId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  stockAdjustmentLine_adjustment StockAdjustmentLine[] @relation("stock_adjustment_line_adjustment_id")
+
+  @@unique([tenantId, id])
+  @@map("stock_adjustment")
+}
+
+model StockAdjustmentLine {
+  id           String    @id @default(uuid(7)) @db.Uuid
+  tenantId     String    @map("tenant_id") @db.Uuid
+  adjustmentId String    @map("adjustment_id") @db.Uuid
+  lineNo       Int       @map("line_no")
+  itemId       String    @map("item_id") @db.Uuid
+  batchId      String?   @map("batch_id") @db.Uuid
+  quantity     Decimal   @db.Decimal(18, 3)
+  unitCost     Decimal?  @map("unit_cost") @db.Decimal(18, 4)
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  adjustment StockAdjustment @relation("stock_adjustment_line_adjustment_id", fields: [tenantId, adjustmentId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  item Item @relation("stock_adjustment_line_item_id", fields: [tenantId, itemId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  batch Batch? @relation("stock_adjustment_line_batch_id", fields: [tenantId, batchId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, adjustmentId, lineNo])
+  @@map("stock_adjustment_line")
+}
+
+model ReorderRule {
+  id            String    @id @default(uuid(7)) @db.Uuid
+  tenantId      String    @map("tenant_id") @db.Uuid
+  itemId        String    @map("item_id") @db.Uuid
+  level         Decimal   @db.Decimal(18, 3)
+  orderQuantity Decimal   @map("order_quantity") @db.Decimal(18, 3)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy     String    @map("created_by") @db.Uuid
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  item Item @relation("reorder_rule_item_id", fields: [tenantId, itemId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, itemId])
+  @@map("reorder_rule")
+}
+
+model PurchaseOrder {
+  id           String    @id @default(uuid(7)) @db.Uuid
+  tenantId     String    @map("tenant_id") @db.Uuid
+  partyId      String    @map("party_id") @db.Uuid
+  warehouseId  String    @map("warehouse_id") @db.Uuid
+  orderDate    DateTime  @map("order_date") @db.Date
+  expectedDate DateTime? @map("expected_date") @db.Date
+  notes        String?
+  total        Decimal   @db.Decimal(18, 2)
+  isClosed     Boolean   @default(false) @map("is_closed")
+  isCancelled  Boolean   @default(false) @map("is_cancelled")
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy    String    @map("created_by") @db.Uuid
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  party Party @relation("purchase_order_party_id", fields: [tenantId, partyId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  warehouse Warehouse @relation("purchase_order_warehouse_id", fields: [tenantId, warehouseId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  purchaseOrderLine_order PurchaseOrderLine[] @relation("purchase_order_line_order_id")
+  goodsReceipt_order GoodsReceipt[] @relation("goods_receipt_order_id")
+
+  @@unique([tenantId, id])
+  @@index([tenantId, partyId], map: "purchase_order_party_idx")
+  @@map("purchase_order")
+}
+
+model PurchaseOrderLine {
+  id           String    @id @default(uuid(7)) @db.Uuid
+  tenantId     String    @map("tenant_id") @db.Uuid
+  orderId      String    @map("order_id") @db.Uuid
+  lineNo       Int       @map("line_no")
+  itemId       String    @map("item_id") @db.Uuid
+  unitId       String    @map("unit_id") @db.Uuid
+  unitQuantity Decimal   @map("unit_quantity") @db.Decimal(18, 3)
+  quantity     Decimal   @db.Decimal(18, 3)
+  price        Decimal   @db.Decimal(18, 4)
+  discount     Decimal   @default(0) @db.Decimal(7, 4)
+  amount       Decimal   @db.Decimal(18, 2)
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  order PurchaseOrder @relation("purchase_order_line_order_id", fields: [tenantId, orderId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  item Item @relation("purchase_order_line_item_id", fields: [tenantId, itemId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  unit Unit @relation("purchase_order_line_unit_id", fields: [tenantId, unitId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  goodsReceiptLine_orderLine GoodsReceiptLine[] @relation("goods_receipt_line_order_line_id")
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, orderId, lineNo])
+  @@index([tenantId, itemId], map: "purchase_order_line_item_idx")
+  @@map("purchase_order_line")
+}
+
+model GoodsReceipt {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  tenantId    String    @map("tenant_id") @db.Uuid
+  partyId     String    @map("party_id") @db.Uuid
+  warehouseId String    @map("warehouse_id") @db.Uuid
+  receiptDate DateTime  @map("receipt_date") @db.Date
+  orderId     String?   @map("order_id") @db.Uuid
+  reference   String?
+  notes       String?
+  total       Decimal   @db.Decimal(18, 2)
+  isCancelled Boolean   @default(false) @map("is_cancelled")
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy   String    @map("created_by") @db.Uuid
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  party Party @relation("goods_receipt_party_id", fields: [tenantId, partyId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  warehouse Warehouse @relation("goods_receipt_warehouse_id", fields: [tenantId, warehouseId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  order PurchaseOrder? @relation("goods_receipt_order_id", fields: [tenantId, orderId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  goodsReceiptLine_receipt GoodsReceiptLine[] @relation("goods_receipt_line_receipt_id")
+  purchaseReturn_receipt PurchaseReturn[] @relation("purchase_return_receipt_id")
+
+  @@unique([tenantId, id])
+  @@index([tenantId, partyId], map: "goods_receipt_party_idx")
+  @@index([tenantId, orderId], map: "goods_receipt_order_idx")
+  @@map("goods_receipt")
+}
+
+model GoodsReceiptLine {
+  id           String    @id @default(uuid(7)) @db.Uuid
+  tenantId     String    @map("tenant_id") @db.Uuid
+  receiptId    String    @map("receipt_id") @db.Uuid
+  lineNo       Int       @map("line_no")
+  orderLineId  String?   @map("order_line_id") @db.Uuid
+  itemId       String    @map("item_id") @db.Uuid
+  batchId      String?   @map("batch_id") @db.Uuid
+  unitId       String    @map("unit_id") @db.Uuid
+  unitQuantity Decimal   @map("unit_quantity") @db.Decimal(18, 3)
+  quantity     Decimal   @db.Decimal(18, 3)
+  price        Decimal   @db.Decimal(18, 4)
+  discount     Decimal   @default(0) @db.Decimal(7, 4)
+  amount       Decimal   @db.Decimal(18, 2)
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  receipt GoodsReceipt @relation("goods_receipt_line_receipt_id", fields: [tenantId, receiptId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  orderLine PurchaseOrderLine? @relation("goods_receipt_line_order_line_id", fields: [tenantId, orderLineId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  item Item @relation("goods_receipt_line_item_id", fields: [tenantId, itemId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  batch Batch? @relation("goods_receipt_line_batch_id", fields: [tenantId, batchId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  unit Unit @relation("goods_receipt_line_unit_id", fields: [tenantId, unitId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  supplierBillLine_receiptLine SupplierBillLine[] @relation("supplier_bill_line_receipt_line_id")
+  purchaseReturnLine_receiptLine PurchaseReturnLine[] @relation("purchase_return_line_receipt_line_id")
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, receiptId, lineNo])
+  @@index([tenantId, orderLineId], map: "goods_receipt_line_order_line_idx")
+  @@map("goods_receipt_line")
+}
+
+model SupplierBill {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  tenantId       String    @map("tenant_id") @db.Uuid
+  partyId        String    @map("party_id") @db.Uuid
+  warehouseId    String?   @map("warehouse_id") @db.Uuid
+  supplierNumber String    @map("supplier_number")
+  billDate       DateTime  @map("bill_date") @db.Date
+  financialYear  Int       @map("financial_year")
+  postingDate    DateTime  @map("posting_date") @db.Date
+  dueDate        DateTime  @map("due_date") @db.Date
+  notes          String?
+  goodsTotal     Decimal   @map("goods_total") @db.Decimal(18, 2)
+  charges        Decimal   @default(0) @db.Decimal(18, 2)
+  chargesTo      String    @default("stock") @map("charges_to")
+  cgst           Decimal   @default(0) @db.Decimal(18, 2)
+  sgst           Decimal   @default(0) @db.Decimal(18, 2)
+  igst           Decimal   @default(0) @db.Decimal(18, 2)
+  cess           Decimal   @default(0) @db.Decimal(18, 2)
+  creditAllowed  Boolean   @default(true) @map("credit_allowed")
+  reverseCharge  Boolean   @default(false) @map("reverse_charge")
+  roundOff       Decimal   @default(0) @map("round_off") @db.Decimal(18, 2)
+  total          Decimal   @db.Decimal(18, 2)
+  tds            Decimal   @default(0) @db.Decimal(18, 2)
+  isCancelled    Boolean   @default(false) @map("is_cancelled")
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy      String    @map("created_by") @db.Uuid
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  party Party @relation("supplier_bill_party_id", fields: [tenantId, partyId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  warehouse Warehouse? @relation("supplier_bill_warehouse_id", fields: [tenantId, warehouseId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  supplierBillLine_bill SupplierBillLine[] @relation("supplier_bill_line_bill_id")
+  purchaseReturn_bill PurchaseReturn[] @relation("purchase_return_bill_id")
+
+  @@unique([tenantId, id])
+  @@index([tenantId, postingDate], map: "supplier_bill_date_idx")
+  @@map("supplier_bill")
+}
+
+model SupplierBillLine {
+  id            String    @id @default(uuid(7)) @db.Uuid
+  tenantId      String    @map("tenant_id") @db.Uuid
+  billId        String    @map("bill_id") @db.Uuid
+  lineNo        Int       @map("line_no")
+  kind          String
+  receiptLineId String?   @map("receipt_line_id") @db.Uuid
+  accountId     String?   @map("account_id") @db.Uuid
+  itemId        String?   @map("item_id") @db.Uuid
+  batchId       String?   @map("batch_id") @db.Uuid
+  description   String?
+  unitId        String?   @map("unit_id") @db.Uuid
+  unitQuantity  Decimal?  @map("unit_quantity") @db.Decimal(18, 3)
+  quantity      Decimal?  @db.Decimal(18, 3)
+  price         Decimal?  @db.Decimal(18, 4)
+  discount      Decimal   @default(0) @db.Decimal(7, 4)
+  amount        Decimal   @db.Decimal(18, 2)
+  difference    Decimal   @default(0) @db.Decimal(18, 2)
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  bill SupplierBill @relation("supplier_bill_line_bill_id", fields: [tenantId, billId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  receiptLine GoodsReceiptLine? @relation("supplier_bill_line_receipt_line_id", fields: [tenantId, receiptLineId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  account Account? @relation("supplier_bill_line_account_id", fields: [tenantId, accountId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  item Item? @relation("supplier_bill_line_item_id", fields: [tenantId, itemId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  batch Batch? @relation("supplier_bill_line_batch_id", fields: [tenantId, batchId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  unit Unit? @relation("supplier_bill_line_unit_id", fields: [tenantId, unitId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  purchaseReturnLine_billLine PurchaseReturnLine[] @relation("purchase_return_line_bill_line_id")
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, billId, lineNo])
+  @@index([tenantId, receiptLineId], map: "supplier_bill_line_receipt_line_idx")
+  @@map("supplier_bill_line")
+}
+
+model PurchaseReturn {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  tenantId    String    @map("tenant_id") @db.Uuid
+  partyId     String    @map("party_id") @db.Uuid
+  warehouseId String    @map("warehouse_id") @db.Uuid
+  returnDate  DateTime  @map("return_date") @db.Date
+  receiptId   String?   @map("receipt_id") @db.Uuid
+  billId      String?   @map("bill_id") @db.Uuid
+  reason      String
+  goodsTotal  Decimal   @map("goods_total") @db.Decimal(18, 2)
+  cgst        Decimal   @default(0) @db.Decimal(18, 2)
+  sgst        Decimal   @default(0) @db.Decimal(18, 2)
+  igst        Decimal   @default(0) @db.Decimal(18, 2)
+  cess        Decimal   @default(0) @db.Decimal(18, 2)
+  total       Decimal   @db.Decimal(18, 2)
+  isCancelled Boolean   @default(false) @map("is_cancelled")
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy   String    @map("created_by") @db.Uuid
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  party Party @relation("purchase_return_party_id", fields: [tenantId, partyId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  warehouse Warehouse @relation("purchase_return_warehouse_id", fields: [tenantId, warehouseId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  receipt GoodsReceipt? @relation("purchase_return_receipt_id", fields: [tenantId, receiptId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  bill SupplierBill? @relation("purchase_return_bill_id", fields: [tenantId, billId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  purchaseReturnLine_return PurchaseReturnLine[] @relation("purchase_return_line_return_id")
+
+  @@unique([tenantId, id])
+  @@map("purchase_return")
+}
+
+model PurchaseReturnLine {
+  id            String    @id @default(uuid(7)) @db.Uuid
+  tenantId      String    @map("tenant_id") @db.Uuid
+  returnId      String    @map("return_id") @db.Uuid
+  lineNo        Int       @map("line_no")
+  receiptLineId String?   @map("receipt_line_id") @db.Uuid
+  billLineId    String?   @map("bill_line_id") @db.Uuid
+  itemId        String    @map("item_id") @db.Uuid
+  batchId       String?   @map("batch_id") @db.Uuid
+  unitId        String    @map("unit_id") @db.Uuid
+  unitQuantity  Decimal   @map("unit_quantity") @db.Decimal(18, 3)
+  quantity      Decimal   @db.Decimal(18, 3)
+  amount        Decimal   @db.Decimal(18, 2)
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  return PurchaseReturn @relation("purchase_return_line_return_id", fields: [tenantId, returnId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  receiptLine GoodsReceiptLine? @relation("purchase_return_line_receipt_line_id", fields: [tenantId, receiptLineId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  billLine SupplierBillLine? @relation("purchase_return_line_bill_line_id", fields: [tenantId, billLineId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  item Item @relation("purchase_return_line_item_id", fields: [tenantId, itemId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  batch Batch? @relation("purchase_return_line_batch_id", fields: [tenantId, batchId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  unit Unit @relation("purchase_return_line_unit_id", fields: [tenantId, unitId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, returnId, lineNo])
+  @@index([tenantId, receiptLineId], map: "purchase_return_line_receipt_line_idx")
+  @@index([tenantId, billLineId], map: "purchase_return_line_bill_line_idx")
+  @@map("purchase_return_line")
 }

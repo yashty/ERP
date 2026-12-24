@@ -54,8 +54,11 @@ const QUERIES: Record<string, string> = {
   [`get ${C}/dues`]: '?side=receivable',
   [`get ${C}/dues/export`]: '?side=receivable',
   [`get ${C}/vouchers`]: '?kind=receipt',
+  [`get ${C}/unbilled`]: `?partyId=${NIL}`,
 };
 
+const GOODS = { itemId: NIL, unitId: NIL, quantity: '1' };
+const CANCEL = { date: TODAY, reason: 'Taken over' };
 const UPLOADS: Record<string, string | undefined> = {
   [`post ${C}/bank-statements`]: `bank-statements?accountId=${NIL}&fileName=a.xlsx`,
 };
@@ -111,6 +114,28 @@ const BODIES: Record<string, object> = {
   [`post ${C}/bank-matches`]: { statementLineId: NIL, journalLineIds: [NIL] },
   [`post ${C}/approvals/{approvalId}/decision`]: { decision: 'approve', note: null },
   [`put ${C}/approval-limits`]: { trigger: 'payment_amount', enabled: false, threshold: '1', rowVersion: 0 },
+  [`put ${C}/stock/{itemId}/reorder`]: { rule: { level: '5', orderQuantity: '10' } },
+  [`put ${C}/stock-settings`]: { allowNegativeStock: true, rowVersion: 1 },
+  [`post ${C}/transfers`]: { date: TODAY, fromWarehouseId: NIL, toWarehouseId: randomUUID(), received: true, notes: null, lines: [GOODS] },
+  [`post ${C}/transfers/{transferId}/receive`]: { date: TODAY },
+  [`post ${C}/transfers/{transferId}/cancel`]: CANCEL,
+  [`post ${C}/adjustments`]: { date: TODAY, warehouseId: NIL, reason: 'lost', notes: null, lines: [GOODS] },
+  [`post ${C}/adjustments/{adjustmentId}/cancel`]: CANCEL,
+  [`post ${C}/counts`]: { date: TODAY, warehouseId: NIL, groupId: null, notes: null },
+  [`put ${C}/counts/{countId}`]: { lines: [{ lineNo: 1, counted: '0' }] },
+  [`post ${C}/purchase-orders`]: { date: TODAY, partyId: NIL, warehouseId: NIL, expectedDate: null, notes: null, lines: [{ ...GOODS, price: '1' }] },
+  [`post ${C}/goods-receipts`]: {
+    date: TODAY, partyId: NIL, warehouseId: NIL, orderId: null, reference: null, notes: null,
+    lines: [{ ...GOODS, orderLineId: null, batch: null, price: '1' }],
+  },
+  [`post ${C}/goods-receipts/{receiptId}/cancel`]: CANCEL,
+  [`post ${C}/bills`]: {
+    date: TODAY, partyId: NIL, supplierNumber: 'EVIL', billDate: TODAY, dueDate: TODAY, warehouseId: null, notes: null, total: '1',
+    lines: [{ kind: 'receipt', receiptLineId: NIL, quantity: '1', price: '1' }],
+  },
+  [`post ${C}/bills/{billId}/cancel`]: CANCEL,
+  [`post ${C}/purchase-returns`]: { date: TODAY, receiptId: null, billId: NIL, reason: 'Taken over', lines: [{ lineId: NIL, quantity: '1' }] },
+  [`post ${C}/purchase-returns/{returnId}/cancel`]: CANCEL,
   [`put ${C}/roles`]: { code: 'sales', permissions: ['audit.view'], rowVersion: 1 },
 };
 
@@ -155,6 +180,26 @@ const TABLES = [
   'bank_statement',
   'bank_statement_line',
   'bank_match',
+  'inventory_setting',
+  'batch',
+  'stock_movement',
+  'item_cost',
+  'stock_position',
+  'stock_transfer',
+  'stock_transfer_line',
+  'stock_count',
+  'stock_count_line',
+  'stock_adjustment',
+  'stock_adjustment_line',
+  'reorder_rule',
+  'purchase_order',
+  'purchase_order_line',
+  'goods_receipt',
+  'goods_receipt_line',
+  'supplier_bill',
+  'supplier_bill_line',
+  'purchase_return',
+  'purchase_return_line',
 ];
 
 async function snapshot(tenantId: string, userId: string): Promise<string> {
@@ -228,6 +273,34 @@ beforeAll(async () => {
   });
   await upload(bob, companyB, 'items', await makeExcel([['Date', 'Description', 'Amount'], [TODAY, 'Secret line', '25']]), undefined,
     `bank-statements?accountId=${accounts.bank}&fileName=secret.xlsx`).expect(201);
+  const warehouseId = await b.warehouse();
+  const goods = await b.item('Secret goods', { trackBatch: true });
+  const line = { itemId: goods.itemId, unitId: goods.unitId, quantity: '10' };
+  const secret = { number: 'SECRET1', expiryDate: null, mrp: null };
+  await b.send('put', `stock/${goods.itemId}/reorder`, { rule: { level: '500', orderQuantity: '10' } });
+  const order = await b.send<{ id: string }>('post', 'purchase-orders', {
+    date: TODAY, partyId: supplierId, warehouseId, expectedDate: null, notes: 'Secret', lines: [{ ...line, price: '5' }],
+  });
+  const received = await b.send<{ id: string }>('post', 'goods-receipts', {
+    date: TODAY, partyId: supplierId, warehouseId, orderId: null, reference: 'Secret', notes: null,
+    lines: [{ ...line, orderLineId: null, batch: secret, price: '5' }],
+  });
+  const bill = await b.send<{ id: string }>('post', 'bills', {
+    date: TODAY, partyId: supplierId, supplierNumber: 'Secret', billDate: TODAY, dueDate: TODAY, warehouseId, notes: null,
+    lines: [{ kind: 'goods', ...line, price: '6', batch: secret }], total: '60',
+  });
+  const { lines: billLines } = await b.get<{ lines: { id: string }[] }>(`bills/${bill.id}`);
+  const back = await b.send<{ id: string }>('post', 'purchase-returns', {
+    date: TODAY, receiptId: null, billId: bill.id, reason: 'Secret', lines: [{ lineId: billLines[0]?.id, quantity: '1' }],
+  });
+  const transfer = await b.send<{ id: string }>('post', 'transfers', {
+    date: TODAY, fromWarehouseId: warehouseId, toWarehouseId: await b.warehouse('Secret godown'), received: false, notes: null,
+    lines: [{ ...line, quantity: '1' }],
+  });
+  const adjustment = await b.send<{ id: string }>('post', 'adjustments', {
+    date: TODAY, warehouseId, reason: 'lost', notes: 'Secret', lines: [{ ...line, quantity: '1' }],
+  });
+  const count = await b.send<{ id: string }>('post', 'counts', { date: TODAY, warehouseId, groupId: null, notes: 'Secret' });
   const pick = async (sql: string) => first(await asTenant<{ id: string }>(companyB, null, sql)).id;
   idsOfB = {
     accountId: accounts.bank ?? '',
@@ -241,9 +314,16 @@ beforeAll(async () => {
     priceListId,
     partyId,
     importId,
+    orderId: order.id,
+    receiptId: received.id,
+    billId: bill.id,
+    returnId: back.id,
+    transferId: transfer.id,
+    adjustmentId: adjustment.id,
+    countId: count.id,
     // Not an id, but the row exists only in B's import.
     rowNumber: '2',
-    warehouseId: first(await asTenant<{ id: string }>(companyB, null, 'SELECT id FROM warehouse')).id,
+    warehouseId,
     companyId: companyB,
     invitationId: (invited.body as { id: string }).id,
     memberId: first(
@@ -323,6 +403,7 @@ describe('links and files', () => {
       'items/export?status=all',
       'parties/export?kind=customer&status=all',
       'dues/export?side=receivable',
+      'stock/export',
     ]) {
       expect(await download(bob, companyB, path)).toContain('Secret');
       expect(await download(alice, companyA, path)).not.toContain('Secret');

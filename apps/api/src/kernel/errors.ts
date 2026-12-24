@@ -49,6 +49,14 @@ const STATUS: Record<ErrorCode, number> = {
   account_in_use: 409,
   control_account: 409,
   books_started: 409,
+  not_enough_stock: 409,
+  not_enough_stock_then: 409,
+  item_in_use: 409,
+  quantity_left: 409,
+  has_later_documents: 409,
+  duplicate_bill: 409,
+  nothing_to_post: 409,
+  total_differs: 409,
   internal_error: 500,
 };
 

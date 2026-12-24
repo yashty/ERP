@@ -52,6 +52,10 @@ export class Money {
     return new Money(this.value.negated());
   }
 
+  abs(): Money {
+    return new Money(this.value.abs());
+  }
+
   /** Multiply by a quantity or rate, then round. */
   times(factor: DecimalInput): Money {
     return Money.round(this.value.times(decimal(factor)));

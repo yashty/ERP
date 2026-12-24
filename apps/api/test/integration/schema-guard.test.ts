@@ -26,6 +26,19 @@ const NOT_AUDITED = new Set([
   'settlement',
   // Lines of an uploaded file. The upload is audited.
   'bank_statement_line',
+  // Written once with their document, which is audited, and never changed.
+  'purchase_order_line',
+  'goods_receipt_line',
+  'supplier_bill_line',
+  'purchase_return_line',
+  'stock_transfer_line',
+  'stock_adjustment_line',
+  // The sheet of a stock count. Its result, an adjustment, is audited.
+  'stock_count_line',
+  // The stock ledger is a log itself. The two totals follow it by trigger.
+  'stock_movement',
+  'stock_position',
+  'item_cost',
   // Messages to one person, not business data.
   'notification',
 ]);
@@ -111,6 +124,7 @@ describe('database rules that every table must follow', () => {
       'membership_role DELETE',
       'party_address DELETE',
       'price_list_line DELETE',
+      'reorder_rule DELETE',
     ]);
     expect(
       await names(`SELECT DISTINCT table_name AS name FROM information_schema.column_privileges

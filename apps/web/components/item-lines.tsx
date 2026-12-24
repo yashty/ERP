@@ -1,0 +1,267 @@
+'use client';
+import { type Item, lineAmount, Money, priceSchema, quantitySchema, percentSchema, type StockCard, type Unit, type Warehouse } from '@erp/shared';
+import { useTranslations } from 'next-intl';
+import { type KeyboardEvent, useRef, useState } from 'react';
+import { api } from '../lib/api.ts';
+import { rupees, useFormat } from '../lib/format.ts';
+import { useLoad } from '../lib/hooks.ts';
+import { useCompany } from './company.tsx';
+import { type FieldName, SelectField } from './form.tsx';
+import { SuggestBox } from './search.tsx';
+
+/** One item being typed into a document. */
+export interface DraftItem {
+  key: string;
+  itemId: string;
+  name: string;
+  /** The item's own unit first, then its packs. */
+  units: { id: string; quantity: string }[];
+  trackBatch: boolean;
+  trackExpiry: boolean;
+  unitId: string;
+  quantity: string;
+  price: string;
+  discount: string;
+  batchId: string | null;
+  batchNumber: string;
+  expiryDate: string;
+  mrp: string;
+  /** Line of the document this one follows. */
+  sourceId: string | null;
+}
+
+export function draftOf(item: Pick<Item, 'id' | 'name' | 'unitId' | 'packs' | 'trackBatch' | 'trackExpiry'>, more: Partial<DraftItem> = {}): DraftItem {
+  return {
+    key: crypto.randomUUID(),
+    itemId: item.id,
+    name: item.name,
+    units: [{ id: item.unitId, quantity: '1' }, ...item.packs.map((pack) => ({ id: pack.unitId, quantity: pack.quantity }))],
+    trackBatch: item.trackBatch,
+    trackExpiry: item.trackExpiry,
+    unitId: item.unitId,
+    quantity: '',
+    price: '',
+    discount: '',
+    batchId: null,
+    batchNumber: '',
+    expiryDate: '',
+    mrp: '',
+    sourceId: null,
+    ...more,
+  };
+}
+
+/** Fetches the items of an existing document, to start a new one from it. */
+export async function draftsFrom(
+  path: string,
+  lines: readonly { id: string; itemId: string; unitId: string; quantity: string; price?: string | null; discount?: string }[],
+): Promise<DraftItem[]> {
+  const items = await Promise.all([...new Set(lines.map((line) => line.itemId))].map((id) => api<Item>(`${path}/items/${id}`)));
+  return lines.flatMap((line) => {
+    const item = items.find(({ id }) => id === line.itemId);
+    if (!item) return [];
+    const { unitId, quantity } = line;
+    return [draftOf(item, { unitId, quantity, price: line.price ?? '', discount: line.discount === '0' ? '' : (line.discount ?? ''), sourceId: line.id })];
+  });
+}
+
+export const batchOf = (line: DraftItem) =>
+  line.trackBatch ? { number: line.batchNumber, expiryDate: line.expiryDate || null, mrp: line.mrp || null } : null;
+
+/** The value of a line while it is typed; zero until it makes sense. */
+export function amountOf(line: { quantity: string; price: string; discount: string }): Money {
+  const discount = line.discount || '0';
+  const ok = quantitySchema.safeParse(line.quantity).success && priceSchema.safeParse(line.price).success && percentSchema.safeParse(discount).success;
+  return ok ? lineAmount(line.quantity.trim(), line.price.trim(), discount) : Money.ZERO;
+}
+
+type Extra = 'price' | 'discount' | 'unitCost' | 'newBatch' | 'batch';
+
+/**
+ * Items of a document, made for the keyboard: type part of a name, Enter, quantity, Enter, next
+ * item. Ctrl+Enter saves.
+ */
+export function ItemLines(props: {
+  lines: DraftItem[];
+  onChange: (lines: DraftItem[]) => void;
+  /** Problems found, as `lines.0.quantity`. */
+  wrong: ReadonlySet<string>;
+  /** Where the lines are in the body that was checked. */
+  prefix?: string;
+  show: readonly Extra[];
+  /** For choosing a batch: the warehouse the goods leave. */
+  warehouseId?: string | null;
+  /** Suggests a price when an item is picked. */
+  priceOf?: (item: Item) => string;
+  /** Lines of an earlier document: no new items. */
+  fixed?: boolean;
+}) {
+  const t = useTranslations();
+  const { path } = useCompany();
+  const units = useLoad<Unit[]>(`${path}/units`);
+  const box = useRef<HTMLDivElement>(null);
+  const [added, setAdded] = useState<string>();
+  const found = useRef<Item[]>([]);
+  const { lines, show } = props;
+  const prefix = props.prefix ?? 'lines';
+  const change = (key: string, part: Partial<DraftItem>) =>
+    props.onChange(lines.map((line) => (line.key === key ? { ...line, ...part } : line)));
+  const next = (event: KeyboardEvent<HTMLElement>) => {
+    if (event.key !== 'Enter' || !(event.target instanceof HTMLInputElement) || event.target.role === 'combobox') return;
+    if (event.ctrlKey || event.metaKey) {
+      event.preventDefault();
+      event.target.form?.requestSubmit();
+      return;
+    }
+    const finder = box.current?.querySelector<HTMLElement>('[role="combobox"]');
+    if (!finder) return;
+    event.preventDefault();
+    finder.focus();
+  };
+  const cell = (line: DraftItem, index: number, name: FieldName, value: string, field: keyof DraftItem, more: { type?: string; short?: string; path?: string } = {}) => {
+    const bad = props.wrong.has(`${prefix}.${index}.${more.path ?? field}`);
+    return (
+      <label>
+        <span className="small muted">{t(`fields.${name}`)}</span>
+        <input
+          className={more.type ? undefined : 'num'}
+          type={more.type ?? 'text'}
+          inputMode={more.type || field === 'batchNumber' ? undefined : 'decimal'}
+          autoComplete="off"
+          autoFocus={field === 'quantity' && added === line.key}
+          aria-label={t('documents.of', { field: t(`fields.${name}`), name: line.name })}
+          aria-invalid={bad}
+          value={value}
+          onChange={(event) => change(line.key, { [field]: event.target.value })}
+        />
+      </label>
+    );
+  };
+  return (
+    <div className="stack tight" ref={box} onKeyDown={next}>
+      {lines.map((line, index) => (
+        <div key={line.key} className="goods">
+          <div className="row between">
+            <strong>{line.name}</strong>
+            <button
+              type="button"
+              className="plain"
+              aria-label={t('documents.removeLine', { name: line.name })}
+              onClick={() => props.onChange(lines.filter((other) => other.key !== line.key))}
+            >
+              ✕
+            </button>
+          </div>
+          <div className="cells">
+            {cell(line, index, 'quantity', line.quantity, 'quantity')}
+            <label>
+              <span className="small muted">{t('fields.unit')}</span>
+              <select
+                aria-label={t('documents.of', { field: t('fields.unit'), name: line.name })}
+                value={line.unitId}
+                onChange={(event) => change(line.key, { unitId: event.target.value })}
+              >
+                {line.units.map((unit) => (
+                  <option key={unit.id} value={unit.id}>
+                    {units.data?.find(({ id }) => id === unit.id)?.code}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {show.includes('price') ? cell(line, index, 'price', line.price, 'price') : null}
+            {show.includes('unitCost') ? cell(line, index, 'unitCost', line.price, 'price', { path: 'unitCost' }) : null}
+            {show.includes('discount') ? cell(line, index, 'discountPercent', line.discount, 'discount') : null}
+            {show.includes('newBatch') && line.trackBatch ? (
+              <>
+                {cell(line, index, 'batchNumber', line.batchNumber, 'batchNumber', { path: 'batch.number' })}
+                {cell(line, index, 'expiryDate', line.expiryDate, 'expiryDate', { type: 'date', path: 'batch.expiryDate' })}
+                {cell(line, index, 'mrp', line.mrp, 'mrp', { path: 'batch.mrp' })}
+              </>
+            ) : null}
+            {show.includes('batch') && line.trackBatch ? (
+              <BatchPicker line={line} warehouseId={props.warehouseId ?? null} onPick={(batchId) => change(line.key, { batchId })} />
+            ) : null}
+            {show.includes('price') ? (
+              <span className="num amount">{line.price ? `₹${rupees(amountOf(line).toString())}` : '–'}</span>
+            ) : null}
+          </div>
+        </div>
+      ))}
+      {props.wrong.has(prefix) ? <p className="hint-error">{t('documents.noLines')}</p> : null}
+      {[...props.wrong].some((at) => at.startsWith(`${prefix}.`)) ? <p className="hint-error">{t('masters.fixFields')}</p> : null}
+      {props.fixed ? null : (
+        <>
+          <SuggestBox
+            label={t('documents.addItem')}
+            find={async (q) => {
+              const page = await api<{ items: Item[] }>(`${path}/items?${new URLSearchParams({ q, limit: '8' })}`);
+              found.current = page.items;
+              return page.items.map((item) => ({ kind: 'item' as const, id: item.id, name: item.name, detail: item.sku ?? '' }));
+            }}
+            onPick={({ id }) => {
+              const item = found.current.find((row) => row.id === id);
+              if (!item) return;
+              const line = draftOf(item, { price: props.priceOf?.(item) ?? '' });
+              setAdded(line.key);
+              props.onChange([...lines, line]);
+            }}
+          />
+          <p className="small muted wide-only">{t('documents.keys')}</p>
+        </>
+      )}
+    </div>
+  );
+}
+
+function BatchPicker(props: { line: DraftItem; warehouseId: string | null; onPick: (batchId: string | null) => void }) {
+  const t = useTranslations();
+  const format = useFormat();
+  const { path } = useCompany();
+  const { data } = useLoad<StockCard>(`${path}/stock/${props.line.itemId}`);
+  const places = (data?.places ?? []).filter((place) => place.warehouseId === props.warehouseId && place.batchId);
+  return (
+    <label className="wide">
+      <span className="small muted">{t('fields.batch')}</span>
+      <select
+        aria-label={t('documents.of', { field: t('fields.batch'), name: props.line.name })}
+        value={props.line.batchId ?? ''}
+        onChange={(event) => props.onPick(event.target.value || null)}
+      >
+        <option value="">{t('documents.anyBatch')}</option>
+        {places.map(({ batchId, number, expiryDate, quantity }) => (
+          <option key={batchId} value={batchId ?? ''}>
+            {expiryDate
+              ? t('documents.batchExpiry', { number: number ?? '', date: format.date(expiryDate), quantity })
+              : t('documents.batchLeft', { number: number ?? '', quantity })}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+/** Warehouses in use, and the one to start with. */
+export function useWarehouses() {
+  const { path } = useCompany();
+  const { data, error, reload } = useLoad<Warehouse[]>(`${path}/warehouses`);
+  const list = data?.filter((warehouse) => warehouse.isActive);
+  return { list, error, reload, usual: list?.find((warehouse) => warehouse.isDefault)?.id ?? null };
+}
+
+export function WarehouseField(props: {
+  name?: 'warehouse' | 'fromWarehouse' | 'toWarehouse';
+  warehouses: readonly Warehouse[];
+  value: string | null;
+  onPick: (id: string) => void;
+  wrong?: boolean;
+}) {
+  return (
+    <SelectField
+      name={props.name ?? 'warehouse'}
+      value={props.value}
+      wrong={props.wrong ?? false}
+      options={props.warehouses.map(({ id, name }) => ({ value: id, label: name }))}
+      onPick={props.onPick}
+    />
+  );
+}

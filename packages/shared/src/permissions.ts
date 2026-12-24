@@ -38,6 +38,23 @@ export const PERMISSIONS = [
   'supplier_bank.view',
   'supplier_bank.manage',
   'supplier_bank.approve',
+  'costs.view',
+  'stock.view',
+  'stock.transfer',
+  'stock.count',
+  'stock.adjust',
+  'stock.approve',
+  'purchase_orders.view',
+  'purchase_orders.post',
+  'purchase_orders.approve',
+  'goods_receipts.view',
+  'goods_receipts.post',
+  'bills.view',
+  'bills.create',
+  'bills.post',
+  'bills.approve',
+  'purchase_returns.view',
+  'purchase_returns.post',
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
@@ -63,6 +80,15 @@ const LEDGER_VIEW = [
   'supplier_bank.view',
 ] as const;
 
+const PURCHASES_VIEW = [
+  'costs.view',
+  'stock.view',
+  'purchase_orders.view',
+  'goods_receipts.view',
+  'bills.view',
+  'purchase_returns.view',
+] as const;
+
 /** Changing this list needs a migration that updates the roles of existing companies. */
 export const ROLE_PERMISSIONS: Record<RoleCode, readonly Permission[]> = {
   owner: PERMISSIONS,
@@ -81,6 +107,18 @@ export const ROLE_PERMISSIONS: Record<RoleCode, readonly Permission[]> = {
     'receipts.post',
     'payments.approve',
     'supplier_bank.approve',
+    ...PURCHASES_VIEW,
+    'stock.transfer',
+    'stock.count',
+    'stock.adjust',
+    'stock.approve',
+    'purchase_orders.post',
+    'purchase_orders.approve',
+    'goods_receipts.post',
+    'bills.create',
+    'bills.post',
+    'bills.approve',
+    'purchase_returns.post',
   ],
   accountant: [
     ...ACCOUNTS_VIEW,
@@ -97,11 +135,38 @@ export const ROLE_PERMISSIONS: Record<RoleCode, readonly Permission[]> = {
     'payments.post',
     'periods.manage',
     'supplier_bank.manage',
+    ...PURCHASES_VIEW,
+    'bills.create',
+    'bills.post',
+    'purchase_returns.post',
   ],
-  sales: ['customers.view', 'customers.manage', 'credit.view', 'items.view', 'receipts.view', 'receipts.create'],
-  purchase: ['suppliers.view', 'suppliers.manage', 'items.view', 'items.manage', 'payments.view'],
-  warehouse: ['customers.view', 'suppliers.view', 'items.view'],
-  auditor: [...ACCOUNTS_VIEW, 'users.view', ...MASTERS_VIEW, 'data.export', ...LEDGER_VIEW],
+  sales: ['customers.view', 'customers.manage', 'credit.view', 'items.view', 'receipts.view', 'receipts.create', 'stock.view'],
+  purchase: [
+    'suppliers.view',
+    'suppliers.manage',
+    'items.view',
+    'items.manage',
+    'payments.view',
+    ...PURCHASES_VIEW,
+    'purchase_orders.post',
+    'goods_receipts.post',
+    'bills.create',
+    'purchase_returns.post',
+  ],
+  warehouse: [
+    'customers.view',
+    'suppliers.view',
+    'items.view',
+    'stock.view',
+    'stock.transfer',
+    'stock.count',
+    'purchase_orders.view',
+    'goods_receipts.view',
+    'goods_receipts.post',
+    'purchase_returns.view',
+    'purchase_returns.post',
+  ],
+  auditor: [...ACCOUNTS_VIEW, 'users.view', ...MASTERS_VIEW, 'data.export', ...LEDGER_VIEW, ...PURCHASES_VIEW],
 };
 
 /** Adds the right to see a thing to every right to change it. */

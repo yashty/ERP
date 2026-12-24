@@ -8,10 +8,19 @@ import { buildOpenApi } from './kernel/openapi.ts';
 import { redis } from './kernel/redis.ts';
 import { accountingRoutes } from './modules/accounting/index.ts';
 import { identityRoutes } from './modules/identity/index.ts';
+import { inventoryRoutes } from './modules/inventory/index.ts';
 import { mastersRoutes } from './modules/masters/index.ts';
+import { procurementRoutes } from './modules/procurement/index.ts';
 import { settingsRoutes } from './modules/settings/index.ts';
 
-export const routes: RouteInfo[] = [...identityRoutes, ...mastersRoutes, ...accountingRoutes, ...settingsRoutes];
+export const routes: RouteInfo[] = [
+  ...identityRoutes,
+  ...mastersRoutes,
+  ...accountingRoutes,
+  ...inventoryRoutes,
+  ...procurementRoutes,
+  ...settingsRoutes,
+];
 
 export function createApp(): Express {
   const app = express();

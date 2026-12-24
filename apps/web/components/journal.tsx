@@ -57,7 +57,8 @@ export function JournalDialog(props: { id: string; onClose: () => void; onChange
   const { path, can } = useCompany();
   const { data, error, reload } = useLoad<Journal>(`${path}/journals/${props.id}`);
   const [cancelling, setCancelling] = useState(false);
-  const right = {
+  // Stock and purchase entries are cancelled from their own document.
+  const right: Partial<Record<Journal['source'], boolean>> = {
     receipt: can('receipts.post'),
     payment: can('payments.post') || can('payments.approve'),
     contra: can('payments.post') || can('payments.approve'),
@@ -65,7 +66,6 @@ export function JournalDialog(props: { id: string; onClose: () => void; onChange
     opening: can('journals.post'),
     allocation: can('journals.post'),
     write_off: can('journals.post'),
-    year_close: false,
   };
   const title = data ? `${t(`journals.sources.${data.source}`)} ${data.number ?? ''}` : t('app.loading');
   return (

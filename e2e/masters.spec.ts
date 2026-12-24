@@ -9,7 +9,8 @@ test.afterAll(() => inbox.stop());
 
 const PAGES = [
   'customers', 'receipts', 'customer-dues', 'suppliers', 'payments', 'supplier-dues', 'items', 'price-lists', 'warehouses',
-  'units', 'day-book', 'ledger', 'trial-balance', 'transfers', 'bank', 'chart', 'opening', 'periods', 'approvals', 'company',
+  'units', 'stock', 'stock-transfers', 'adjustments', 'counts', 'expiring', 'reorder', 'purchase-orders', 'goods-receipts',
+  'bills', 'purchase-returns', 'day-book', 'ledger', 'trial-balance', 'transfers', 'bank', 'chart', 'opening', 'periods', 'approvals', 'company',
   'users', 'roles', 'limits', 'series', 'import', 'audit',
 ];
 
@@ -44,6 +45,7 @@ test('add a customer and an item by keyboard, find them, and give a special pric
   await expect(page.getByRole('cell', { name: 'Pune' })).toBeVisible();
 
   await page.getByRole('link', { name: 'Stock', exact: true }).click();
+  await page.getByRole('link', { name: 'Items', exact: true }).click();
   await page.getByRole('button', { name: 'Add item' }).press('Enter');
   await expect(page.getByLabel('Name', { exact: true })).toBeFocused();
   await page.keyboard.type('Assam Tea 250g');

@@ -1,8 +1,8 @@
 import type { Permission } from '@erp/shared';
-import type { CommandContext } from '../../kernel/approvals.ts';
-import { AppError } from '../../kernel/errors.ts';
+import type { CommandContext } from './approvals.ts';
+import { AppError } from './errors.ts';
 
-/** What every accounting command needs: the transaction, the company, the person and their rights. */
+/** What every command needs: the transaction, the company, the person and their rights. */
 export type Ctx = CommandContext;
 
 export function need(ctx: Ctx, ...anyOf: Permission[]): void {

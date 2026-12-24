@@ -185,8 +185,8 @@ erDiagram
   SUPPLIER_BILL ||--|{ SUPPLIER_BILL_LINE : has
   PURCHASE_RETURN ||--|{ PURCHASE_RETURN_LINE : has
   PURCHASE_ORDER_LINE ||--o{ GOODS_RECEIPT_LINE : "received by"
-  GOODS_RECEIPT_LINE ||--o{ BILL_RECEIPT_MATCH : matched
-  SUPPLIER_BILL_LINE ||--o{ BILL_RECEIPT_MATCH : matched
+  GOODS_RECEIPT_LINE ||--o{ SUPPLIER_BILL_LINE : "billed by"
+  SUPPLIER_BILL_LINE ||--o{ PURCHASE_RETURN_LINE : "returned by"
   GOODS_RECEIPT_LINE ||--o{ PURCHASE_RETURN_LINE : "returned by"
   PARTY ||--o{ PURCHASE_ORDER : supplies
   PARTY ||--o{ SUPPLIER_BILL : bills
@@ -197,10 +197,10 @@ erDiagram
     boolean reverse_charge
     decimal total
   }
-  BILL_RECEIPT_MATCH {
+  SUPPLIER_BILL_LINE {
+    string kind "receipt, goods or expense"
     decimal quantity
-    decimal price_difference
-    string outcome "matched, tolerated, approved"
+    decimal difference "billed minus received value"
   }
 ```
 
@@ -256,7 +256,7 @@ erDiagram
   WAREHOUSE ||--o{ STOCK_MOVEMENT : at
   BATCH ||--o{ STOCK_MOVEMENT : of
   ITEM ||--o{ BATCH : has
-  ITEM ||--|| ITEM_COST_POSITION : "quantity and value"
+  ITEM ||--|| ITEM_COST : "quantity and value"
   ITEM ||--o{ STOCK_POSITION : "per warehouse and batch"
   STOCK_TRANSFER ||--|{ STOCK_TRANSFER_LINE : has
   STOCK_ADJUSTMENT ||--|{ STOCK_ADJUSTMENT_LINE : has
@@ -272,15 +272,13 @@ erDiagram
     uuid source_line_id
     uuid journal_id FK
   }
-  ITEM_COST_POSITION {
+  ITEM_COST {
     decimal quantity
     decimal value
-    bigint last_seq
+    decimal last_rate
   }
   STOCK_POSITION {
-    decimal on_hand
-    decimal reserved
-    bigint last_seq
+    decimal quantity
   }
   BATCH {
     string batch_number
@@ -289,9 +287,9 @@ erDiagram
   }
 ```
 
-The two `POSITION` tables are caches written in the same transaction as the
-movement. A nightly job recomputes them from the movements and raises an alert on
-any difference; it never silently corrects one.
+`ITEM_COST` and `STOCK_POSITION` are totals that a trigger writes in the same transaction
+as the movement. The app may not write to them. Closing a month recomputes them and
+refuses to close on any difference; nothing is silently corrected.
 
 ## Accounting
 

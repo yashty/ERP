@@ -26,6 +26,7 @@ const MANAGE: Record<ImportKind, Permission> = {
   items: 'items.manage',
   customer_dues: 'accounts.manage',
   supplier_dues: 'accounts.manage',
+  opening_stock: 'accounts.manage',
 };
 
 export default function ImportPage() {
@@ -162,7 +163,7 @@ function Job({ id, onClose }: { id: string; onClose: () => void }) {
         <>
           <Done>{t('imports.finished', { create: job.counts.create, update: job.counts.update })}</Done>
           <div className="row">
-            <Link className="button primary" href={`/c/${company.id}/${job.kind}`}>
+            <Link className="button primary" href={`/c/${company.id}/${job.kind === 'opening_stock' ? 'stock' : job.kind.replace('_', '-')}`}>
               {t('imports.view')}
             </Link>
             {another}

@@ -9,7 +9,7 @@ import {
 } from '@erp/shared';
 import { notFound } from '../../kernel/errors.ts';
 import { writeSheet } from '../masters/index.ts';
-import { type Ctx, need } from './common.ts';
+import { type Ctx, need } from '../../kernel/context.ts';
 import { accountIds } from './ledger.ts';
 
 const PAGE = 100;
@@ -144,7 +144,13 @@ export async function dues({ tx, tenantId }: Ctx, side: 'receivable' | 'payable'
 }
 
 /** How far each control account is from the records it stands for. Every count must be zero. */
-export async function recordsThatDiffer({ tx, tenantId }: Ctx): Promise<number> {
+type RecordCheck = (ctx: Ctx) => Promise<number>;
+const recordChecks: RecordCheck[] = [];
+/** Lets a module that keeps its own records, such as stock, compare them with the ledger. */
+export const onRecordCheck = (check: RecordCheck) => recordChecks.push(check);
+
+export async function recordsThatDiffer(ctx: Ctx): Promise<number> {
+  const { tx, tenantId } = ctx;
   const [row] = await tx.$queryRaw<{ count: number }[]>`
     WITH ledger AS (
       SELECT r.role, l.party_id, sum(l.debit - l.credit) AS balance FROM journal_line l
@@ -162,7 +168,9 @@ export async function recordsThatDiffer({ tx, tenantId }: Ctx): Promise<number> 
     )
     SELECT count(*)::int AS count FROM ledger FULL JOIN records USING (role, party_id)
     WHERE coalesce(ledger.balance, 0) <> coalesce(records.balance, 0)`;
-  return row?.count ?? 0;
+  let count = row?.count ?? 0;
+  for (const check of recordChecks) count += await check(ctx);
+  return count;
 }
 
 const number = (text: string) => Number(text);

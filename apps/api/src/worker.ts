@@ -3,6 +3,7 @@ import { Dispatcher, type Handlers, startWorker } from './kernel/jobs.ts';
 import { logger } from './kernel/logger.ts';
 import { redis } from './kernel/redis.ts';
 import './modules/accounting/index.ts';
+import './modules/inventory/index.ts';
 import { sendInvitationMail } from './modules/identity/index.ts';
 import { runImport } from './modules/masters/index.ts';
 

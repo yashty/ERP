@@ -58,6 +58,14 @@ export const ERROR_CODES = [
   'account_in_use',
   'control_account',
   'books_started',
+  'not_enough_stock',
+  'not_enough_stock_then',
+  'item_in_use',
+  'quantity_left',
+  'has_later_documents',
+  'duplicate_bill',
+  'nothing_to_post',
+  'total_differs',
   'internal_error',
 ] as const;
 export type ErrorCode = (typeof ERROR_CODES)[number];
@@ -217,6 +225,16 @@ export const AUDITED_TABLES = [
   'party_bank',
   'bank_statement',
   'bank_match',
+  'inventory_setting',
+  'batch',
+  'stock_transfer',
+  'stock_count',
+  'stock_adjustment',
+  'reorder_rule',
+  'purchase_order',
+  'goods_receipt',
+  'supplier_bill',
+  'purchase_return',
 ] as const;
 export const auditQuerySchema = z.object({
   table: z.enum(AUDITED_TABLES).optional(),

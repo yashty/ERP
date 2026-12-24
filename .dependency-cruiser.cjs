@@ -3,6 +3,8 @@ const allowed = {
   identity: [],
   masters: ['identity'],
   accounting: ['identity', 'masters'],
+  inventory: ['identity', 'masters', 'accounting'],
+  procurement: ['identity', 'masters', 'accounting', 'inventory'],
   settings: ['identity'],
 };
 const modules = Object.keys(allowed);

@@ -33,6 +33,7 @@ const STARTING_UNITS: [code: string, name: string, decimals: number][] = [
 onCompanyCreated(async (tx, tenantId, { userId: createdBy }) => {
   await tx.companyProfile.create({ data: { tenantId, createdBy } });
   await tx.warehouse.create({ data: { tenantId, name: 'Main Godown', isDefault: true, createdBy } });
+  await tx.warehouse.create({ data: { tenantId, name: 'On the way (system)', isDefault: false, isTransit: true, createdBy } });
   await tx.unit.createMany({
     data: STARTING_UNITS.map(([code, name, decimals]) => ({ tenantId, code, name, decimals, createdBy })),
   });
@@ -94,7 +95,7 @@ export async function updateCompanyDetails(
       data: { tenantId, scheme, gstin, createdBy: actor.userId },
     });
     await tx.warehouse.updateMany({
-      where: { tenantId, gstRegistrationId: null },
+      where: { tenantId, gstRegistrationId: null, isTransit: false },
       data: { gstRegistrationId: id },
     });
   } else if (current.scheme !== scheme || current.gstin !== gstin) {
@@ -169,7 +170,8 @@ export async function updateGroup(
 // Warehouses --------------------------------------------------------------------------
 
 export async function listWarehouses(tx: Tx, tenantId: string): Promise<Warehouse[]> {
-  const rows = await tx.warehouse.findMany({ where: { tenantId }, orderBy: { name: 'asc' } });
+  // The system's own place for goods on the way is never offered.
+  const rows = await tx.warehouse.findMany({ where: { tenantId, isTransit: false }, orderBy: { name: 'asc' } });
   return rows.map((row) => ({ ...row, stateCode: row.stateCode as StateCode | null }));
 }
 
