@@ -22,7 +22,9 @@ USER node
 CMD ["npx", "prisma", "migrate", "deploy"]
 
 FROM node:22-bookworm-slim AS api
-ENV NODE_ENV=production
+# Makes PDF files. The Noto fonts hold the rupee sign and Hindi letters.
+RUN apt-get update && apt-get install -y --no-install-recommends chromium fonts-noto-core && rm -rf /var/lib/apt/lists/*
+ENV NODE_ENV=production CHROMIUM_PATH=/usr/bin/chromium
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY apps/api/package.json apps/api/

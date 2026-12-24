@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { RoleCode } from '@erp/shared';
+import { type RoleCode, todayInIndia } from '@erp/shared';
 import pg from 'pg';
 import request from 'supertest';
 import { createApp } from '../src/app.ts';
@@ -172,4 +172,61 @@ export class Company {
     );
     return Object.fromEntries(rows.filter((r) => r.closing !== '0.00').map((r) => [r.account, r.closing]));
   }
+}
+
+/** A GST-registered company in Maharashtra that sells under the made-up test rules. */
+export class Seller {
+  static readonly TODAY = todayInIndia();
+  static readonly HOME = { label: 'Main', line1: '1 Market Road', line2: null, city: 'Pune', stateCode: '27', pincode: '411001' };
+  warehouse = '';
+  private constructor(readonly company: Company) {}
+
+  static create = async (scheme: 'regular' | 'unregistered' = 'regular') => Seller.of(await Company.create(), scheme);
+  static async of(company: Company, scheme: 'regular' | 'unregistered' = 'regular'): Promise<Seller> {
+    const seller = new Seller(company);
+    const details = await company.get<{ rowVersion: number }>('details');
+    await company.send('put', 'details', {
+      legalName: 'Pune Traders', gstScheme: scheme, gstin: scheme === 'regular' ? '27ABCDE1234F1Z5' : null, phone: null, email: null,
+      line1: '1 Yard', line2: null, city: 'Pune', stateCode: '27', pincode: '411001', rowVersion: details.rowVersion,
+    });
+    const opening = await company.get<{ booksFrom: string; rowVersion: number }>('opening');
+    if (opening.booksFrom !== '2020-04-01') await company.send('put', 'opening/start', { booksFrom: '2020-04-01', rowVersion: opening.rowVersion });
+    seller.warehouse = await company.warehouse();
+    return seller;
+  }
+  customer = (name: string, more: object = {}) => this.company.party(name, 'customer', { addresses: [Seller.HOME], ...more });
+  registered = (name: string, state = '27', more: object = {}) =>
+    this.customer(name, {
+      gstTreatment: 'registered', gstin: `${state}PQRST5678K1Z1`, addresses: [{ ...Seller.HOME, stateCode: state }], ...more,
+    });
+  async rate(itemId: string, gstRate = '20', cessRate = '0', treatment = 'taxable') {
+    await this.company.send('put', 'gst-rates', { itemIds: [itemId], from: '2020-04-01', treatment, gstRate, cessRate });
+  }
+  /** An item with stock that cost `cost` each, and a GST rate. */
+  async goods(name: string, quantity: string, cost: string, more: object = {}, gstRate: string | null = '20') {
+    const item = await this.company.item(name, more);
+    if (gstRate) await this.rate(item.itemId, gstRate);
+    if (quantity !== '0') await this.stock(item, quantity, cost);
+    return item;
+  }
+  async stock(item: { itemId: string; unitId: string }, quantity: string, cost: string, batch: object | null = null, date = Seller.TODAY) {
+    await this.company.send('post', 'adjustments', {
+      date, warehouseId: this.warehouse, reason: 'found', notes: null,
+      lines: [{ itemId: item.itemId, unitId: item.unitId, quantity, unitCost: cost, batch }],
+    });
+  }
+  invoiceBody = (partyId: string, lines: object[], more: object = {}) => ({
+    date: Seller.TODAY, dueDate: Seller.TODAY, partyId, warehouseId: this.warehouse, orderId: null, reference: null, notes: null,
+    shipTo: null, sentToAnother: false, charges: '0', lines, ...more,
+  });
+  invoice = (partyId: string, lines: object[], more: object = {}, who = this.company.owner) =>
+    this.company.send<{ id: string; number: string; status: string; approvalId: string }>(
+      'post', 'invoices', this.invoiceBody(partyId, lines, more), who,
+    );
+  noteBody = (invoiceId: string, reason: 'return' | 'price' | 'discount' | 'undercharged', lines: object[], more: object = {}) => ({
+    kind: reason === 'undercharged' ? 'debit' : 'credit', reason, invoiceId, date: Seller.TODAY, withGst: reason !== 'discount',
+    warehouseId: this.warehouse, notes: null, lines, ...more,
+  });
+  note = (...args: Parameters<Seller['noteBody']>) =>
+    this.company.send<{ id: string; number: string; status: string }>('post', 'sales-notes', this.noteBody(...args));
 }

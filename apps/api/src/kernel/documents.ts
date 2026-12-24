@@ -1,4 +1,4 @@
-import type { DocumentQuery, DocumentRow } from '@erp/shared';
+import { decimal, type DocumentQuery, type DocumentRow, Money } from '@erp/shared';
 import { AppError, notFound } from './errors.ts';
 import type { Ctx } from './context.ts';
 import { Prisma } from '../generated/prisma/client.ts';
@@ -43,7 +43,13 @@ type DocumentTable =
   | 'purchase_order'
   | 'goods_receipt'
   | 'supplier_bill'
-  | 'purchase_return';
+  | 'purchase_return'
+  | 'sales_order'
+  | 'delivery'
+  | 'sales_invoice'
+  | 'sales_note'
+  | 'gst_setoff'
+  | 'tax_payment';
 
 /** Holds a document still until commit, so its state cannot change while we act on it. */
 export async function lockDocument({ tx, tenantId }: Ctx, table: DocumentTable, id: string): Promise<void> {
@@ -63,3 +69,17 @@ export async function headOf({ tx, tenantId }: Ctx, document: { id: string; crea
 
 /** A quantity without needless zeros: 12.000 is 12. */
 export const plain = (value: { toFixed: () => string }) => value.toFixed();
+
+type Decimal = ReturnType<typeof decimal>;
+export const money = (value: { toFixed: (digits: number) => string }) => Money.of(value.toFixed(2));
+
+/** Turns a quantity in the item's unit into the unit of a document line: 24 pieces are 2 boxes. */
+export function inLineUnit(base: Decimal, line: { quantity: { toFixed: () => string }; unitQuantity: { toFixed: () => string } }): string {
+  return base.times(plain(line.unitQuantity)).dividedBy(plain(line.quantity)).toDecimalPlaces(3).toFixed();
+}
+
+/** The part of a value that goes with some of its goods. The last part takes what is left, so no paisa is lost. */
+export function shareOf(line: { quantity: Decimal; value: Money }, used: { quantity: Decimal; value: Money }, quantity: Decimal): Money {
+  if (line.quantity.minus(used.quantity).equals(quantity)) return line.value.minus(used.value);
+  return Money.round(decimal(line.value.toString()).times(quantity).dividedBy(line.quantity));
+}

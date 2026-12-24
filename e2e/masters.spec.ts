@@ -8,7 +8,8 @@ test.beforeAll(() => inbox.start());
 test.afterAll(() => inbox.stop());
 
 const PAGES = [
-  'customers', 'receipts', 'customer-dues', 'suppliers', 'payments', 'supplier-dues', 'items', 'price-lists', 'warehouses',
+  'invoices', 'invoices/new', 'sales-orders', 'quotations', 'deliveries', 'sales-notes', 'sales-settings', 'gst-month', 'gst-credit',
+  'gst-rates', 'tax-payments', 'e-documents', 'customers', 'receipts', 'customer-dues', 'suppliers', 'payments', 'supplier-dues', 'items', 'price-lists', 'warehouses',
   'units', 'stock', 'stock-transfers', 'adjustments', 'counts', 'expiring', 'reorder', 'purchase-orders', 'goods-receipts',
   'bills', 'purchase-returns', 'day-book', 'ledger', 'trial-balance', 'transfers', 'bank', 'chart', 'opening', 'periods', 'approvals', 'company',
   'users', 'roles', 'limits', 'series', 'import', 'audit',

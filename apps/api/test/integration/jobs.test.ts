@@ -1,15 +1,14 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { handlers } from '../../src/handlers.ts';
 import { withTenant } from '../../src/kernel/db.ts';
-import { Dispatcher, type Handlers, processEvent, startWorker } from '../../src/kernel/jobs.ts';
+import { Dispatcher, processEvent, startWorker } from '../../src/kernel/jobs.ts';
 import { redis } from '../../src/kernel/redis.ts';
-import { runImport } from '../../src/modules/masters/index.ts';
 import { sendInvitationMail } from '../../src/modules/identity/index.ts';
 import { invitationToken } from '../../src/modules/identity/invitations.ts';
-import { asTenant, Person } from '../helpers.ts';
+import { asTenant, ownerDb, Person } from '../helpers.ts';
 import { MailServer } from '../mail-server.ts';
 
-const handlers: Handlers = { 'import.confirmed': runImport, 'invitation.created': sendInvitationMail };
 const mailServer = new MailServer();
 const { inbox } = mailServer;
 
@@ -98,5 +97,20 @@ describe('background jobs', () => {
     mailServer.down = false;
     expect(await processEvent(handlers, { tenantId: company, eventId })).toBe('done');
     expect(inbox.filter((mail) => mail.includes('later@example.test'))).toHaveLength(1);
+  });
+
+  it('waits when the dispatcher still holds the event, and does it only once', async () => {
+    const { eventId } = await invite('fast@example.test');
+    const holder = await ownerDb.connect();
+    await holder.query('BEGIN');
+    await holder.query(`SELECT set_config('app.tenant_id', $1, true)`, [company]);
+    const { rowCount } = await holder.query('SELECT 1 FROM outbox_event WHERE id = $1 FOR UPDATE', [eventId]);
+    expect(rowCount).toBe(1);
+    const twice = [1, 2].map(() => processEvent(handlers, { tenantId: company, eventId }));
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    await holder.query('COMMIT');
+    holder.release();
+    expect((await Promise.all(twice)).sort()).toEqual(['done', 'skipped']);
+    expect(inbox.filter((mail) => mail.includes('fast@example.test'))).toHaveLength(1);
   });
 });

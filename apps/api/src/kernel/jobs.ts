@@ -116,9 +116,11 @@ export async function processEvent(
   if (!actorId) return 'skipped';
   const actor = { userId: actorId, requestId: `job:${eventId}` };
   return withTenant(tenantId, actor, async (tx) => {
+    // Waits for the lock and does not skip: the dispatcher may still hold the row for a moment after
+    // queueing it. A second worker with the same event waits too, then finds it completed.
     const locked = await tx.$queryRaw<{ type: OutboxType; payload: unknown }[]>`
       SELECT type, payload FROM outbox_event
-      WHERE id = ${eventId}::uuid AND completed_at IS NULL FOR UPDATE SKIP LOCKED`;
+      WHERE id = ${eventId}::uuid AND completed_at IS NULL FOR UPDATE`;
     const event = locked[0];
     if (!event) return 'skipped';
     const handler = handlers[event.type] as

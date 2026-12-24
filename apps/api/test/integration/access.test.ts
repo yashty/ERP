@@ -29,6 +29,8 @@ describe('signing in', () => {
       '/auth/forgot-password',
       '/auth/set-password',
       '/auth/sign-in',
+      // The link itself is the secret; see sales.test.ts.
+      '/shared/{token}',
     ]);
     for (const route of routes.filter((r) => r.scope !== 'public')) {
       const path = `/api/v1${route.path.replaceAll(/\{\w+\}/g, randomUUID())}`;

@@ -67,10 +67,16 @@ export async function listAuditEvents(
       case 'item_pack':
       case 'price_list_line':
         return { name: named.get(value.item_id ?? '') ?? null, role: null };
+      case 'item_tax_rate':
       case 'reorder_rule':
         return { name: named.get(value.item_id ?? '') ?? null, role: null };
       case 'batch':
         return { name: [named.get(value.item_id ?? ''), value.batch_number].filter(Boolean).join(' '), role: null };
+      case 'sales_order':
+      case 'delivery':
+      case 'sales_invoice':
+      case 'sales_note':
+      case 'input_document':
       case 'purchase_order':
       case 'goods_receipt':
       case 'supplier_bill':
@@ -81,10 +87,18 @@ export async function listAuditEvents(
         return { name: named.get(value.party_id ?? '') ?? null, role: null };
       case 'accounting_period':
         return { name: value.starts_on ?? null, role: null };
+      case 'gst_setoff':
+        return { name: value.month ?? null, role: null };
+      case 'e_document':
+        return { name: value.document_number ?? null, role: null };
+      case 'tax_payment':
+        return { name: value.reference ?? null, role: null };
       case 'bank_statement':
       case 'import_job':
         return { name: value.file_name ?? null, role: null };
       case 'inventory_setting':
+      case 'sales_setting':
+      case 'share_link':
       case 'stock_transfer':
       case 'stock_count':
       case 'stock_adjustment':

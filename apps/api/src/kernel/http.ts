@@ -59,8 +59,16 @@ export interface FileType {
   maxBytes: number;
 }
 
-/** Handlers of a route with `download` return this instead of JSON. */
-export const downloadSchema = z.object({ fileName: z.string(), data: z.instanceof(Buffer) });
+/**
+ * Handlers of a route with `download` return this instead of JSON. Slow files are given as a
+ * function, which runs after the database transaction is over.
+ */
+export const downloadSchema = z.object({
+  fileName: z.string(),
+  data: z.union([z.instanceof(Buffer), z.custom<() => Promise<Buffer>>((value) => typeof value === 'function')]),
+});
+type Download = z.infer<typeof downloadSchema>;
+const contentOf = ({ data }: Download) => (typeof data === 'function' ? data() : Promise.resolve(data));
 
 export interface RouteInfo {
   scope: 'public' | 'user' | 'company';
@@ -150,6 +158,32 @@ export function publicRoute<B extends Shape, R extends Shape>(spec: {
   };
 }
 
+/** A file for anyone who holds the link. The link itself is the secret. */
+export function linkRoute(spec: {
+  path: string;
+  summary: string;
+  contentType: string;
+  handler: (token: string) => Promise<Download>;
+}): RouteInfo {
+  return {
+    ...spec,
+    method: 'get',
+    scope: 'public',
+    params: z.object({ token: z.string().max(300) }),
+    response: downloadSchema,
+    download: { contentType: spec.contentType },
+    status: 200,
+    handle: async (req, res) => {
+      await limitRate(`link:${req.ip}`, 30, 60);
+      const file = await spec.handler(String(req.params.token));
+      const data = await contentOf(file);
+      res.setHeader('X-Robots-Tag', 'noindex');
+      res.setHeader('Content-Disposition', `inline; filename="${file.fileName}"`);
+      res.type(spec.contentType).send(data);
+    },
+  };
+}
+
 export function userRoute<
   P extends Shape = z.ZodUndefined,
   Q extends Shape = z.ZodUndefined,
@@ -196,6 +230,8 @@ export function companyRoute<
   spec: Common<P, Q, B, R> & {
     /** Any one of these is enough. `null` means any member of the company. */
     permission: Permission | readonly Permission[] | null;
+    /** A calculation that saves nothing, sent as POST because its input is long. */
+    calculates?: boolean;
     /** The request body is a file of this type. */
     upload?: FileType;
     /** The answer is a file; use `downloadSchema` as the response. */
@@ -239,7 +275,7 @@ export function companyRoute<
             await spec.handler({ ...input, file, actor, tx, tenantId, permissions }),
           ),
         });
-        if (!isWrite(spec.method)) return { ...(await work()), replayed: false };
+        if (!isWrite(spec.method) || spec.calculates) return { ...(await work()), replayed: false };
         const hash = hashRequest([
           session.userId,
           spec.method,
@@ -250,8 +286,8 @@ export function companyRoute<
         return once(tx, { tenantId, key, hash }, work);
       });
       if (spec.download) {
-        const { fileName, data } = downloadSchema.parse(result.body);
-        res.attachment(fileName).type(spec.download.contentType).send(data);
+        const file = downloadSchema.parse(result.body);
+        res.attachment(file.fileName).type(spec.download.contentType).send(await contentOf(file));
         return;
       }
       if (result.replayed) res.setHeader('Idempotency-Replayed', 'true');

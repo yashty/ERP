@@ -11,6 +11,7 @@ import {
 } from '@erp/shared';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { type FormEvent, Suspense, useEffect, useState } from 'react';
 import { useCompany } from '../../../../components/company.tsx';
 import { CheckField, Field, TextField } from '../../../../components/form.tsx';
@@ -27,6 +28,7 @@ const MANAGE: Record<ImportKind, Permission> = {
   customer_dues: 'accounts.manage',
   supplier_dues: 'accounts.manage',
   opening_stock: 'accounts.manage',
+  gstr2b: 'gst.manage',
 };
 
 export default function ImportPage() {
@@ -50,7 +52,8 @@ function Start({ onOpen }: { onOpen: (id: string) => void }) {
   const { busy, error, run } = useChange();
   const kinds = IMPORT_KINDS.filter((kind) => can('imports.manage') && can(MANAGE[kind]));
   const [chosen, setKind] = useState<ImportKind>();
-  const kind = chosen ?? kinds[0];
+  const asked = useSearchParams().get('kind');
+  const kind = chosen ?? kinds.find((value) => value === asked) ?? kinds[0];
   const [file, setFile] = useState<File>();
   const [failed, setFailed] = useState<ApiError>();
   const submit = async (event: FormEvent) => {

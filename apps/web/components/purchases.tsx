@@ -20,7 +20,7 @@ import { moneyOf, rupees, useFormat } from '../lib/format.ts';
 import { useChange, useLoad } from '../lib/hooks.ts';
 import { useCompany } from './company.tsx';
 import { CheckField, SelectField, TextField, useForm } from './form.tsx';
-import { amountOf, batchOf, type DraftItem, ItemLines, useWarehouses, WarehouseField } from './item-lines.tsx';
+import { amountOf, batchOf, type DraftItem, ItemLines, sumOf, useWarehouses, WarehouseField } from './item-lines.tsx';
 import { AccountOptions, PartyField, type Picked } from './pickers.tsx';
 import { Dialog, ErrorNote, Loading } from './ui.tsx';
 
@@ -35,8 +35,6 @@ export function useSavedMessage() {
   return (result: PostResult | { number: string | null }) =>
     'status' in result && result.status === 'waiting' ? t('sent') : t('saved', { number: result.number ?? '' });
 }
-
-const sumOf = (lines: readonly DraftItem[]) => Money.sum(lines.map(amountOf));
 
 export interface OrderStart {
   party?: Picked;

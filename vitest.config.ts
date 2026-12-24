@@ -11,7 +11,7 @@ export default defineConfig({
           globalSetup: ['apps/api/test/global-setup.ts'],
           env: {
             NODE_ENV: 'test',
-            LOG_LEVEL: 'silent',
+            LOG_LEVEL: process.env.TEST_LOG_LEVEL ?? 'silent',
             DATABASE_URL:
               process.env.TEST_DATABASE_URL ?? 'postgresql://erp_app:dev-only-app@localhost:5432/erp_test',
             DISPATCHER_DATABASE_URL:

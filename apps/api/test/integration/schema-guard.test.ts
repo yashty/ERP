@@ -6,6 +6,7 @@ const NOT_TENANT_OWNED: Record<string, string> = {
   tenant: 'is the company itself; its policy uses id',
   app_user: 'a person can belong to several companies',
   user_credential: 'belongs to a person; only that person can reach it',
+  tax_rule_set: 'the GST rules, the same for every company; the app can only read them',
   _prisma_migrations: 'migration history; the app has no access',
 };
 /** Business tables must be audited. These hold plumbing, or are logs themselves. */
@@ -33,6 +34,15 @@ const NOT_AUDITED = new Set([
   'purchase_return_line',
   'stock_transfer_line',
   'stock_adjustment_line',
+  'sales_order_line',
+  'delivery_line',
+  'sales_invoice_line',
+  'sales_note_line',
+  'tax_entry',
+  // Lines of an uploaded file from the GST portal. The upload is audited.
+  'gstr2b_line',
+  // Loaded by an operator, not by a company.
+  'tax_rule_set',
   // The sheet of a stock count. Its result, an adjustment, is audited.
   'stock_count_line',
   // The stock ledger is a log itself. The two totals follow it by trigger.

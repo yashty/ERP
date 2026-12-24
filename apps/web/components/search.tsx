@@ -17,6 +17,8 @@ export function SuggestBox(props: {
   inputId?: string;
   find: (text: string) => Promise<Result[]>;
   onPick: (result: Result) => void;
+  /** Enter while nothing is typed. */
+  onEmptyEnter?: () => void;
 }) {
   const t = useTranslations('search');
   const { find } = props;
@@ -97,6 +99,10 @@ export function SuggestBox(props: {
             // Close the list, not the dialog around it.
             event.preventDefault();
             setOpen(false);
+          }
+          if (event.key === 'Enter' && !event.ctrlKey && !event.metaKey && !query && props.onEmptyEnter) {
+            event.preventDefault();
+            props.onEmptyEnter();
           }
           if (!show) return;
           if (event.key === 'Enter') {

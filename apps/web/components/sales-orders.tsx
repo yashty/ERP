@@ -1,0 +1,139 @@
+'use client';
+import type { SalesOrder } from '@erp/shared';
+import { useTranslations } from 'next-intl';
+import Link from 'next/link';
+import { useState } from 'react';
+import { type ApiError, toApiError } from '../lib/api.ts';
+import { rupees, useFormat } from '../lib/format.ts';
+import { useChange } from '../lib/hooks.ts';
+import { useCompany } from './company.tsx';
+import { DocumentDialog, DocumentPage, LinesTable, Totals } from './documents.tsx';
+import { type DraftItem, draftsFrom } from './item-lines.tsx';
+import { DeliveryDialog, SalesOrderDialog, ShareButtons } from './sales.tsx';
+import { ErrorNote } from './ui.tsx';
+
+type Kind = 'quotation' | 'order';
+interface ViewProps {
+  id: string;
+  onClose: () => void;
+  onDone: (message: string) => void;
+}
+
+export function SalesOrdersPage({ kind }: { kind: Kind }) {
+  const t = useTranslations();
+  return (
+    <DocumentPage
+      title={t(kind === 'order' ? 'nav.salesOrders' : 'nav.quotations')}
+      resource="sales-orders"
+      query={{ kind }}
+      empty={t(`sales.empty.${kind}`)}
+      canBeOpen
+      add={{ label: t(`sales.add.${kind}`), permission: 'sales_orders.post' }}
+      form={(close, done) => <SalesOrderDialog kind={kind} onClose={close} onDone={done} />}
+      view={(id, close, done) => <View key={id} id={id} onClose={close} onDone={done} />}
+    />
+  );
+}
+
+function View({ id, onClose, onDone }: ViewProps) {
+  const t = useTranslations();
+  const format = useFormat();
+  const { path, can, company } = useCompany();
+  const { busy, error, run } = useChange();
+  const [failed, setFailed] = useState<ApiError>();
+  const [next, setNext] = useState<{ task: 'deliver' | 'order' | 'copy'; order: SalesOrder; lines: DraftItem[] }>();
+  if (next?.task === 'deliver') return <DeliveryDialog start={next} onClose={onClose} onDone={onDone} />;
+  if (next) {
+    const { order, lines, task } = next;
+    return (
+      <SalesOrderDialog
+        kind={task === 'order' ? 'order' : order.kind}
+        start={{ party: { id: order.partyId, name: order.party }, lines, ...(task === 'order' ? { quotationId: order.id } : {}) }}
+        onClose={onClose}
+        onDone={onDone}
+      />
+    );
+  }
+  const open = async (task: 'deliver' | 'order' | 'copy', order: SalesOrder) => {
+    try {
+      const lines = await draftsFrom(path, order.lines);
+      setNext({
+        task,
+        order,
+        lines:
+          task === 'deliver'
+            ? lines.flatMap((line, index) => {
+                const quantity = order.lines[index]?.pending ?? '0';
+                return quantity === '0' ? [] : [{ ...line, quantity }];
+              })
+            : lines.map((line) => ({ ...line, sourceId: null })),
+      });
+    } catch (e) {
+      setFailed(toApiError(e));
+    }
+  };
+  const end = async (order: SalesOrder, how: 'close' | 'cancel') => {
+    if (await run('POST', `${path}/sales-orders/${id}/${how}`)) onDone(t(how === 'close' ? 'sales.closed' : 'documents.cancelled', { number: order.number ?? '' }));
+  };
+  return (
+    <DocumentDialog<SalesOrder> path={`sales-orders/${id}`} title={(order) => order.party} onClose={onClose}>
+      {(order) => {
+        const pending = order.state === 'open' || order.state === 'part';
+        const isOrder = order.kind === 'order';
+        const manage = can('sales_orders.post');
+        return (
+          <>
+            {order.dueDate ? <p>{t(isOrder ? 'sales.wanted' : 'sales.valid', { date: format.date(order.dueDate) })}</p> : null}
+            {order.quotation ? <p>{t('sales.fromQuotation', { number: order.quotation })}</p> : null}
+            <LinesTable
+              lines={order.lines}
+              name={(line) => line.item}
+              columns={[
+                { label: t('fields.quantity'), cell: (line) => `${line.quantity} ${line.unit}` },
+                isOrder && { label: t('sales.pending'), cell: (line) => line.pending },
+                { label: t('fields.price'), cell: (line) => rupees(line.price) },
+                { label: t('fields.discountPercent'), cell: (line) => line.discount },
+                { label: t('fields.amount'), cell: (line) => rupees(line.amount) },
+              ]}
+            />
+            <Totals rows={[[t('sales.goods'), order.total]]} />
+            <ErrorNote error={failed ?? error} />
+            <div className="row">
+              {pending && isOrder && can('invoices.create') ? (
+                <Link className="button primary" href={`/c/${company.id}/invoices/new?order=${id}`}>
+                  {t('sales.makeInvoice')}
+                </Link>
+              ) : null}
+              {pending && !isOrder && manage ? (
+                <button type="button" className="primary" onClick={() => void open('order', order)}>
+                  {t('sales.makeOrder')}
+                </button>
+              ) : null}
+              {pending && isOrder && can('deliveries.post') ? (
+                <button type="button" onClick={() => void open('deliver', order)}>
+                  {t('sales.deliver')}
+                </button>
+              ) : null}
+              <ShareButtons resource="sales-orders" mayShare={manage} document={order} />
+              {manage ? (
+                <button type="button" onClick={() => void open('copy', order)}>
+                  {t('documents.copy')}
+                </button>
+              ) : null}
+              {pending && manage ? (
+                <button type="button" disabled={busy} onClick={() => void end(order, 'close')}>
+                  {t(isOrder ? 'sales.close' : 'sales.lost')}
+                </button>
+              ) : null}
+              {order.state === 'open' && manage ? (
+                <button type="button" className="danger" disabled={busy} onClick={() => void end(order, 'cancel')}>
+                  {t('documents.cancel')}
+                </button>
+              ) : null}
+            </div>
+          </>
+        );
+      }}
+    </DocumentDialog>
+  );
+}

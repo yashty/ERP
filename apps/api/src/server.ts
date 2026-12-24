@@ -2,6 +2,7 @@ import { createApp } from './app.ts';
 import { config } from './kernel/config.ts';
 import { disconnectDatabase } from './kernel/db.ts';
 import { logger } from './kernel/logger.ts';
+import { closePdf } from './kernel/pdf.ts';
 import { redis } from './kernel/redis.ts';
 
 const server = createApp().listen(config.PORT, (error) => {
@@ -11,7 +12,7 @@ const server = createApp().listen(config.PORT, (error) => {
 
 function stop(): void {
   server.close(() => {
-    void Promise.allSettled([disconnectDatabase(), redis.quit()]).then(() => process.exit(0));
+    void Promise.allSettled([closePdf(), disconnectDatabase(), redis.quit()]).then(() => process.exit(0));
   });
 }
 process.once('SIGTERM', stop);

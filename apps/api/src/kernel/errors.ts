@@ -57,6 +57,14 @@ const STATUS: Record<ErrorCode, number> = {
   duplicate_bill: 409,
   nothing_to_post: 409,
   total_differs: 409,
+  gst_rules_missing: 409,
+  gst_rate_missing: 409,
+  company_incomplete: 409,
+  scheme_not_supported: 409,
+  use_credit_note: 409,
+  e_document_active: 409,
+  too_late_for_gst: 409,
+  service_down: 503,
   internal_error: 500,
 };
 

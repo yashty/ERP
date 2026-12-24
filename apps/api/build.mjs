@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 
 await build({
   absWorkingDir: fileURLToPath(new URL('.', import.meta.url)),
-  entryPoints: ['src/server.ts', 'src/worker.ts'],
+  entryPoints: ['src/server.ts', 'src/worker.ts', 'src/load-tax-rules.ts'],
   outdir: 'dist',
   bundle: true,
   platform: 'node',

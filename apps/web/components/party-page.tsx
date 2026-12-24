@@ -79,10 +79,10 @@ function Parties({ kind }: { kind: PartyKind }) {
 interface DialogProps {
   kind: PartyKind;
   onClose: () => void;
-  onDone: (name: string) => void;
+  onDone: (name: string, party: Party) => void;
 }
 
-function PartyDialog({ id, ...props }: DialogProps & { id: string | undefined }) {
+export function PartyDialog({ id, ...props }: DialogProps & { id: string | undefined }) {
   const t = useTranslations('parties');
   if (id) return <LoadedParty id={id} {...props} />;
   return (
@@ -183,7 +183,7 @@ function PartyForm({ party, kind, onDone }: DialogProps & { party?: Party }) {
     const result = party
       ? await run<Party>('PUT', `${path}/parties/${party.id}`, { ...input, rowVersion: party.rowVersion })
       : await run<Party>('POST', `${path}/parties`, input);
-    if (result) onDone(result.name);
+    if (result) onDone(result.name, result);
   };
 
   return (

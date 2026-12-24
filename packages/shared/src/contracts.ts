@@ -66,6 +66,14 @@ export const ERROR_CODES = [
   'duplicate_bill',
   'nothing_to_post',
   'total_differs',
+  'gst_rules_missing',
+  'gst_rate_missing',
+  'company_incomplete',
+  'scheme_not_supported',
+  'use_credit_note',
+  'e_document_active',
+  'too_late_for_gst',
+  'service_down',
   'internal_error',
 ] as const;
 export type ErrorCode = (typeof ERROR_CODES)[number];
@@ -235,6 +243,17 @@ export const AUDITED_TABLES = [
   'goods_receipt',
   'supplier_bill',
   'purchase_return',
+  'item_tax_rate',
+  'sales_setting',
+  'sales_order',
+  'delivery',
+  'sales_invoice',
+  'sales_note',
+  'share_link',
+  'input_document',
+  'gst_setoff',
+  'tax_payment',
+  'e_document',
 ] as const;
 export const auditQuerySchema = z.object({
   table: z.enum(AUDITED_TABLES).optional(),

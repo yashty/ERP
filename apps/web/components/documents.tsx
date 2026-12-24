@@ -20,6 +20,10 @@ interface ListProps {
   resource: string;
   empty: string;
   add?: { label: string; permission: Permission };
+  /** Instead of `add`, for a form with its own page. */
+  action?: ReactNode;
+  /** Extra query values, such as the kind of document. */
+  query?: Record<string, string>;
   /** Documents that can still be open get a filter. */
   canBeOpen?: boolean;
   /** Turns a stored reference into words. */
@@ -48,7 +52,7 @@ function List(props: ListProps) {
   const [onlyOpen, setOnlyOpen] = useState(false);
   const [adding, setAdding] = useState(false);
   const [message, setMessage] = useState<string>();
-  const query = new URLSearchParams({ q, show: onlyOpen ? 'open' : 'all' });
+  const query = new URLSearchParams({ ...props.query, q, show: onlyOpen ? 'open' : 'all' });
   const list = usePages<DocumentRow>(`${path}/${props.resource}?${query}`);
   const done = (text: string) => {
     setAdding(false);
@@ -61,6 +65,7 @@ function List(props: ListProps) {
     <>
       <div className="row between">
         <h1>{props.title}</h1>
+        {props.action}
         {props.add && can(props.add.permission) ? (
           <button type="button" className="primary" onClick={() => setAdding(true)}>
             {props.add.label}

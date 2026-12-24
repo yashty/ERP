@@ -65,6 +65,21 @@ export async function readParty({ tx, tenantId }: Pick<Ctx, 'tx' | 'tenantId'>, 
   return party;
 }
 
+/** The usual price for this customer, for one of the item's own unit. Their price list comes first. */
+export async function salePrices(
+  { tx, tenantId }: Pick<Ctx, 'tx' | 'tenantId'>,
+  partyId: string | null,
+  itemIds: readonly string[],
+): Promise<Map<string, string | null>> {
+  const party = partyId ? await tx.party.findFirst({ where: { tenantId, id: partyId }, include: { priceList: true } }) : null;
+  const items = await tx.item.findMany({ where: { tenantId, id: { in: [...itemIds] } } });
+  const special = party?.priceList?.isActive
+    ? await tx.priceListLine.findMany({ where: { tenantId, priceListId: party.priceList.id, itemId: { in: [...itemIds] } } })
+    : [];
+  const byItem = new Map(special.map((line) => [line.itemId, line.price]));
+  return new Map(items.map((item) => [item.id, (byItem.get(item.id) ?? item.salePrice)?.toFixed() ?? null]));
+}
+
 export async function readWarehouse({ tx, tenantId }: Pick<Ctx, 'tx' | 'tenantId'>, id: string, path = 'warehouseId') {
   const warehouse = await tx.warehouse.findFirst({ where: { tenantId, id, isActive: true, isTransit: false } });
   if (!warehouse) throw invalid(path, 'Choose a warehouse');

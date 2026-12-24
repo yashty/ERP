@@ -76,6 +76,8 @@ difference, as in P4.
 | S15 | Bad debt written off | Bad debts | Trade receivables | none |
 | S16 | TDS deducted by customer | TDS receivable | Trade receivables | none |
 
+S16 is entered with the receipt. A **price cut** (S8) always goes to Sales returns.
+
 **S2 or S3?** GST law generally expects the tax invoice at or before removal of
 goods, and allows a delivery challan alone only in listed cases. So "Dispatch"
 creates the invoice by default, and S3 asks for a reason. See question 5.

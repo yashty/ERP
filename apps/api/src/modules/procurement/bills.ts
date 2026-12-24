@@ -14,22 +14,16 @@ import { v7 as uuidv7 } from 'uuid';
 import { defineCommand } from '../../kernel/approvals.ts';
 import { type Ctx, fromDate, invalid, toDate } from '../../kernel/context.ts';
 import type { Prisma } from '../../kernel/db.ts';
-import { headOf, listDocuments, lockDocument, plain, sql } from '../../kernel/documents.ts';
+import { headOf, inLineUnit, listDocuments, lockDocument, money, plain, shareOf, sql } from '../../kernel/documents.ts';
 import { AppError, notFound } from '../../kernel/errors.ts';
 import { issueNumber } from '../../kernel/numbering.ts';
 import { onRecordCheck, outstanding, type PostLine, postJournalIfAny } from '../accounting/index.ts';
 import { batchFor, chooseBatches, type Move, planStock, undoPosted } from '../inventory/index.ts';
 import { readItemLines, readParty, readWarehouse } from '../masters/index.ts';
-import { inLineUnit, usedOfReceipts } from './orders.ts';
+import { cancelInput, recordInput } from '../tax/index.ts';
+import { usedOfReceipts } from './orders.ts';
 
 type Decimal = ReturnType<typeof decimal>;
-const money = (value: { toFixed: (digits: number) => string }) => Money.of(value.toFixed(2));
-
-/** The part of a value that goes with some of its goods. The last part takes what is left, so no paisa is lost. */
-function shareOf(line: { quantity: Decimal; value: Money }, used: { quantity: Decimal; value: Money }, quantity: Decimal): Money {
-  if (line.quantity.minus(used.quantity).equals(quantity)) return line.value.minus(used.value);
-  return Money.round(decimal(line.value.toString()).times(quantity).dividedBy(line.quantity));
-}
 
 /** Divides an amount over lines by their value. The last line takes the rounding. */
 function spread(amount: Money, weights: readonly Money[]): Money[] {
@@ -353,6 +347,18 @@ export const billCommand = defineCommand<BillInput>({
       ],
     });
     await plan.save({ type: 'supplier_bill', id }, input.date, journalId);
+    if (input.creditAllowed) {
+      await recordInput(ctx, {
+        type: 'supplier_bill',
+        id,
+        partyId,
+        number: input.supplierNumber,
+        date: input.billDate,
+        taxable: bill.goodsTotal.plus(Money.of(input.charges)),
+        gst: input,
+        reverseCharge: input.reverseCharge,
+      });
+    }
     const { formatted } = await issueNumber(tx, tenantId, { type: 'supplier_bill', id, date: input.date });
     return { id, number: formatted };
   },
@@ -364,6 +370,7 @@ export async function cancelBill(ctx: Ctx, id: string, input: { date: string; re
   if ((await tx.purchaseReturn.count({ where: { tenantId, billId: id, isCancelled: false } })) > 0) {
     throw new AppError('has_later_documents', 'Goods were returned against this bill');
   }
+  await cancelInput(ctx, id);
   const lines = await tx.supplierBillLine.findMany({ where: { tenantId, billId: id, quantity: { not: null } } });
   await undoPosted(ctx, 'supplier_bill', id, input, new Map(lines.map((line) => [line.id, line.quantity?.toFixed() ?? '1'])));
   await tx.supplierBill.update({ where: { tenantId_id: { tenantId, id } }, data: { isCancelled: true } });
@@ -655,6 +662,18 @@ export async function createReturn(ctx: Ctx, input: PurchaseReturnInput): Promis
     ...posting,
   });
   await plan.save({ type: 'purchase_return', id }, input.date, journalId);
+  if (creditAllowed) {
+    await recordInput(ctx, {
+      type: 'purchase_return',
+      id,
+      partyId,
+      number: null,
+      date: input.date,
+      taxable: goodsTotal,
+      gst: input,
+      reverseCharge,
+    });
+  }
   const { formatted } = await issueNumber(tx, tenantId, { type: 'purchase_return', id, date: input.date });
   return { id, number: formatted };
 }
@@ -665,6 +684,7 @@ export async function cancelReturn(ctx: Ctx, id: string, input: { date: string; 
   if (!row) throw notFound();
   await lockDocument(ctx, row.billId ? 'supplier_bill' : 'goods_receipt', row.billId ?? row.receiptId ?? '');
   await lockDocument(ctx, 'purchase_return', id);
+  await cancelInput(ctx, id);
   await undoPosted(ctx, 'purchase_return', id, input);
   await tx.purchaseReturn.update({ where: { tenantId_id: { tenantId, id } }, data: { isCancelled: true } });
 }

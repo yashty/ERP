@@ -33,6 +33,10 @@ export const APPROVAL_TRIGGERS = {
   purchase_order: '100000.00',
   bill_variance: '500.00',
   stock_adjustment: '5000.00',
+  credit_limit: null,
+  /** In percent off the usual price. */
+  discount: '10.00',
+  credit_note: '10000.00',
 } as const satisfies Record<string, string | null>;
 export type ApprovalTrigger = keyof typeof APPROVAL_TRIGGERS;
 export const approvalTriggerSchema = z.enum(
@@ -50,6 +54,9 @@ export const APPROVAL_TYPES = [
   'supplier_bill',
   'stock_adjustment',
   'stock_count',
+  'sales_invoice',
+  'delivery',
+  'sales_note',
 ] as const;
 export type ApprovalType = (typeof APPROVAL_TYPES)[number];
 /** `no_right`: the person may prepare this document, but not post it. */
@@ -192,6 +199,13 @@ export const JOURNAL_SOURCES = [
   'supplier_bill',
   'purchase_return',
   'stock_adjustment',
+  'delivery',
+  'sales_invoice',
+  'credit_note',
+  'debit_note',
+  'gst_2b',
+  'gst_setoff',
+  'tax_payment',
 ] as const;
 export type JournalSource = (typeof JOURNAL_SOURCES)[number];
 

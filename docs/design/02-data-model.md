@@ -248,6 +248,10 @@ erDiagram
 
 A sales debit note (under-charged customer) has the same shape as a credit note.
 
+**Built in Phase 5 with these changes:** quotations and orders share `sales_order` (`kind`); credit and
+debit notes share `sales_note`; tax parts are columns on each line; there is no credit position row,
+because the limit check locks the customer. See [ADR 0015](../adr/0015-sales-and-tax.md).
+
 ## Inventory
 
 ```mermaid
@@ -392,6 +396,11 @@ tenants. A tenant may override an item's category, and that is audited. An
 exclusion constraint stops two rates for one category from overlapping in time.
 E-way bills link to an invoice, delivery, transfer or purchase return by document
 type and id.
+
+**Built in Phase 5 with these changes:** a `tax_rule_set` holds one rule file and is the only shared
+table; rates are given to items (`item_tax_rate`, by date); `tax_entry` is the list of taxed sales;
+`input_document` is one purchase with its `gstr2b_line`; `gst_setoff` and `tax_payment` close a month.
+Tries of an e-document are counted by the job queue.
 
 ## Rules the database itself enforces
 

@@ -1,0 +1,313 @@
+import { z } from 'zod';
+import { dateSchema, moneySchema } from './accounting.ts';
+import { documentHead, documentTextSchema, lineHead, percentSchema, priceSchema, quantitySchema } from './documents.ts';
+import { STATE_CODES } from './gst.ts';
+import { TAX_TREATMENTS } from './tax.ts';
+
+const id = z.uuid();
+const money = z.string();
+const taxed = { cgst: money, sgst: money, igst: money, cess: money };
+
+export const salesSettingSchema = z.object({
+  roundTotal: z.boolean(),
+  /** Selling to someone with dues older than this needs approval. `null`: off. */
+  overdueDays: z.number().int().nullable(),
+  terms: z.string().nullable(),
+  bankDetails: z.string().nullable(),
+  eInvoice: z.boolean(),
+  rowVersion: z.number().int(),
+});
+export type SalesSetting = z.infer<typeof salesSettingSchema>;
+export const updateSalesSettingSchema = z.strictObject({
+  roundTotal: z.boolean(),
+  overdueDays: z.number().int().min(0).max(365).nullable(),
+  terms: documentTextSchema(1000),
+  bankDetails: documentTextSchema(500),
+  eInvoice: z.boolean(),
+  rowVersion: z.number().int(),
+});
+
+/** What to know about a customer before selling. */
+export const customerTermsSchema = z.object({
+  due: money,
+  overdue: money,
+  /** Oldest unpaid bill, in days past its due date. */
+  overdueDays: z.number().int(),
+  advance: money,
+  /** `null`: no limit, or not for this reader. */
+  creditLeft: money.nullable(),
+  creditDays: z.number().int(),
+  addresses: z.array(z.object({ position: z.number().int(), label: z.string(), text: z.string() })),
+});
+export type CustomerTerms = z.infer<typeof customerTermsSchema>;
+export const salePriceQuerySchema = z.object({ itemId: id, partyId: id.optional(), warehouseId: id.optional() });
+export const salePriceSchema = z.object({
+  /** For one of the item's own unit. `null` when no price is set. */
+  price: z.string().nullable(),
+  /** In stock less what is promised. `null` for services. */
+  available: z.string().nullable(),
+});
+export type SalePrice = z.infer<typeof salePriceSchema>;
+
+// Quotations and orders -------------------------------------------------------------------
+
+const orderLine = z.strictObject({
+  itemId: id,
+  unitId: id,
+  quantity: quantitySchema,
+  price: priceSchema,
+  discount: percentSchema.default('0'),
+});
+export const createSalesOrderSchema = z
+  .strictObject({
+    kind: z.enum(['quotation', 'order']),
+    /** The quotation the customer agreed to. */
+    quotationId: id.nullable().default(null),
+    date: dateSchema,
+    partyId: id,
+    warehouseId: id,
+    /** Quotation: valid until. Order: wanted by. */
+    dueDate: dateSchema.nullable(),
+    reference: documentTextSchema(50),
+    notes: documentTextSchema(500),
+    lines: z.array(orderLine).min(1).max(200),
+  })
+  .refine((o) => o.dueDate === null || o.dueDate >= o.date, { path: ['dueDate'], message: 'Before the date' })
+  .refine((o) => o.kind === 'order' || o.quotationId === null, { path: ['quotationId'], message: 'Only for orders' });
+export type SalesOrderInput = z.infer<typeof createSalesOrderSchema>;
+export const salesOrderSchema = z.object({
+  ...documentHead,
+  kind: z.enum(['quotation', 'order']),
+  quotation: z.string().nullable(),
+  partyId: id,
+  party: z.string(),
+  warehouseId: id,
+  warehouse: z.string(),
+  dueDate: dateSchema.nullable(),
+  reference: z.string().nullable(),
+  total: money,
+  lines: z.array(z.object({ ...lineHead, price: money, discount: money, amount: money, pending: z.string(), trackBatch: z.boolean() })),
+});
+export type SalesOrder = z.infer<typeof salesOrderSchema>;
+
+// Deliveries --------------------------------------------------------------------------------
+
+export const createDeliverySchema = z.strictObject({
+  date: dateSchema,
+  partyId: id,
+  warehouseId: id,
+  orderId: id.nullable(),
+  /** Goods normally leave with an invoice, so this says why these do not. */
+  reason: z.string().trim().min(3).max(200),
+  reference: documentTextSchema(100),
+  lines: z
+    .array(orderLine.extend({ orderLineId: id.nullable().default(null), batchId: id.nullable().default(null) }))
+    .min(1)
+    .max(200),
+});
+export type DeliveryInput = z.infer<typeof createDeliverySchema>;
+export const deliverySchema = z.object({
+  ...documentHead,
+  partyId: id,
+  party: z.string(),
+  warehouseId: id,
+  warehouse: z.string(),
+  order: z.string().nullable(),
+  reference: z.string().nullable(),
+  total: money,
+  lines: z.array(z.object({ ...lineHead, price: money, discount: money, amount: money, left: z.string() })),
+});
+export type Delivery = z.infer<typeof deliverySchema>;
+export const uninvoicedQuerySchema = z.object({ partyId: id });
+export const uninvoicedSchema = z.array(
+  z.object({
+    id,
+    delivery: z.string().nullable(),
+    date: dateSchema,
+    itemId: id,
+    item: z.string(),
+    unitId: id,
+    unit: z.string(),
+    left: z.string(),
+    price: money,
+    discount: money,
+  }),
+);
+export type Uninvoiced = z.infer<typeof uninvoicedSchema>;
+
+// Invoices ----------------------------------------------------------------------------------
+
+const invoiceFields = {
+  date: dateSchema,
+  dueDate: dateSchema,
+  partyId: id,
+  warehouseId: id,
+  orderId: id.nullable(),
+  /** The customer's order number. */
+  reference: documentTextSchema(50),
+  notes: documentTextSchema(500),
+  /** Position of the customer's address the goods go to. `null`: the billing address. */
+  shipTo: z.number().int().min(0).max(19).nullable(),
+  /** That address belongs to someone else, who gets the goods on the customer's word. */
+  sentToAnother: z.boolean(),
+  charges: moneySchema.default('0.00'),
+  lines: z
+    .array(
+      orderLine.extend({
+        orderLineId: id.nullable().default(null),
+        deliveryLineId: id.nullable().default(null),
+        batchId: id.nullable().default(null),
+      }),
+    )
+    .min(1)
+    .max(200),
+};
+export const createInvoiceSchema = z
+  .strictObject(invoiceFields)
+  .refine((i) => i.dueDate >= i.date, { path: ['dueDate'], message: 'Due before the invoice date' })
+  .refine((i) => !i.sentToAnother || i.shipTo !== null, { path: ['shipTo'], message: 'Choose where the goods go' });
+export type InvoiceInput = z.infer<typeof createInvoiceSchema>;
+
+export const invoicePreviewSchema = z.object({
+  placeOfSupply: z.enum(STATE_CODES).nullable(),
+  goodsTotal: money,
+  charges: money,
+  ...taxed,
+  roundOff: money,
+  total: money,
+  /** Why this sale would wait for a second person. */
+  overCredit: money.nullable(),
+  overdueDays: z.number().int().nullable(),
+  /** GST rules in use are made up for testing. */
+  fictional: z.boolean(),
+});
+export type InvoicePreview = z.infer<typeof invoicePreviewSchema>;
+
+const address = z.object({
+  name: z.string(),
+  gstin: z.string().nullable(),
+  lines: z.array(z.string()),
+  stateCode: z.enum(STATE_CODES).nullable(),
+  phone: z.string().nullable(),
+});
+export type PrintAddress = z.infer<typeof address>;
+export const salesInvoiceSchema = z.object({
+  ...documentHead,
+  partyId: id,
+  party: z.string(),
+  warehouse: z.string(),
+  warehouseId: id,
+  order: z.string().nullable(),
+  dueDate: dateSchema,
+  reference: z.string().nullable(),
+  seller: address,
+  billTo: address,
+  shipTo: address.nullable(),
+  ruleSet: z.string().nullable(),
+  placeOfSupply: z.enum(STATE_CODES).nullable(),
+  goodsTotal: money,
+  charges: money,
+  ...taxed,
+  roundOff: money,
+  total: money,
+  outstanding: money,
+  phone: z.string().nullable(),
+  /** `null` when the reader may not see costs. */
+  profit: money.nullable(),
+  lines: z.array(
+    z.object({
+      ...lineHead,
+      hsnCode: z.string().nullable(),
+      stocked: z.boolean(),
+      price: money,
+      discount: money,
+      amount: money,
+      charge: money,
+      treatment: z.enum(TAX_TREATMENTS).nullable(),
+      gstRate: z.string(),
+      cessRate: z.string(),
+      ...taxed,
+      /** Not returned yet, in the unit of the line. */
+      returnable: z.string(),
+      /** Value before GST that no credit note has lowered yet. */
+      creditable: money,
+    }),
+  ),
+  sentBy: z.enum(['none', 'delivery']),
+});
+export type SalesInvoice = z.infer<typeof salesInvoiceSchema>;
+
+// Credit and debit notes -----------------------------------------------------------------------
+
+export const createSalesNoteSchema = z
+  .strictObject({
+    kind: z.enum(['credit', 'debit']),
+    reason: z.enum(['return', 'price', 'discount', 'undercharged']),
+    invoiceId: id,
+    date: dateSchema,
+    /** Without GST it is a commercial discount: the tax stays as it was. */
+    withGst: z.boolean(),
+    /** Returned goods go here. */
+    warehouseId: id.nullable(),
+    notes: documentTextSchema(500),
+    lines: z
+      .array(
+        z.strictObject({
+          lineId: id,
+          /** For goods coming back. */
+          quantity: quantitySchema.nullable().default(null),
+          /** False: damaged, not put back into stock. */
+          restock: z.boolean().default(true),
+          /** For a change of price: value before GST. */
+          amount: moneySchema.nullable().default(null),
+        }),
+      )
+      .min(1)
+      .max(200),
+  })
+  .refine((n) => (n.kind === 'debit') === (n.reason === 'undercharged'), { path: ['reason'], message: 'Does not fit' })
+  .refine((n) => n.reason !== 'discount' || !n.withGst, { path: ['withGst'], message: 'A discount without GST' })
+  .superRefine((n, ctx) => {
+    n.lines.forEach((line, index) => {
+      const goods = n.reason === 'return';
+      if (goods && !line.quantity) ctx.addIssue({ code: 'custom', path: ['lines', index, 'quantity'], message: 'How many?' });
+      if (!goods && (!line.amount || line.amount === '0.00')) ctx.addIssue({ code: 'custom', path: ['lines', index, 'amount'], message: 'How much?' });
+    });
+    if (n.reason === 'return' && n.lines.some((l) => l.restock) && !n.warehouseId) {
+      ctx.addIssue({ code: 'custom', path: ['warehouseId'], message: 'Choose a warehouse' });
+    }
+  });
+export type SalesNoteInput = z.infer<typeof createSalesNoteSchema>;
+export const salesNoteSchema = z.object({
+  ...documentHead,
+  kind: z.enum(['credit', 'debit']),
+  reason: z.enum(['return', 'price', 'discount', 'undercharged']),
+  withGst: z.boolean(),
+  partyId: id,
+  party: z.string(),
+  invoiceId: id,
+  invoice: z.string().nullable(),
+  invoiceDate: dateSchema,
+  goodsTotal: money,
+  ...taxed,
+  roundOff: money,
+  total: money,
+  phone: z.string().nullable(),
+  lines: z.array(
+    z.object({
+      id,
+      item: z.string(),
+      hsnCode: z.string().nullable(),
+      unit: z.string().nullable(),
+      quantity: z.string().nullable(),
+      restock: z.boolean(),
+      amount: money,
+      gstRate: z.string(),
+      cessRate: z.string(),
+      ...taxed,
+    }),
+  ),
+});
+export type SalesNote = z.infer<typeof salesNoteSchema>;
+
+export const shareLinkSchema = z.object({ url: z.url(), expiresAt: z.iso.datetime() });

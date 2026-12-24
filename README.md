@@ -3,12 +3,12 @@
 Multi-tenant cloud ERP for Indian distributors and wholesale traders: purchase,
 sales, stock, accounts and GST in one system.
 
-**Status: Phase 4 (stock and purchases).** You can order goods, receive them in one or more
-warehouses with batches and expiry dates, enter supplier bills, return goods, transfer and
-count stock, and see what to order next. Stock is valued at average cost and always agrees
-with the ledger. Opening balances, receipts, payments, approvals, bank matching and month
-closing came earlier. There is no invoicing yet, and the app calculates no GST: see
-[tax rules](docs/tax-rules.md).
+**Status: Phase 5 (sales and GST).** You can make quotations and orders, send goods, invoice with
+GST by keyboard in under a minute, print or share a PDF, take returns, and see what a month owes in GST.
+Purchases, stock, accounts and approvals came earlier.
+
+**Not ready for real invoices.** GST rates and rules come from a file that a CA must confirm, and
+none exists yet: see [tax rules](docs/tax-rules.md). E-invoices go to a test provider only.
 
 ## Run it
 
@@ -19,8 +19,12 @@ npm ci
 npm run generate
 npm run services
 npm run db:migrate
+npm run tax:load -- apps/api/test/fixtures/fictional-rules.json
+npx playwright install chromium
 npm run dev
 ```
+
+`tax:load` loads made-up GST rules, so you can try invoices with GST. Chromium prints the PDFs.
 
 | Address | What it is |
 |---|---|
@@ -47,7 +51,6 @@ Browser tests receive the real emails on Mailpit's port, so stop Mailpit first:
 
 ```bash
 docker compose stop mailpit
-npx playwright install chromium
 npm run build
 npm run test:e2e
 ```
@@ -69,6 +72,7 @@ npm run test:e2e
 - Every table has forced row-level security, and business tables are audited.
 - Every company endpoint is tested with another company's ids.
 - No floating-point columns.
+- GST rules marked as made up are refused in production.
 - Modules import each other only as [allowed](docs/design/01-modules.md).
 - English and Hindi have the same messages.
 

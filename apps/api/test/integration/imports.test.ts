@@ -1,8 +1,8 @@
 import type { ImportJob, ImportKind, ImportRow, Item, Party } from '@erp/shared';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { handlers } from '../../src/handlers.ts';
 import { processEvent } from '../../src/kernel/jobs.ts';
 import { readSheet } from '../../src/modules/masters/excel.ts';
-import { runImport } from '../../src/modules/masters/index.ts';
 import { asBuffer, makeExcel, upload } from '../excel-helpers.ts';
 import { addMember, asTenant, errorCode, Person } from '../helpers.ts';
 
@@ -34,7 +34,6 @@ const fix = (job: ImportJob, row: number, body: object) =>
   owner.send('put', `${base()}/imports/${job.id}/rows/${row}`, { values: {}, skip: false, ...body });
 const confirm = (job: ImportJob, who = owner) => who.send('post', `${base()}/imports/${job.id}/confirm`);
 const read = async (job: ImportJob) => (await owner.get(`${base()}/imports/${job.id}`).expect(200)).body as ImportJob;
-const handlers = { 'invitation.created': () => Promise.resolve(), 'import.confirmed': runImport };
 /** Delivers the latest confirmed import to the worker's code, as the queue would. */
 async function runJob(): Promise<string> {
   const [event] = await asTenant<{ id: string }>(

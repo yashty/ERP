@@ -48,6 +48,14 @@ export const TITLES: Record<ImportColumn, string> = {
   expiryDate: 'Expiry date',
   quantity: 'Quantity',
   unitCost: 'Cost per unit',
+  supplierGstin: 'GSTIN of supplier',
+  supplierName: 'Supplier',
+  documentKind: 'Document type',
+  taxable: 'Taxable value',
+  igst: 'IGST',
+  cgst: 'CGST',
+  sgst: 'SGST',
+  cess: 'Cess',
 };
 
 /** Other titles people and Tally use, without spaces or punctuation. */
@@ -87,6 +95,14 @@ const ALSO: Partial<Record<ImportColumn, string[]>> = {
   expiryDate: ['expiry', 'exp', 'expdate', 'expirydt'],
   quantity: ['qty', 'closingqty', 'closingstock', 'stock', 'closingquantity', 'मात्रा'],
   unitCost: ['rate', 'cost', 'costprice', 'purchaserate', 'price', 'unitprice'],
+  supplierGstin: ['gstin', 'suppliergstin', 'gstinuin', 'ctin'],
+  supplierName: ['tradelegalname', 'tradename', 'legalname', 'name'],
+  documentKind: ['type', 'notetype', 'invoicetype'],
+  taxable: ['taxablevalue', 'taxableamount'],
+  igst: ['integratedtax', 'integratedtaxamount'],
+  cgst: ['centraltax', 'centraltaxamount'],
+  sgst: ['stateuttax', 'statetax', 'sgstutgst', 'stateuttaxamount'],
+  cess: ['cessamount'],
 };
 
 const plain = (text: string) => text.toLowerCase().replaceAll(/[^\p{L}\p{M}\p{N}]/gu, '');

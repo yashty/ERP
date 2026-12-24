@@ -1,5 +1,5 @@
 'use client';
-import { type Item, lineAmount, Money, priceSchema, quantitySchema, percentSchema, type StockCard, type Unit, type Warehouse } from '@erp/shared';
+import { decimal, type Item, lineAmount, Money, priceSchema, quantitySchema, percentSchema, type StockCard, type Unit, type Warehouse } from '@erp/shared';
 import { useTranslations } from 'next-intl';
 import { type KeyboardEvent, useRef, useState } from 'react';
 import { api } from '../lib/api.ts';
@@ -28,6 +28,10 @@ export interface DraftItem {
   mrp: string;
   /** Line of the document this one follows. */
   sourceId: string | null;
+  /** On an invoice: the goods left with this delivery. */
+  deliveryLineId: string | null;
+  /** Free to sell, in the item's own unit. `null`: not known, or a service. */
+  stock: string | null;
 }
 
 export function draftOf(item: Pick<Item, 'id' | 'name' | 'unitId' | 'packs' | 'trackBatch' | 'trackExpiry'>, more: Partial<DraftItem> = {}): DraftItem {
@@ -47,6 +51,8 @@ export function draftOf(item: Pick<Item, 'id' | 'name' | 'unitId' | 'packs' | 't
     expiryDate: '',
     mrp: '',
     sourceId: null,
+    deliveryLineId: null,
+    stock: null,
     ...more,
   };
 }
@@ -75,7 +81,17 @@ export function amountOf(line: { quantity: string; price: string; discount: stri
   return ok ? lineAmount(line.quantity.trim(), line.price.trim(), discount) : Money.ZERO;
 }
 
-type Extra = 'price' | 'discount' | 'unitCost' | 'newBatch' | 'batch';
+/** The price of a piece becomes the price of a box, when that comes out exactly. */
+function priceIn(line: DraftItem, unitId: string): string {
+  const size = (id: string) => line.units.find((unit) => unit.id === id)?.quantity ?? '1';
+  if (!priceSchema.safeParse(line.price).success) return line.price;
+  const price = decimal(line.price.trim()).times(size(unitId)).dividedBy(size(line.unitId));
+  return price.decimalPlaces() <= 4 ? price.toFixed() : '';
+}
+
+type Extra = 'price' | 'discount' | 'unitCost' | 'newBatch' | 'batch' | 'stock';
+
+export const sumOf = (lines: readonly DraftItem[]) => Money.sum(lines.map(amountOf));
 
 /**
  * Items of a document, made for the keyboard: type part of a name, Enter, quantity, Enter, next
@@ -91,8 +107,10 @@ export function ItemLines(props: {
   show: readonly Extra[];
   /** For choosing a batch: the warehouse the goods leave. */
   warehouseId?: string | null;
-  /** Suggests a price when an item is picked. */
-  priceOf?: (item: Item) => string;
+  /** Runs after an item is added, for example to look up its price. */
+  onPicked?: (item: Item, key: string) => void;
+  /** Enter in the empty item box. */
+  onFinish?: () => void;
   /** Lines of an earlier document: no new items. */
   fixed?: boolean;
 }) {
@@ -142,7 +160,14 @@ export function ItemLines(props: {
       {lines.map((line, index) => (
         <div key={line.key} className="goods">
           <div className="row between">
-            <strong>{line.name}</strong>
+            <span>
+              <strong>{line.name}</strong>{' '}
+              {show.includes('stock') && line.stock !== null ? (
+                <span className={Number(line.stock) > 0 ? 'small muted' : 'small hint-error'}>
+                  {t('documents.inStock', { quantity: line.stock, unit: units.data?.find(({ id }) => id === line.units[0]?.id)?.code ?? '' })}
+                </span>
+              ) : null}
+            </span>
             <button
               type="button"
               className="plain"
@@ -159,7 +184,7 @@ export function ItemLines(props: {
               <select
                 aria-label={t('documents.of', { field: t('fields.unit'), name: line.name })}
                 value={line.unitId}
-                onChange={(event) => change(line.key, { unitId: event.target.value })}
+                onChange={(event) => change(line.key, { unitId: event.target.value, ...(show.includes('stock') ? { price: priceIn(line, event.target.value) } : {}) })}
               >
                 {line.units.map((unit) => (
                   <option key={unit.id} value={unit.id}>
@@ -192,6 +217,7 @@ export function ItemLines(props: {
       {props.fixed ? null : (
         <>
           <SuggestBox
+            {...(props.onFinish ? { onEmptyEnter: props.onFinish } : {})}
             label={t('documents.addItem')}
             find={async (q) => {
               const page = await api<{ items: Item[] }>(`${path}/items?${new URLSearchParams({ q, limit: '8' })}`);
@@ -201,9 +227,10 @@ export function ItemLines(props: {
             onPick={({ id }) => {
               const item = found.current.find((row) => row.id === id);
               if (!item) return;
-              const line = draftOf(item, { price: props.priceOf?.(item) ?? '' });
+              const line = draftOf(item);
               setAdded(line.key);
               props.onChange([...lines, line]);
+              props.onPicked?.(item, line.key);
             }}
           />
           <p className="small muted wide-only">{t('documents.keys')}</p>

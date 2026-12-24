@@ -29,7 +29,9 @@ export default function LimitsPage() {
                   {!limit.enabled
                     ? t('limits.off')
                     : limit.threshold
-                      ? t('limits.above', { amount: rupees(limit.threshold) })
+                      ? limit.trigger === 'discount'
+                        ? t('limits.abovePercent', { percent: Number(limit.threshold) })
+                        : t('limits.above', { amount: rupees(limit.threshold) })
                       : t('limits.always')}
                 </span>
               </span>
@@ -72,7 +74,7 @@ function LimitDialog({ limit, onClose, onDone }: { limit: ApprovalLimit; onClose
       <form className="stack" noValidate onSubmit={(event) => void submit(event)}>
         <CheckField label={t('limits.enabled')} checked={values.enabled} onCheck={(enabled) => set({ enabled })} />
         {limit.threshold === null ? null : (
-          <TextField name="threshold" inputMode="decimal" value={values.threshold} wrong={wrong.has('threshold')} onText={(threshold) => set({ threshold })} />
+          <TextField name={limit.trigger === 'discount' ? 'discountPercent' : 'threshold'} inputMode="decimal" value={values.threshold} wrong={wrong.has('threshold')} onText={(threshold) => set({ threshold })} />
         )}
         <ErrorNote error={error} />
         <button type="submit" className="primary" disabled={busy}>

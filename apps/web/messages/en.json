@@ -72,7 +72,15 @@
     "has_later_documents": "Another document depends on this one. Cancel that first.",
     "duplicate_bill": "This bill number of this supplier is already entered this year.",
     "nothing_to_post": "There is nothing left to do here.",
-    "total_differs": "The total on the bill does not match the lines and GST you entered."
+    "total_differs": "The total on the bill does not match the lines and GST you entered.",
+    "gst_rules_missing": "No GST rules confirmed by a CA are loaded for this date, so GST cannot be worked out.",
+    "gst_rate_missing": "Some items have no GST rate. Set it on the GST rates page.",
+    "company_incomplete": "Fill in the GST registration and state of your company first, under Settings.",
+    "scheme_not_supported": "Companies under the composition scheme cannot make invoices here yet.",
+    "use_credit_note": "This invoice is from an earlier month. Make a credit note instead of cancelling it.",
+    "e_document_active": "This has an e-invoice or e-way bill. Cancel that first.",
+    "too_late_for_gst": "It is too late to change the GST of this invoice. You can still give a discount without GST.",
+    "service_down": "This service is not connected or does not answer."
   },
   "auth": {
     "password": "Password",
@@ -125,7 +133,8 @@
       "money": "Cash and bank",
       "accounts": "Accounts",
       "approvals": "Approvals",
-      "settings": "Settings"
+      "settings": "Settings",
+      "gst": "GST"
     },
     "receipts": "Money received",
     "payments": "Money paid",
@@ -155,7 +164,19 @@
     "goodsReceipts": "Goods received",
     "bills": "Bills",
     "purchaseReturns": "Returns",
-    "opening_stock": "Opening stock"
+    "opening_stock": "Opening stock",
+    "invoices": "Invoices",
+    "salesOrders": "Orders",
+    "quotations": "Quotations",
+    "deliveries": "Sent without invoice",
+    "salesNotes": "Credit and debit notes",
+    "salesSettings": "Sales settings",
+    "gstMonth": "GST of a month",
+    "gstCredit": "GST credit",
+    "gstRates": "GST rates",
+    "taxPayments": "Tax payments",
+    "eDocuments": "E-invoices",
+    "gstr2b": "Supplier data from the GST portal (GSTR-2B)"
   },
   "roles": {
     "owner": "Owner",
@@ -310,7 +331,36 @@
       "reason": "Reason",
       "notes": "Note",
       "is_cancelled": "Cancelled",
-      "is_closed": "Closed"
+      "is_closed": "Closed",
+      "effective_from": "From",
+      "treatment": "Kind of supply",
+      "gst_rate": "GST rate",
+      "cess_rate": "Cess %",
+      "round_total": "Round totals",
+      "overdue_days": "Late days that stop sales",
+      "terms": "Terms of sale",
+      "bank_details": "Bank details",
+      "e_invoice": "Send e-invoices",
+      "due_date": "Due date",
+      "delivery_date": "Date",
+      "invoice_date": "Date",
+      "note_date": "Date",
+      "payment_date": "Date",
+      "goods_total": "Before GST (₹)",
+      "cgst": "CGST (₹)",
+      "sgst": "SGST (₹)",
+      "igst": "IGST (₹)",
+      "cess": "Cess (₹)",
+      "with_gst": "GST changed too",
+      "accepted_on": "Credit taken on",
+      "accept_note": "Reason",
+      "month": "Month",
+      "gst": "GST (₹)",
+      "reverse_charge": "Reverse charge",
+      "interest": "Interest (₹)",
+      "reference_number": "Number from the portal",
+      "problem": "Problem",
+      "cancel_reason": "Reason for cancelling"
     },
     "values": {
       "yes": "Yes",
@@ -331,7 +381,11 @@
       "approved": "Approved",
       "rejected": "Rejected",
       "withdrawn": "Withdrawn",
-      "posted": "Finished"
+      "posted": "Finished",
+      "refused": "Refused",
+      "cancelling": "Being cancelled",
+      "quotation": "Quotation",
+      "order": "Order"
     },
     "tables": {
       "tenant": "company",
@@ -372,7 +426,18 @@
       "purchase_order": "Purchase order",
       "goods_receipt": "Goods receipt",
       "supplier_bill": "Supplier bill",
-      "purchase_return": "Purchase return"
+      "purchase_return": "Purchase return",
+      "item_tax_rate": "GST rate of an item",
+      "sales_setting": "sales settings",
+      "sales_order": "quotation or order",
+      "delivery": "goods sent without invoice",
+      "sales_invoice": "sales invoice",
+      "sales_note": "credit or debit note",
+      "share_link": "link for a customer",
+      "input_document": "GST credit of a purchase",
+      "gst_setoff": "use of GST credit",
+      "tax_payment": "tax payment",
+      "e_document": "e-invoice or e-way bill"
     },
     "system": "The system"
   },
@@ -464,7 +529,34 @@
     "unitCost": "Cost per unit (₹)",
     "level": "Order when below",
     "orderQuantity": "How many to order",
-    "adjustmentReason": "What happened"
+    "adjustmentReason": "What happened",
+    "gstRate": "GST rate",
+    "cessRate": "Cess %",
+    "treatment": "Kind of supply",
+    "wantedBy": "Wanted by",
+    "validUntil": "Valid until",
+    "customerReference": "Customer's order number",
+    "deliveryReason": "Why without an invoice",
+    "transport": "Vehicle or transporter",
+    "noteReason": "What happened",
+    "amountBeforeGst": "Amount before GST (₹)",
+    "shipTo": "Goods go to",
+    "printedNote": "Note, printed on the invoice",
+    "distanceKm": "Distance (km)",
+    "vehicleNumber": "Vehicle number",
+    "transporterId": "Transporter ID",
+    "overdueDays": "Stop sales when a bill is late by this many days",
+    "bankDetails": "Your bank details",
+    "terms": "Terms of sale",
+    "gstPaid": "GST (₹)",
+    "reverseCharge": "GST on reverse charge (₹)",
+    "tdsPaid": "TDS (₹)",
+    "interest": "Interest and late fees (₹)",
+    "challan": "Challan number",
+    "supplierGstin": "Supplier's GSTIN",
+    "supplierName": "Supplier's name",
+    "documentKind": "Type of document",
+    "taxable": "Value before GST (₹)"
   },
   "hints": {
     "name": "Enter a name of 2 to 200 letters.",
@@ -554,7 +646,34 @@
     "unitCost": "Enter a price like 12.50.",
     "level": "Enter a number.",
     "orderQuantity": "Enter a number above zero.",
-    "adjustmentReason": "Choose what happened."
+    "adjustmentReason": "Choose what happened.",
+    "gstRate": "Choose a rate.",
+    "cessRate": "Enter a number like 1.5, or leave it empty.",
+    "treatment": "Choose one.",
+    "wantedBy": "Use the order date or later.",
+    "validUntil": "Use today or later.",
+    "customerReference": "Use at most 50 letters.",
+    "deliveryReason": "Say why, in a few words.",
+    "transport": "Use at most 100 letters.",
+    "noteReason": "Choose what happened.",
+    "amountBeforeGst": "Enter an amount like 100.",
+    "shipTo": "Choose where the goods go.",
+    "printedNote": "Use at most 500 letters.",
+    "distanceKm": "Enter 1 to 4000.",
+    "vehicleNumber": "Enter the number like MH12AB1234, or give a transporter ID.",
+    "transporterId": "Use at most 15 letters.",
+    "overdueDays": "Enter 0 to 365, or leave it empty.",
+    "bankDetails": "Use at most 500 letters.",
+    "terms": "Use at most 1000 letters.",
+    "gstPaid": "Enter an amount, at most what is due.",
+    "reverseCharge": "Enter an amount, at most what is due.",
+    "tdsPaid": "Enter an amount, at most what is due.",
+    "interest": "Enter an amount like 100.",
+    "challan": "Use at most 50 letters.",
+    "supplierGstin": "Use the 15-character GSTIN.",
+    "supplierName": "Use at most 200 letters.",
+    "documentKind": "Use Invoice, Credit note or Debit note.",
+    "taxable": "Enter an amount like 1250.50."
   },
   "masters": {
     "search": "Search",
@@ -612,7 +731,7 @@
     "addPack": "Add a pack",
     "packHelp": "For example, 1 BOX = 12 PCS.",
     "allGroups": "All groups",
-    "taxLater": "GST rates are not set up yet. They come with sales invoices, after your CA has checked them."
+    "taxLater": "GST rates can be set once your CA has confirmed the GST rules and they are loaded."
   },
   "setup": {
     "company": "Company details",
@@ -830,7 +949,14 @@
       "goods_receipt": "Goods received",
       "supplier_bill": "Supplier bill",
       "purchase_return": "Purchase return",
-      "stock_adjustment": "Stock adjustment"
+      "stock_adjustment": "Stock adjustment",
+      "sales_invoice": "Sales invoice",
+      "delivery": "Goods sent without invoice",
+      "credit_note": "Credit note",
+      "debit_note": "Debit note",
+      "gst_2b": "GST credit taken",
+      "gst_setoff": "GST credit used",
+      "tax_payment": "Tax payment"
     }
   },
   "reports": {
@@ -931,7 +1057,10 @@
       "purchase_order": "Purchase order",
       "supplier_bill": "Supplier bill",
       "stock_adjustment": "Stock adjustment",
-      "stock_count": "Stock count"
+      "stock_count": "Stock count",
+      "sales_invoice": "Sales invoice",
+      "delivery": "Goods sent without invoice",
+      "sales_note": "Credit or debit note"
     },
     "reasons": {
       "payment_amount": "Large payment",
@@ -941,7 +1070,10 @@
       "no_right": "Prepared by someone who cannot post it",
       "purchase_order": "Large order",
       "bill_variance": "Bill differs from the goods received",
-      "stock_adjustment": "Large stock correction"
+      "stock_adjustment": "Large stock correction",
+      "credit_limit": "Over the credit limit, or old bills unpaid",
+      "discount": "Large discount",
+      "credit_note": "Large credit note"
     }
   },
   "limits": {
@@ -959,8 +1091,12 @@
       "period_reopen": "Reopening a closed month",
       "purchase_order": "Purchase orders",
       "bill_variance": "Bills that differ from the goods received (by this much, or by 1%)",
-      "stock_adjustment": "Stock corrections"
-    }
+      "stock_adjustment": "Stock corrections",
+      "credit_limit": "Sales over a customer's credit",
+      "discount": "Discounts in % of the usual price",
+      "credit_note": "Credit notes"
+    },
+    "abovePercent": "Above {percent}%"
   },
   "rolesPage": {
     "help": "Choose what each role may do. Owners can always do everything.",
@@ -988,7 +1124,12 @@
       "purchase_orders": "Purchase orders",
       "goods_receipts": "Goods received",
       "bills": "Supplier bills",
-      "purchase_returns": "Purchase returns"
+      "purchase_returns": "Purchase returns",
+      "sales_orders": "Quotations and customer orders",
+      "deliveries": "Goods sent without invoice",
+      "invoices": "Sales invoices",
+      "credit_notes": "Credit and debit notes",
+      "gst": "GST"
     },
     "actions": {
       "view": "See",
@@ -1000,7 +1141,8 @@
       "export": "Download",
       "transfer": "Move between warehouses",
       "count": "Count and report differences",
-      "adjust": "Correct stock"
+      "adjust": "Correct stock",
+      "cancel": "Cancel"
     }
   },
   "supplierBank": {
@@ -1020,7 +1162,8 @@
   "errorDetails": {
     "not_enough_stock": "{name}: only {left} there",
     "quantity_left": "{name}: only {left} left",
-    "total_differs": "The lines add up to ₹{left}"
+    "total_differs": "The lines add up to ₹{left}",
+    "gst_rate_missing": "{name}"
   },
   "documents": {
     "states": {
@@ -1049,7 +1192,8 @@
     "anyBatch": "Automatic (first to expire)",
     "batchLeft": "{number}, {quantity} there",
     "batchExpiry": "{number}, expires {date}, {quantity} there",
-    "expires": "expires {date}"
+    "expires": "expires {date}",
+    "inStock": "{quantity} {unit} free"
   },
   "stock": {
     "inStock": "In stock",
@@ -1176,5 +1320,206 @@
     "lastSupplier": "Last supplier",
     "orderThese": "Order from {name}",
     "orderOthers": "Order the others"
+  },
+  "sales": {
+    "addInvoice": "New invoice",
+    "invoicesEmpty": "Your sales invoices appear here. Press Alt+N to make one from any screen.",
+    "startOver": "Start over",
+    "altCustomer": "New customer? Press Alt+C.",
+    "altItem": "Press Enter on an empty box to finish. Alt+C adds a new item.",
+    "fromOrder": "From order {number}.",
+    "fromQuotation": "From quotation {number}.",
+    "deliveredBefore": "{count, plural, one {# item was} other {# items were}} sent to this customer without an invoice.",
+    "addDelivered": "Add to this invoice",
+    "more": "Date, freight, address and notes",
+    "sameAddress": "Billing address",
+    "sentToAnother": "This address belongs to someone else, not to the customer",
+    "total": "Total ₹{amount}",
+    "post": "Post invoice",
+    "owesNothing": "Owes nothing.",
+    "owes": "Owes ₹{amount}.",
+    "late": "₹{amount} is late, the oldest by {days} days.",
+    "advance": "Has an advance of ₹{amount}.",
+    "creditLeft": "Credit left: ₹{amount}.",
+    "goods": "Goods and services",
+    "charges": "Freight and other charges",
+    "place": "Place of supply: {state}",
+    "overCredit": "This goes ₹{amount} over the credit limit, so someone else must approve it.",
+    "overdueStop": "This customer's oldest bill is {days} days late, so someone else must approve this.",
+    "posted": "Invoice {number} is posted",
+    "next": "New invoice",
+    "print": "Print",
+    "shareText": "Here is {number}: {url}",
+    "openInvoice": "Open this invoice",
+    "keysAfter": "Keys: N for a new invoice, P to print, W for WhatsApp.",
+    "keysWaiting": "Press N for a new invoice.",
+    "due": "Due {date}.",
+    "goesTo": "Goods go to: {address}",
+    "outstanding": "Still to receive",
+    "profit": "Profit before other expenses: ₹{amount}",
+    "receive": "Receive payment",
+    "addNote": "Return or change of price",
+    "reasons": {
+      "return": "Goods came back",
+      "price": "Price was too high",
+      "discount": "Discount after the sale, without GST",
+      "undercharged": "Price was too low"
+    },
+    "reasonHelp": {
+      "return": "Makes a credit note at the price of the invoice.",
+      "price": "Makes a credit note. No goods move.",
+      "discount": "Makes a credit note. The GST stays as it was.",
+      "undercharged": "Makes a debit note, so the customer owes more."
+    },
+    "nothingLeft": "Nothing is left to change in this way.",
+    "canComeBack": "{quantity} {unit} can come back",
+    "canLower": "up to ₹{amount}",
+    "damaged": "Damaged, not back in stock",
+    "withGst": "Lower or raise the GST too",
+    "noGst": "GST was not changed by this note.",
+    "noteKinds": {
+      "credit": "Credit note",
+      "debit": "Debit note"
+    },
+    "noteAgainst": "Against {number} of {date}.",
+    "notesEmpty": "To record a return or a change of price, open the invoice.",
+    "add": {
+      "order": "New order",
+      "quotation": "New quotation"
+    },
+    "empty": {
+      "order": "Record what customers ordered here. The goods are kept for them.",
+      "quotation": "Send customers your prices here. Stock does not change."
+    },
+    "wanted": "Wanted by {date}.",
+    "valid": "Valid until {date}.",
+    "pending": "Still to send",
+    "makeInvoice": "Make the invoice",
+    "makeOrder": "Customer agreed: make an order",
+    "deliver": "Send goods without an invoice",
+    "deliverHelp": "Goods normally leave with an invoice. Use this when the invoice must come later, such as goods on approval.",
+    "deliveriesEmpty": "Goods sent without an invoice appear here until they are invoiced.",
+    "notInvoiced": "No invoice yet",
+    "close": "Send nothing more",
+    "lost": "Customer said no",
+    "closed": "{number} is closed.",
+    "settingsSaved": "Saved.",
+    "roundTotal": "Round the total of invoices to whole rupees",
+    "overdueHelp": "Leave it empty to sell whatever is overdue.",
+    "printed": "Printed on every invoice.",
+    "eInvoice": "Send invoices to the e-invoice portal"
+  },
+  "gst": {
+    "parts": {
+      "cgst": "CGST",
+      "sgst": "SGST",
+      "igst": "IGST",
+      "cess": "Cess"
+    },
+    "treatments": {
+      "taxable": "Taxable",
+      "nil": "Nil rated",
+      "exempt": "Exempt",
+      "non_gst": "Outside GST"
+    },
+    "fictional": "TEST RULES. These GST rates are made up. Do not use these invoices for real sales.",
+    "noRules": "No GST rules are loaded yet. Invoices with GST start once your CA has confirmed the rules and we have loaded them.",
+    "rules": "Rules {code}, confirmed by {name} on {date}.",
+    "onlyMissing": "Only items without a rate ({count})",
+    "allSet": "Every item has a rate.",
+    "pickAll": "Choose all shown",
+    "noRate": "No rate",
+    "later": "{rate} from {date}.",
+    "withCess": "{rate}% and {cess}% cess",
+    "picked": "{count, plural, one {# chosen} other {# chosen}}",
+    "setRate": "Set the GST rate",
+    "rateSaved": "{count, plural, one {Rate saved for # item.} other {Rate saved for # items.}}",
+    "fromHelp": "Invoices from this date use the rate. Earlier invoices do not change.",
+    "rateOfItem": "GST rate of this item",
+    "cessLater": "Your CA can tell you the rate. Cess is set on the GST rates page.",
+    "month": "Month",
+    "monthHelp": "What your CA needs for GSTR-1 and GSTR-3B. This app does not file returns.",
+    "taxable": "Value before GST",
+    "outward": "Sales, less credit notes",
+    "accepted": "Credit taken on purchases",
+    "waiting": "Credit not taken yet",
+    "reverseCharge": "GST we owe on reverse-charge purchases: ₹{amount}. Pay it in cash.",
+    "reverseChargeShort": "Reverse charge",
+    "setoff": "Use credit against the tax of this month",
+    "setoffHelp": "The order comes from the GST rules your CA confirmed. Check these amounts with the GST portal.",
+    "steps": {
+      "owed": "Tax on sales",
+      "credit": "Credit there",
+      "toPay": "Left to pay"
+    },
+    "setoffDone": "The credit of this month is used. What is left waits under Tax payments.",
+    "notOver": "You can do this once the month is over.",
+    "postSetoff": "Use the credit",
+    "registered": "Sales to registered customers",
+    "unregistered": "Sales to unregistered customers",
+    "registeredShort": "Registered",
+    "unregisteredShort": "Unregistered",
+    "buyers": "Customers",
+    "hsn": "By HSN",
+    "untaxed": "Sales without GST",
+    "numbers": "Document numbers used",
+    "place": "Place of supply",
+    "count": "Documents",
+    "cancelledCount": "Cancelled",
+    "nothing": "Nothing here.",
+    "creditHelp": "Credit is taken only when you say so here. Compare your purchases with what suppliers reported in GSTR-2B.",
+    "import2b": "Import GSTR-2B",
+    "matches": {
+      "open": "Credit not taken yet",
+      "same": "Same in both",
+      "differs": "Amounts differ",
+      "only_books": "Only in our books",
+      "only_portal": "Only on the portal",
+      "accepted": "Credit taken"
+    },
+    "result": "Comparison",
+    "ours": "Ours: GST (value)",
+    "portal": "Portal: GST (value)",
+    "take": "Choose {number}",
+    "takeCredit": "Take the credit",
+    "taken": "{count, plural, one {Credit taken for # bill.} other {Credit taken for # bills.}}",
+    "takenOn": "Taken on {date}",
+    "unsure": "{count, plural, one {# of these is not the same on the portal. Say why you take the credit now.} other {# of these are not the same on the portal. Say why you take the credit now.}}",
+    "undo": "Give the credit back",
+    "undone": "The credit is given back.",
+    "pay": "Record a tax payment",
+    "dues": {
+      "gst": "GST to pay",
+      "reverseCharge": "GST on reverse charge",
+      "tds": "TDS held back",
+      "interest": "Interest and late fees"
+    },
+    "duesHelp": "GST appears here after you use the credit of a month."
+  },
+  "eDocuments": {
+    "kinds": {
+      "e_invoice": "E-invoice",
+      "e_way_bill": "E-way bill"
+    },
+    "states": {
+      "waiting": "Waiting",
+      "accepted": "Accepted",
+      "refused": "Refused",
+      "cancelling": "Being cancelled",
+      "cancelled": "Cancelled"
+    },
+    "stuck": "The portal does not answer",
+    "test": "TEST, not a real number",
+    "provider": {
+      "none": "No e-invoice provider is connected, so nothing is sent to the portal.",
+      "test": "A test provider is connected. Its answers are made up.",
+      "live": "Connected to the e-invoice portal."
+    },
+    "ask": "Ask for the e-way bill",
+    "asked": "Sent. The answer appears here in a moment.",
+    "refresh": "Refresh",
+    "onlyProblems": "Only those with a problem",
+    "noProblems": "No problems.",
+    "empty": "Nothing was sent to the portal yet."
   }
 }

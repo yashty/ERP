@@ -5,7 +5,7 @@ import { routes } from '../../src/app.ts';
 import { withTenant } from '../../src/kernel/db.ts';
 import { issueNumber } from '../../src/kernel/numbering.ts';
 import { runImport } from '../../src/modules/masters/index.ts';
-import { addMember, asTenant, Company, errorCode, Person } from '../helpers.ts';
+import { addMember, asTenant, Company, errorCode, Person, Seller } from '../helpers.ts';
 import { asBuffer, makeExcel, readSheetOrEmpty, upload } from '../excel-helpers.ts';
 
 let alice: Person;
@@ -37,6 +37,7 @@ const UNIT = { code: 'EVIL', name: 'Evil', decimals: 0, isActive: true };
 const DETAILS = { legalName: 'Taken over', gstScheme: null, gstin: null, phone: null, email: null, ...PLACE, line2: null };
 const C = '/companies/{companyId}';
 const TODAY = todayInIndia();
+const LAST = new Date(Date.UTC(Number(TODAY.slice(0, 4)), Number(TODAY.slice(5, 7)) - 1, 0)).toISOString().slice(0, 10);
 const DATES = `from=${TODAY.slice(0, 8)}01&to=${TODAY}`;
 const SETTLE = [{ openItemId: NIL, amount: '1' }];
 /** Query values for the endpoints that need them. */
@@ -55,9 +56,16 @@ const QUERIES: Record<string, string> = {
   [`get ${C}/dues/export`]: '?side=receivable',
   [`get ${C}/vouchers`]: '?kind=receipt',
   [`get ${C}/unbilled`]: `?partyId=${NIL}`,
+  [`get ${C}/uninvoiced`]: `?partyId=${NIL}`,
+  [`get ${C}/sale-price`]: `?itemId=${NIL}`,
+  [`get ${C}/sales-orders`]: '?kind=order',
+  [`get ${C}/gst-month`]: `?month=${TODAY.slice(0, 7)}`,
+  [`get ${C}/gst-month/export`]: `?month=${TODAY.slice(0, 7)}`,
 };
 
 const GOODS = { itemId: NIL, unitId: NIL, quantity: '1' };
+const SALE = { date: TODAY, partyId: NIL, warehouseId: NIL, orderId: null, reference: null, lines: [{ ...GOODS, price: '1' }] };
+const INVOICE = { ...SALE, dueDate: TODAY, notes: null, shipTo: null, sentToAnother: false };
 const CANCEL = { date: TODAY, reason: 'Taken over' };
 const UPLOADS: Record<string, string | undefined> = {
   [`post ${C}/bank-statements`]: `bank-statements?accountId=${NIL}&fileName=a.xlsx`,
@@ -136,6 +144,25 @@ const BODIES: Record<string, object> = {
   [`post ${C}/bills/{billId}/cancel`]: CANCEL,
   [`post ${C}/purchase-returns`]: { date: TODAY, receiptId: null, billId: NIL, reason: 'Taken over', lines: [{ lineId: NIL, quantity: '1' }] },
   [`post ${C}/purchase-returns/{returnId}/cancel`]: CANCEL,
+  [`put ${C}/sales-settings`]: { roundTotal: true, overdueDays: null, terms: 'Taken over', bankDetails: null, eInvoice: false, rowVersion: 1 },
+  [`post ${C}/sales-orders`]: { kind: 'order', date: TODAY, partyId: NIL, warehouseId: NIL, dueDate: null, reference: null, notes: null, lines: SALE.lines },
+  [`post ${C}/deliveries`]: { ...SALE, reason: 'Taken over' },
+  [`post ${C}/deliveries/{deliveryId}/cancel`]: CANCEL,
+  [`post ${C}/invoices/preview`]: INVOICE,
+  [`post ${C}/invoices`]: INVOICE,
+  [`post ${C}/invoices/{invoiceId}/cancel`]: CANCEL,
+  [`post ${C}/invoices/{invoiceId}/e-way-bill`]: { distanceKm: 1, vehicleNumber: 'EVIL1', transporterId: null },
+  [`post ${C}/sales-notes`]: {
+    kind: 'credit', reason: 'price', invoiceId: NIL, date: TODAY, withGst: false, warehouseId: null, notes: null, lines: [{ lineId: NIL, amount: '1' }],
+  },
+  [`put ${C}/gst-rates`]: { itemIds: [NIL], from: TODAY, treatment: 'exempt', gstRate: '0', cessRate: '0' },
+  [`post ${C}/gst-setoffs`]: { month: '2020-05' },
+  [`post ${C}/gst-setoffs/{setoffId}/cancel`]: CANCEL,
+  [`post ${C}/tax-payments`]: { date: TODAY, moneyAccountId: NIL, reference: null, gst: '1', reverseCharge: '0', tds: '0', interest: '0' },
+  [`post ${C}/tax-payments/{paymentId}/cancel`]: CANCEL,
+  [`post ${C}/gst-credit/accept`]: { date: TODAY, documents: [{ documentId: NIL, lineId: null, note: 'Taken over' }] },
+  [`post ${C}/gst-credit/{documentId}/undo`]: CANCEL,
+  [`post ${C}/e-documents/{eDocumentId}/cancel`]: { reason: 'Taken over' },
   [`put ${C}/roles`]: { code: 'sales', permissions: ['audit.view'], rowVersion: 1 },
 };
 
@@ -200,6 +227,23 @@ const TABLES = [
   'supplier_bill_line',
   'purchase_return',
   'purchase_return_line',
+  'item_tax_rate',
+  'sales_setting',
+  'sales_order',
+  'sales_order_line',
+  'delivery',
+  'delivery_line',
+  'sales_invoice',
+  'sales_invoice_line',
+  'sales_note',
+  'sales_note_line',
+  'share_link',
+  'tax_entry',
+  'gstr2b_line',
+  'input_document',
+  'gst_setoff',
+  'tax_payment',
+  'e_document',
 ];
 
 async function snapshot(tenantId: string, userId: string): Promise<string> {
@@ -245,6 +289,9 @@ beforeAll(async () => {
   const importId = ((await upload(bob, companyB, 'items', excel).expect(201)).body as { id: string }).id;
   const b = new Company(companyB, bob);
   const accounts = await b.accounts();
+  // The month before this one must be open in April too.
+  const books = await b.get<{ rowVersion: number }>('opening');
+  await b.send('put', 'opening/start', { booksFrom: '2020-04-01', rowVersion: books.rowVersion });
   const receipt = {
     kind: 'receipt', date: TODAY, moneyAccountId: accounts.bank, partyId, accountId: null, mode: 'cash',
     reference: 'Secret', amount: '25', narration: null,
@@ -300,6 +347,31 @@ beforeAll(async () => {
   const adjustment = await b.send<{ id: string }>('post', 'adjustments', {
     date: TODAY, warehouseId, reason: 'lost', notes: 'Secret', lines: [{ ...line, quantity: '1' }],
   });
+  // B sells with GST, under the made-up rules.
+  const s = await Seller.of(b);
+  const buyer = await s.registered('Secret buyer');
+  await s.rate(goods.itemId);
+  const sale = { date: TODAY, partyId: buyer, warehouseId, reference: 'Secret', lines: [{ ...line, quantity: '1', price: '20' }] };
+  const setting = await b.get<{ rowVersion: number }>('sales-settings');
+  await b.send('put', 'sales-settings', { roundTotal: true, overdueDays: null, terms: 'Secret', bankDetails: null, eInvoice: true, rowVersion: setting.rowVersion });
+  const salesOrder = await b.send<{ id: string }>('post', 'sales-orders', { ...sale, kind: 'order', dueDate: null, notes: null });
+  const delivery = await b.send<{ id: string }>('post', 'deliveries', { ...sale, orderId: null, reason: 'Secret reason' });
+  const rent = await b.item('Secret work', { kind: 'service' });
+  await s.rate(rent.itemId);
+  const invoice = await s.invoice(buyer, [{ itemId: rent.itemId, unitId: rent.unitId, quantity: '1', price: '500' }], { date: LAST });
+  const { lines: sold } = await b.get<{ lines: { id: string }[] }>(`invoices/${invoice.id}`);
+  const note = await s.note(invoice.id, 'price', [{ lineId: sold[0]?.id, amount: '5' }]);
+  await b.send('post', `invoices/${invoice.id}/link`);
+  await b.send('post', 'bills', {
+    date: TODAY, partyId: supplierId, supplierNumber: 'Secret 2', billDate: TODAY, dueDate: TODAY, warehouseId, notes: null,
+    lines: [{ kind: 'goods', ...line, quantity: '1', price: '6', batch: secret }], cgst: '1', sgst: '1', total: '8',
+  });
+  const setoff = await b.send<{ id: string }>('post', 'gst-setoffs', { month: LAST.slice(0, 7) });
+  const payment = await b.send<{ id: string }>('post', 'tax-payments', {
+    date: TODAY, moneyAccountId: accounts.bank, reference: 'Secret', gst: '1', reverseCharge: '0', tds: '0', interest: '0',
+  });
+  await asTenant(companyB, bob.userId, `INSERT INTO gstr2b_line (id, tenant_id, supplier_gstin, supplier_name, document_kind, document_number, document_date, taxable, created_by)
+    VALUES (gen_random_uuid(), $1, '27SECRT1234K1Z9', 'Secret', 'invoice', 'Secret', current_date, 1, $2)`, [companyB, bob.userId]);
   const count = await b.send<{ id: string }>('post', 'counts', { date: TODAY, warehouseId, groupId: null, notes: 'Secret' });
   const pick = async (sql: string) => first(await asTenant<{ id: string }>(companyB, null, sql)).id;
   idsOfB = {
@@ -315,6 +387,16 @@ beforeAll(async () => {
     partyId,
     importId,
     orderId: order.id,
+    salesOrderId: salesOrder.id,
+    deliveryId: delivery.id,
+    invoiceId: invoice.id,
+    noteId: note.id,
+    deliveryLineId: await pick('SELECT id FROM delivery_line'),
+    orderLineId: await pick('SELECT id FROM sales_order_line'),
+    setoffId: setoff.id,
+    paymentId: payment.id,
+    documentId: await pick('SELECT id FROM input_document'),
+    eDocumentId: await pick('SELECT id FROM e_document LIMIT 1'),
     receiptId: received.id,
     billId: bill.id,
     returnId: back.id,
@@ -378,9 +460,11 @@ describe('every company endpoint keeps companies apart', () => {
   }
 
   it('answers contain nothing from another company', async () => {
-    const ownParty = await new Company(companyA, alice).party('Mine');
+    const a = new Company(companyA, alice);
+    const ownParty = await a.party('Mine');
+    const own = await a.item('Mine');
     for (const route of companyRoutes.filter((r) => r.method === 'get' && !/\{(?!companyId)/.test(r.path))) {
-      const query = (QUERIES[`get ${route.path}`] ?? '').replace(NIL, ownParty);
+      const query = (QUERIES[`get ${route.path}`] ?? '').replace(`itemId=${NIL}`, `itemId=${own.itemId}`).replace(NIL, ownParty);
       const path = route.path.replace('{companyId}', companyA) + query;
       const res = await alice.get(path).buffer(true).expect(200);
       if (route.download) continue; // Files are opened in the next test.
@@ -404,6 +488,7 @@ describe('links and files', () => {
       'parties/export?kind=customer&status=all',
       'dues/export?side=receivable',
       'stock/export',
+      `gst-month/export?month=${LAST.slice(0, 7)}`,
     ]) {
       expect(await download(bob, companyB, path)).toContain('Secret');
       expect(await download(alice, companyA, path)).not.toContain('Secret');
@@ -413,11 +498,19 @@ describe('links and files', () => {
   it('refuses to link a record to something in another company', async () => {
     const own = first(await asTenant<{ id: string }>(companyA, null, 'SELECT id FROM unit')).id;
     const { unitId, groupId, priceListId } = idsOfB;
+    const a = await Seller.of(new Company(companyA, alice), 'unregistered');
+    const item = await a.goods('My goods', '5', '1', {}, null);
+    const sale = { partyId: await a.customer('My buyer'), warehouseId: a.warehouse };
+    const goods = { itemId: item.itemId, unitId: item.unitId, quantity: '1', price: '1' };
     for (const [path, body] of [
       ['items', { ...ITEM, unitId }],
       ['items', { ...ITEM, unitId: own, groupId }],
       ['items', { ...ITEM, unitId: own, packs: [{ unitId, quantity: '2' }] }],
       ['parties', { ...PARTY, priceListId }],
+      ['invoices', { ...INVOICE, ...sale, partyId: idsOfB.partyId }],
+      ['invoices', { ...INVOICE, ...sale, lines: [{ ...goods, itemId: idsOfB.itemId }] }],
+      ['invoices', { ...INVOICE, ...sale, lines: [{ ...goods, deliveryLineId: idsOfB.deliveryLineId }] }],
+      ['deliveries', { ...SALE, ...sale, reason: 'Take', lines: [{ ...goods, orderLineId: idsOfB.orderLineId }] }],
     ] as const) {
       const res = await alice.send('post', `/companies/${companyA}/${path}`, body);
       expect([path, res.status, errorCode(res)]).toEqual([path, 400, 'validation_failed']);

@@ -13,7 +13,7 @@ import {
 import { v7 as uuidv7 } from 'uuid';
 import { defineCommand } from '../../kernel/approvals.ts';
 import { type Ctx, fromDate, invalid, toDate } from '../../kernel/context.ts';
-import { headOf, listDocuments, lockDocument, plain, sql } from '../../kernel/documents.ts';
+import { headOf, inLineUnit, listDocuments, lockDocument, plain, sql } from '../../kernel/documents.ts';
 import { AppError, notFound } from '../../kernel/errors.ts';
 import { issueNumber } from '../../kernel/numbering.ts';
 import { postJournalIfAny } from '../accounting/index.ts';
@@ -21,11 +21,6 @@ import { batchFor, planStock, undoPosted } from '../inventory/index.ts';
 import { readItemLines, readParty, readWarehouse } from '../masters/index.ts';
 
 type Decimal = ReturnType<typeof decimal>;
-
-/** Turns a quantity in the item's unit into the unit of a document line: 24 pieces are 2 boxes. */
-export function inLineUnit(base: Decimal, line: { quantity: { toFixed: () => string }; unitQuantity: { toFixed: () => string } }): string {
-  return base.times(plain(line.unitQuantity)).dividedBy(plain(line.quantity)).toDecimalPlaces(3).toFixed();
-}
 
 // Purchase orders ---------------------------------------------------------------------
 

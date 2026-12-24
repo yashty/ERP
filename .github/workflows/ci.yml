@@ -35,6 +35,8 @@ jobs:
       - run: npm ci
       - run: npm run generate
       - run: docker compose up -d --wait postgres redis
+      # Invoices are printed with Chromium.
+      - run: npx playwright install --with-deps chromium
       - run: npm run test:integration
       - name: Prisma schema matches the migrations
         working-directory: apps/api
@@ -56,6 +58,7 @@ jobs:
       # The browser tests receive email themselves, on Mailpit's port.
       - run: docker compose up -d --wait postgres redis
       - run: npm run db:migrate
+      - run: npm run tax:load -- apps/api/test/fixtures/fictional-rules.json
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e

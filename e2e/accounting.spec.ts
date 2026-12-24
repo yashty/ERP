@@ -12,6 +12,7 @@ const section = (page: Page, name: string) =>
 
 async function addParty(page: Page, area: 'Sales' | 'Purchases', button: string, name: string) {
   await section(page, area);
+  if (area === 'Sales') await page.getByRole('link', { name: 'Customers', exact: true }).click();
   await page.getByRole('button', { name: button }).click();
   await page.getByLabel('Name', { exact: true }).fill(name);
   await page.getByLabel('GST type').selectOption({ label: 'Unregistered' });

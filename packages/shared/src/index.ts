@@ -9,3 +9,5 @@ export * from './accounting.ts';
 export * from './documents.ts';
 export * from './stock.ts';
 export * from './purchases.ts';
+export * from './tax.ts';
+export * from './sales.ts';

@@ -12,6 +12,37 @@ been checked against a full official document yet. Status shows what was seen:
 - **Unchecked**: from general knowledge; no source seen.
 - **Confirmed**: full official text read, and signed off by the CA. *None yet.*
 
+## How a rule gets into the system
+
+The program contains no rate and no GST decision. They come from a **rule file** that an operator
+loads after the CA has signed it off:
+
+```bash
+npm run tax:load -- path/to/rules.json
+```
+
+The [test file](../apps/api/test/fixtures/fictional-rules.json) shows the layout. Its values are made
+up and production refuses it. **No real rule file exists yet.** For each entry the CA decides:
+
+| Entry | What to decide | Rules below |
+|---|---|---|
+| `effectiveFrom` | First day these rules apply. A change of law is a new file | T2, T3, T6 |
+| `confirmedBy`, `confirmedOn`, `sources` | Who read which official text, and when | all |
+| `rates` | GST rates that items may have | T1, T2, T3 |
+| `sameState`, `otherState` | How a rate splits into CGST, SGST and IGST | T7 |
+| `alwaysOtherState` | Buyers who always get IGST | T11 |
+| `placeOfSupply` | Billing or delivery address, by type of buyer, and when goods go to someone else | T8, T9, T10 |
+| `chargesTaxedWithGoods` | Whether freight carries the tax of the goods. If not, freight is refused | T5 |
+| `creditNoteUntil` | Last day for a credit note with GST | T15 |
+| `eInvoiceFor` | Buyers whose invoices go to the portal | T25 |
+| `setOff` | The order in which credit pays tax | T20 |
+
+**Fixed in the program, for the CA to confirm:** rounding (T4), the point where credit may be
+taken (T18), and cancelling an invoice only within its month. See [ADR 0015](adr/0015-sales-and-tax.md).
+
+**Not built:** retail-price valuation (T2), the 180-day check (T19), the e-invoice time limit (T26)
+and e-way bill thresholds and expiry (T29 to T31).
+
 ## Rates and value
 
 | # | Rule | How the system uses it | Source | Status |
@@ -55,7 +86,7 @@ sent to a third person. CA to decide.
 | T34 | Two-digit state codes 01 to 38 (25 merged into 26, 28 replaced by 37) and 97 for Other Territory. GSTINs that start with any other code are refused, including UN bodies and non-residents | State lists; state read from the GSTIN | [E-invoice master codes](https://einvoice1.gst.gov.in/Others/MasterCodes) for some; [ClearTax list](https://docs.cleartax.in/cleartax-docs/e-invoicing-api/e-invoicing-api-reference/resources-and-master/state-master) for the rest | Secondary |
 
 HSN codes on items must have 4, 6 or 8 digits (T16). The length required for the company's
-turnover is not checked yet. Items have **no GST rate** until the rate notifications can be read.
+turnover is not checked yet.
 
 ## Input credit
 

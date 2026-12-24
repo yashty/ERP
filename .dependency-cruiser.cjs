@@ -4,7 +4,9 @@ const allowed = {
   masters: ['identity'],
   accounting: ['identity', 'masters'],
   inventory: ['identity', 'masters', 'accounting'],
-  procurement: ['identity', 'masters', 'accounting', 'inventory'],
+  tax: ['identity', 'masters', 'accounting'],
+  procurement: ['identity', 'masters', 'accounting', 'inventory', 'tax'],
+  sales: ['identity', 'masters', 'accounting', 'inventory', 'tax'],
   settings: ['identity'],
 };
 const modules = Object.keys(allowed);

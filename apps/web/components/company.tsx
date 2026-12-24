@@ -10,6 +10,11 @@ export const NAV = [
   {
     section: 'sales',
     pages: [
+      { key: 'invoices', permission: 'invoices.view' },
+      { key: 'sales-orders', label: 'salesOrders', permission: 'sales_orders.view' },
+      { key: 'quotations', permission: 'sales_orders.view' },
+      { key: 'deliveries', permission: 'deliveries.view' },
+      { key: 'sales-notes', label: 'salesNotes', permission: 'credit_notes.view' },
       { key: 'customers', permission: 'customers.view' },
       { key: 'receipts', permission: 'receipts.view' },
       { key: 'customer-dues', label: 'customerDues', permission: 'receipts.view' },
@@ -55,6 +60,16 @@ export const NAV = [
       { key: 'periods', permission: 'accounts.view' },
     ],
   },
+  {
+    section: 'gst',
+    pages: [
+      { key: 'gst-month', label: 'gstMonth', permission: 'gst.view' },
+      { key: 'gst-credit', label: 'gstCredit', permission: 'gst.view' },
+      { key: 'tax-payments', label: 'taxPayments', permission: 'gst.view' },
+      { key: 'gst-rates', label: 'gstRates', permission: 'items.view' },
+      { key: 'e-documents', label: 'eDocuments', permission: 'gst.view' },
+    ],
+  },
   { section: 'approvals', pages: [{ key: 'approvals', permission: null }] },
   {
     section: 'settings',
@@ -63,6 +78,7 @@ export const NAV = [
       { key: 'users', permission: 'users.view' },
       { key: 'roles', permission: 'users.view' },
       { key: 'limits', permission: 'company.view' },
+      { key: 'sales-settings', label: 'salesSettings', permission: 'company.view' },
       { key: 'series', permission: 'series.view' },
       { key: 'import', permission: 'imports.view' },
       { key: 'audit', permission: 'audit.view' },

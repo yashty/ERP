@@ -25,6 +25,8 @@ export function useForm<T extends object>(initial: T) {
       // A mark goes away as soon as the person edits that field.
       setWrong((current) => new Set([...current].filter((path) => !((path.split('.')[0] ?? '') in change))));
     },
+    /** For answers that arrive later: works on the values of that moment. */
+    change: (part: (values: T) => Partial<T>) => setValues((current) => ({ ...current, ...part(current) })),
     /** Paths such as `addresses.0.pincode`. */
     wrong,
     /** Returns true when the values may be sent. */

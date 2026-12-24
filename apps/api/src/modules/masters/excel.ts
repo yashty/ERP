@@ -103,16 +103,19 @@ export async function readSheet(
   throw new AppError('file_empty', 'This file has no rows');
 }
 
-export async function writeSheet(
-  name: string,
-  headers: string[],
-  rows: (string | number | null)[][],
-): Promise<Buffer> {
+type Cells = (string | number | null)[];
+
+export const writeSheet = (name: string, headers: string[], rows: Cells[]): Promise<Buffer> =>
+  writeSheets([{ name, headers, rows }]);
+
+export async function writeSheets(sheets: { name: string; headers: string[]; rows: Cells[] }[]): Promise<Buffer> {
   const book = new ExcelJS.Workbook();
-  const sheet = book.addWorksheet(name, { views: [{ state: 'frozen', ySplit: 1 }] });
-  sheet.columns = headers.map((header) => ({ header, width: Math.max(12, header.length + 4) }));
-  sheet.getRow(1).font = { bold: true };
-  // Text stays text, so a name such as "=1+1" is never run as a formula.
-  sheet.addRows(rows);
+  for (const { name, headers, rows } of sheets) {
+    const sheet = book.addWorksheet(name, { views: [{ state: 'frozen', ySplit: 1 }] });
+    sheet.columns = headers.map((header) => ({ header, width: Math.max(12, header.length + 4) }));
+    sheet.getRow(1).font = { bold: true };
+    // Text stays text, so a name such as "=1+1" is never run as a formula.
+    sheet.addRows(rows);
+  }
   return Buffer.from(await book.xlsx.writeBuffer());
 }
