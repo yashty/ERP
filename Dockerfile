@@ -10,7 +10,7 @@ RUN npm ci
 COPY . .
 # Next.js fixes the API address when it builds.
 ARG API_ORIGIN=http://api:4000
-ENV API_ORIGIN=$API_ORIGIN NEXT_TELEMETRY_DISABLED=1
+ENV API_ORIGIN=$API_ORIGIN NEXT_TELEMETRY_DISABLED=1 NEXT_STANDALONE=1
 RUN npm run generate && npm run build
 
 FROM node:22-bookworm-slim AS migrate

@@ -4,7 +4,8 @@ import createNextIntlPlugin from 'next-intl/plugin';
 const api = process.env.API_ORIGIN ?? 'http://localhost:4000';
 
 const config: NextConfig = {
-  output: 'standalone',
+  // A self-contained server for the Docker image; `next start` does not support it.
+  ...(process.env.NEXT_STANDALONE ? { output: 'standalone' } : {}),
   outputFileTracingRoot: new URL('../..', import.meta.url).pathname,
   transpilePackages: ['@erp/shared'],
   poweredByHeader: false,

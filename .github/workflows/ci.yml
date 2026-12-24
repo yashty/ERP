@@ -74,6 +74,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker build --target ${{ matrix.target }} -t erp-${{ matrix.target }} .
+      - if: matrix.target == 'web'
+        name: The web image serves its first page
+        run: |
+          docker run -d --name web -p 3000:3000 erp-web
+          curl --retry 20 --retry-all-errors --retry-delay 1 -fsS http://localhost:3000/ | grep -q 'Create an account' || { docker logs web; exit 1; }
       - if: matrix.target == 'migrate'
         name: Migrations run from the image
         run: |
