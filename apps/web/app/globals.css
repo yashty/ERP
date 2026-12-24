@@ -83,10 +83,31 @@ details td { word-break: break-word; }
 .note.done { background: var(--done-bg); }
 .hint-error { color: var(--error); }
 dialog { border: 0; border-radius: 10px; padding: 24px; width: min(520px, calc(100vw - 24px)); }
+dialog.wide { width: min(760px, calc(100vw - 24px)); }
 dialog::backdrop { background: rgb(20 28 38 / 0.5); }
 dialog > header { margin-bottom: 16px; }
 
+.top nav.second { border-top: 1px solid var(--line); font-size: 0.9375rem; }
+form fieldset.bare { border: 0; padding: 0; display: grid; gap: 16px; min-width: 0; }
+.grid2 { display: grid; gap: 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.grid2 > .span { grid-column: 1 / -1; }
+div.field { display: grid; gap: 6px; align-content: start; min-width: 0; }
+div.field > label { font-weight: 600; }
+.field > input, .field > select { width: 100%; }
+[aria-invalid="true"] { border-color: var(--error); }
+.hint-error { font-weight: 400; font-size: 0.875rem; }
+button.link { border: 0; background: none; padding: 0; min-height: 28px; color: var(--accent); font-weight: 600; text-align: left; }
+button.link:hover { text-decoration: underline; background: none; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.search { position: relative; flex: 1 1 220px; max-width: 420px; }
+.search input { width: 100%; }
+.search ul { position: absolute; z-index: 5; left: 0; right: 0; top: calc(100% + 4px); margin: 0; padding: 4px; list-style: none; background: #fff; border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 24px rgb(20 28 38 / 0.15); max-height: 60vh; overflow: auto; }
+.search li { padding: 8px 10px; border-radius: 6px; cursor: pointer; display: flex; justify-content: space-between; gap: 12px; }
+.search li[aria-selected="true"], .search li[role="option"]:hover { background: #e8f1f0; }
+
 @media (max-width: 640px) {
+  .grid2 { grid-template-columns: minmax(0, 1fr); }
+  .search { order: 3; flex-basis: 100%; max-width: none; }
   .wide-only { display: none; }
   .cards thead { display: none; }
   .cards tr { display: block; padding: 10px 0; border-bottom: 1px solid var(--line); }

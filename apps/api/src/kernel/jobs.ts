@@ -2,7 +2,7 @@ import { type Job, Queue, UnrecoverableError, Worker } from 'bullmq';
 import { Redis } from 'ioredis';
 import pg from 'pg';
 import { config } from './config.ts';
-import { withTenant, type Tx } from './db.ts';
+import { type Actor, withTenant, type Tx } from './db.ts';
 import { logger } from './logger.ts';
 import type { OutboxEvents, OutboxType } from './outbox.ts';
 
@@ -13,8 +13,14 @@ const BATCH = 100;
 const REQUEUE_AFTER = '1 hour';
 
 export type Handlers = {
-  [K in OutboxType]: (tx: Tx, tenantId: string, payload: OutboxEvents[K]) => Promise<void>;
+  [K in OutboxType]: (
+    tx: Tx,
+    tenantId: string,
+    payload: OutboxEvents[K],
+    actor: Actor,
+  ) => Promise<void>;
 };
+const JOB_TIMEOUT_MS = 5 * 60_000;
 interface JobData {
   tenantId: string;
   eventId: string;
@@ -108,23 +114,24 @@ export async function processEvent(
     return event?.actorId;
   });
   if (!actorId) return 'skipped';
-  return withTenant(tenantId, { userId: actorId, requestId: `job:${eventId}` }, async (tx) => {
+  const actor = { userId: actorId, requestId: `job:${eventId}` };
+  return withTenant(tenantId, actor, async (tx) => {
     const locked = await tx.$queryRaw<{ type: OutboxType; payload: unknown }[]>`
       SELECT type, payload FROM outbox_event
       WHERE id = ${eventId}::uuid AND completed_at IS NULL FOR UPDATE SKIP LOCKED`;
     const event = locked[0];
     if (!event) return 'skipped';
     const handler = handlers[event.type] as
-      | ((tx: Tx, tenantId: string, payload: unknown) => Promise<void>)
+      | ((tx: Tx, tenantId: string, payload: unknown, actor: Actor) => Promise<void>)
       | undefined;
     if (!handler) throw new UnrecoverableError(`No handler for ${event.type}`);
-    await handler(tx, tenantId, event.payload);
+    await handler(tx, tenantId, event.payload, actor);
     await tx.outboxEvent.updateMany({
       where: { id: eventId },
       data: { completedAt: new Date(), lastError: null },
     });
     return 'done';
-  });
+  }, { timeout: JOB_TIMEOUT_MS });
 }
 
 export function startWorker(handlers: Handlers, prefix = 'erp'): Worker<JobData> {

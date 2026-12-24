@@ -34,7 +34,11 @@ export function useChange() {
     path: string,
     body?: unknown,
   ): Promise<T | undefined> => {
-    const change = JSON.stringify([method, path, body]);
+    const change = JSON.stringify([
+      method,
+      path,
+      body instanceof File ? [body.name, body.size, body.lastModified] : body,
+    ]);
     if (pending.current?.change !== change) pending.current = { change, key: crypto.randomUUID() };
     setBusy(true);
     setError(undefined);
@@ -50,4 +54,34 @@ export function useChange() {
     }
   };
   return { busy, error, run, clearError: () => setError(undefined) };
+}
+
+interface Page<T> {
+  items: T[];
+  nextAfter: string | number | null;
+}
+
+/** A list that arrives in pages. `path` must already have a query string. */
+export function usePages<T>(path: string) {
+  const first = useLoad<Page<T>>(path);
+  const [rest, setRest] = useState<{ start?: Page<T>; pages: Page<T>[] }>({ pages: [] });
+  const [error, setError] = useState<ApiError>();
+  // Pages loaded for an earlier search, or before a reload, belong to another first page.
+  const pages = first.data ? [first.data, ...(rest.start === first.data ? rest.pages : [])] : undefined;
+  const next = pages?.at(-1)?.nextAfter;
+  const more = async () => {
+    setError(undefined);
+    try {
+      const page = await api<Page<T>>(`${path}&after=${next}`);
+      setRest({ start: first.data, pages: [...(pages ?? []).slice(1), page] });
+    } catch (e) {
+      setError(toApiError(e));
+    }
+  };
+  return {
+    items: pages?.flatMap((page) => page.items),
+    error: first.error ?? error,
+    reload: first.reload,
+    more: next === null || next === undefined ? undefined : () => void more(),
+  };
 }

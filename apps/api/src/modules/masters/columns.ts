@@ -1,0 +1,156 @@
+import {
+  IMPORT_COLUMNS,
+  type ImportColumn,
+  type ImportKind,
+  type ImportMapping,
+  STATE_CODES,
+  STATE_NAMES,
+  type StateCode,
+} from '@erp/shared';
+
+/** Column titles in our templates and exports. */
+export const TITLES: Record<ImportColumn, string> = {
+  name: 'Name',
+  gstin: 'GSTIN',
+  gstTreatment: 'GST type',
+  contactName: 'Contact person',
+  phone: 'Phone',
+  email: 'Email',
+  line1: 'Address line 1',
+  line2: 'Address line 2',
+  city: 'City',
+  stateCode: 'State',
+  pincode: 'PIN code',
+  creditLimit: 'Credit limit',
+  creditDays: 'Credit days',
+  priceList: 'Price list',
+  sku: 'Item code',
+  barcode: 'Barcode',
+  hsnCode: 'HSN',
+  group: 'Group',
+  unit: 'Unit',
+  packUnit: 'Pack unit',
+  packQuantity: 'Pack quantity',
+  mrp: 'MRP',
+  salePrice: 'Sale price',
+  kind: 'Type',
+  trackBatch: 'Track batch',
+  trackExpiry: 'Track expiry',
+};
+
+/** Other titles people and Tally use, without spaces or punctuation. */
+const ALSO: Partial<Record<ImportColumn, string[]>> = {
+  name: ['partyname', 'customername', 'suppliername', 'ledgername', 'itemname', 'stockitem', 'productname', 'product', 'item', 'party', 'customer', 'supplier', 'description', 'particulars', 'नाम'],
+  gstin: ['gstno', 'gstnumber', 'gst', 'gstinuin', 'partygstin'],
+  gstTreatment: ['registrationtype', 'gstregistrationtype', 'gsttreatment'],
+  contactName: ['contact', 'contactname', 'संपर्क'],
+  phone: ['mobile', 'mobileno', 'phoneno', 'phonenumber', 'contactno', 'mobilenumber', 'फ़ोन', 'फोन', 'मोबाइल'],
+  email: ['emailid', 'mail', 'ईमेल'],
+  line1: ['address', 'address1', 'पता'],
+  line2: ['address2', 'area', 'locality'],
+  city: ['town', 'station', 'शहर'],
+  stateCode: ['statename', 'statecode', 'राज्य'],
+  pincode: ['pin', 'zip', 'postalcode', 'पिनकोड'],
+  creditLimit: ['limit', 'उधारसीमा'],
+  creditDays: ['creditperiod', 'dueindays', 'paymentterms'],
+  sku: ['sku', 'code', 'partno', 'partnumber', 'alias', 'productcode'],
+  barcode: ['ean', 'upc'],
+  hsnCode: ['hsncode', 'hsnsac', 'hsnno'],
+  group: ['category', 'stockgroup', 'under', 'brand', 'itemgroup'],
+  unit: ['uom', 'units', 'baseunit', 'इकाई'],
+  packUnit: ['alternateunit', 'altunit'],
+  packQuantity: ['conversion', 'packsize', 'pcsperbox'],
+  salePrice: ['price', 'rate', 'sellingprice', 'salesprice', 'saleprice', 'standardprice'],
+  kind: ['itemtype'],
+  trackBatch: ['batch'],
+  trackExpiry: ['expiry'],
+};
+
+const plain = (text: string) => text.toLowerCase().replaceAll(/[^\p{L}\p{M}\p{N}]/gu, '');
+
+export function guessMapping(kind: ImportKind, headers: string[]): ImportMapping {
+  const titles = headers.map(plain);
+  const mapping: ImportMapping = {};
+  const used = new Set<number>();
+  // Exact titles first, so "Address line 1" is not lost to a looser match.
+  const passes: ((column: ImportColumn) => string[])[] = [
+    (column) => [plain(TITLES[column])],
+    (column) => (ALSO[column] ?? []).map(plain),
+  ];
+  for (const names of passes) {
+    for (const column of IMPORT_COLUMNS[kind]) {
+      if (mapping[column] !== undefined) continue;
+      const index = titles.findIndex((title, i) => !used.has(i) && names(column).includes(title));
+      if (index >= 0) {
+        mapping[column] = index;
+        used.add(index);
+      }
+    }
+  }
+  return mapping;
+}
+
+// Reading what people write in cells. `undefined` means "not understood".
+
+const YES = ['yes', 'y', 'true', '1', 'हाँ', 'हां'];
+const NO = ['no', 'n', 'false', '0', 'नहीं'];
+export function readYesNo(text: string): boolean | undefined {
+  const value = text.trim().toLowerCase();
+  return YES.includes(value) ? true : NO.includes(value) ? false : undefined;
+}
+
+export const readAmount = (text: string) => text.replace(/^(₹|rs\.?|inr)\s*/i, '').replaceAll(/[,\s]/g, '');
+
+/** Excel drops the zero in front of HSN 0402. HSN codes always have an even number of digits. */
+export function readHsn(text: string): string {
+  const digits = text.replaceAll(/[\s.]/g, '');
+  return /^\d+$/.test(digits) && digits.length % 2 === 1 ? `0${digits}` : digits;
+}
+
+const STATE_ALIASES: Record<string, StateCode> = {
+  orissa: '21',
+  uttaranchal: '05',
+  pondicherry: '34',
+  newdelhi: '07',
+  jammukashmir: '01',
+  jk: '01',
+  andamannicobarislands: '35',
+  damananddiu: '26',
+  dadraandnagarhaveli: '26',
+};
+const STATE_BY_NAME = new Map<string, StateCode>([
+  ...STATE_CODES.map((code) => [plain(STATE_NAMES[code]), code] as const),
+  ...Object.entries(STATE_ALIASES),
+]);
+/** Understands "Maharashtra", "27", "7" and "27-Maharashtra". */
+export function readState(text: string): StateCode | undefined {
+  const number = /^\s*(\d{1,2})(?!\d)/.exec(text)?.[1]?.padStart(2, '0');
+  return number ? STATE_CODES.find((code) => code === number) : STATE_BY_NAME.get(plain(text));
+}
+
+const UNIT_ALIASES: Record<string, string> = {
+  NOS: 'PCS', NO: 'PCS', PC: 'PCS', PIECE: 'PCS', PCE: 'PCS', KGS: 'KG', KILO: 'KG', LTRS: 'LTR', LT: 'LTR',
+  LITER: 'LTR', LITERS: 'LTR', LITRES: 'LTR', MTRS: 'MTR', METER: 'MTR', METERS: 'MTR', METRES: 'MTR',
+  BOXES: 'BOX', CARTONS: 'CTN', PACKET: 'PKT', PACKETS: 'PKT', PKTS: 'PKT', BAGS: 'BAG', DOZEN: 'DOZ', SETS: 'SET',
+};
+export function readUnit<U extends { code: string; name: string }>(text: string, units: U[]): U | undefined {
+  const wanted = text.trim().replace(/\.$/, '').toUpperCase();
+  const find = (code: string) => units.find((u) => u.code === code || u.name.toUpperCase() === code);
+  return find(wanted) ?? find(UNIT_ALIASES[wanted] ?? '');
+}
+
+export function readGstTreatment(text: string): string | undefined {
+  const value = plain(text);
+  if (['registered', 'regular'].includes(value)) return 'registered';
+  if (['unregistered', 'consumer', 'unregisteredconsumer'].includes(value)) return 'unregistered';
+  if (value.startsWith('composition')) return 'composition';
+  if (value.includes('sez')) return 'sez';
+  return undefined;
+}
+
+export function readItemKind(text: string): 'stocked' | 'service' | undefined {
+  const value = plain(text);
+  if (['service', 'services', 'सेवा'].includes(value)) return 'service';
+  if (['stocked', 'goods', 'product', 'item', 'सामान'].includes(value)) return 'stocked';
+  return undefined;
+}

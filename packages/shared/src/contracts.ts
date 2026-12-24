@@ -33,6 +33,16 @@ export const ERROR_CODES = [
   'series_needs_default',
   'number_date_order',
   'number_too_long',
+  'name_taken',
+  'sku_taken',
+  'barcode_taken',
+  'needs_default',
+  'file_too_big',
+  'file_not_excel',
+  'file_empty',
+  'file_too_long',
+  'import_closed',
+  'import_has_errors',
   'internal_error',
 ] as const;
 export type ErrorCode = (typeof ERROR_CODES)[number];
@@ -169,6 +179,18 @@ export const AUDITED_TABLES = [
   'membership_role',
   'invitation',
   'number_series',
+  'company_profile',
+  'gst_registration',
+  'warehouse',
+  'unit',
+  'item_group',
+  'item',
+  'item_pack',
+  'price_list',
+  'price_list_line',
+  'party',
+  'party_address',
+  'import_job',
 ] as const;
 export const auditQuerySchema = z.object({
   table: z.enum(AUDITED_TABLES).optional(),
@@ -178,7 +200,8 @@ export const auditQuerySchema = z.object({
 export const auditEventSchema = z.object({
   seq: z.string(),
   occurredAt: timestamp,
-  actorName: z.string(),
+  /** `null` when the system made the change during an update. */
+  actorName: z.string().nullable(),
   requestId: z.string().nullable(),
   table: z.enum(AUDITED_TABLES),
   /** What the change was about, in words: a person, role, email address or prefix. */

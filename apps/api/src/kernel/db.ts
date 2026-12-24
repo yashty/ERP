@@ -2,6 +2,9 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import { Prisma, PrismaClient } from '../generated/prisma/client.ts';
 import { config } from './config.ts';
 
+/** Types only: modules reach the database through withTenant(). */
+export type { ImportJob as ImportJobRow, Prisma } from '../generated/prisma/client.ts';
+
 /**
  * The client stays private to this file. All access goes through the functions below, so
  * every query runs in a transaction that states who is asking.
@@ -18,7 +21,11 @@ export interface Actor {
   requestId?: string | undefined;
 }
 
-async function run<T>(settings: Record<string, string>, work: (tx: Tx) => Promise<T>): Promise<T> {
+async function run<T>(
+  settings: Record<string, string>,
+  work: (tx: Tx) => Promise<T>,
+  options?: { timeout: number },
+): Promise<T> {
   return client.$transaction(async (tx) => {
     // `true` limits each setting to this transaction, so a pooled connection cannot
     // carry it to the next request.
@@ -27,7 +34,7 @@ async function run<T>(settings: Record<string, string>, work: (tx: Tx) => Promis
     );
     await tx.$executeRaw`SELECT ${Prisma.join(calls)}`;
     return work(tx);
-  });
+  }, options);
 }
 
 /** Work inside one company. Rows of any other company are invisible. */
@@ -35,6 +42,8 @@ export function withTenant<T>(
   tenantId: string,
   actor: Actor,
   work: (tx: Tx) => Promise<T>,
+  /** Jobs may need longer than the 15 seconds a request gets. */
+  options?: { timeout: number },
 ): Promise<T> {
   return run(
     {
@@ -43,6 +52,7 @@ export function withTenant<T>(
       'app.request_id': actor.requestId ?? '',
     },
     work,
+    options,
   );
 }
 
@@ -66,4 +76,9 @@ export async function disconnectDatabase(): Promise<void> {
 
 export function isUniqueViolation(error: unknown): boolean {
   return error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002';
+}
+
+/** A foreign key points at nothing, or at another company's row, which is the same to us. */
+export function isBrokenReference(error: unknown): boolean {
+  return error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2003';
 }

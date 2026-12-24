@@ -1,6 +1,7 @@
 /** Module boundaries from docs/design/01-modules.md. */
 const allowed = {
   identity: [],
+  masters: ['identity'],
   settings: ['identity'],
 };
 const modules = Object.keys(allowed);

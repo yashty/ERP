@@ -18,18 +18,27 @@ model Tenant {
   createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   createdBy  String   @map("created_by") @db.Uuid
 
-  memberships Membership[]
-  roles       Role[]
+  memberships     Membership[]
+  roles           Role[]
+  profile         CompanyProfile?
+  gstRegistration GstRegistration?
+  warehouses      Warehouse[]
+  units           Unit[]
+  itemGroups      ItemGroup[]
+  items           Item[]
+  priceLists      PriceList[]
+  parties         Party[]
+  importJobs      ImportJob[]
 
   @@map("tenant")
 }
 
 model AppUser {
-  id              String   @id @default(uuid(7)) @db.Uuid
-  email           String   @unique
-  name            String
-  locale          String   @default("en")
-  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  id        String   @id @default(uuid(7)) @db.Uuid
+  email     String   @unique
+  name      String
+  locale    String   @default("en")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 
   memberships Membership[]
   credential  UserCredential?
@@ -200,4 +209,256 @@ model IdempotencyKey {
 
   @@id([tenantId, key])
   @@map("idempotency_key")
+}
+
+model CompanyProfile {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  tenantId   String   @map("tenant_id") @db.Uuid
+  legalName  String?  @map("legal_name")
+  phone      String?
+  email      String?
+  line1      String?
+  line2      String?
+  city       String?
+  stateCode  String?  @map("state_code")
+  pincode    String?
+  rowVersion Int      @default(1) @map("row_version")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy  String   @map("created_by") @db.Uuid
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId])
+  @@map("company_profile")
+}
+
+model GstRegistration {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  tenantId   String   @map("tenant_id") @db.Uuid
+  scheme     String
+  gstin      String?
+  rowVersion Int      @default(1) @map("row_version")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy  String   @map("created_by") @db.Uuid
+
+  tenant     Tenant      @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  warehouses Warehouse[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId])
+  @@map("gst_registration")
+}
+
+model Warehouse {
+  id                String   @id @default(uuid(7)) @db.Uuid
+  tenantId          String   @map("tenant_id") @db.Uuid
+  gstRegistrationId String?  @map("gst_registration_id") @db.Uuid
+  name              String
+  line1             String?
+  city              String?
+  stateCode         String?  @map("state_code")
+  pincode           String?
+  isDefault         Boolean  @map("is_default")
+  isActive          Boolean  @default(true) @map("is_active")
+  rowVersion        Int      @default(1) @map("row_version")
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy         String   @map("created_by") @db.Uuid
+
+  tenant          Tenant           @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  gstRegistration GstRegistration? @relation(fields: [tenantId, gstRegistrationId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, id])
+  @@map("warehouse")
+}
+
+model Unit {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  tenantId   String   @map("tenant_id") @db.Uuid
+  code       String
+  name       String
+  decimals   Int
+  isActive   Boolean  @default(true) @map("is_active")
+  rowVersion Int      @default(1) @map("row_version")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy  String   @map("created_by") @db.Uuid
+
+  tenant Tenant     @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  items  Item[]
+  packs  ItemPack[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, code])
+  @@map("unit")
+}
+
+model ItemGroup {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  tenantId   String   @map("tenant_id") @db.Uuid
+  name       String
+  rowVersion Int      @default(1) @map("row_version")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy  String   @map("created_by") @db.Uuid
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  items  Item[]
+
+  @@unique([tenantId, id])
+  @@map("item_group")
+}
+
+model Item {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  tenantId    String   @map("tenant_id") @db.Uuid
+  name        String
+  sku         String?
+  barcode     String?
+  kind        String
+  hsnCode     String?  @map("hsn_code")
+  groupId     String?  @map("group_id") @db.Uuid
+  unitId      String   @map("unit_id") @db.Uuid
+  mrp         Decimal? @db.Decimal(18, 2)
+  salePrice   Decimal? @map("sale_price") @db.Decimal(18, 4)
+  trackBatch  Boolean  @map("track_batch")
+  trackExpiry Boolean  @map("track_expiry")
+  isActive    Boolean  @default(true) @map("is_active")
+  rowVersion  Int      @default(1) @map("row_version")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy   String   @map("created_by") @db.Uuid
+
+  tenant Tenant          @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  group  ItemGroup?      @relation(fields: [tenantId, groupId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  unit   Unit            @relation(fields: [tenantId, unitId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  packs  ItemPack[]
+  prices PriceListLine[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, sku])
+  @@unique([tenantId, barcode])
+  @@map("item")
+}
+
+model ItemPack {
+  tenantId String  @map("tenant_id") @db.Uuid
+  itemId   String  @map("item_id") @db.Uuid
+  unitId   String  @map("unit_id") @db.Uuid
+  quantity Decimal @db.Decimal(18, 3)
+
+  item Item @relation(fields: [tenantId, itemId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  unit Unit @relation(fields: [tenantId, unitId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([tenantId, itemId, unitId])
+  @@map("item_pack")
+}
+
+model PriceList {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  tenantId   String   @map("tenant_id") @db.Uuid
+  name       String
+  isActive   Boolean  @default(true) @map("is_active")
+  rowVersion Int      @default(1) @map("row_version")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy  String   @map("created_by") @db.Uuid
+
+  tenant  Tenant          @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  lines   PriceListLine[]
+  parties Party[]
+
+  @@unique([tenantId, id])
+  @@map("price_list")
+}
+
+model PriceListLine {
+  tenantId    String  @map("tenant_id") @db.Uuid
+  priceListId String  @map("price_list_id") @db.Uuid
+  itemId      String  @map("item_id") @db.Uuid
+  price       Decimal @db.Decimal(18, 4)
+
+  priceList PriceList @relation(fields: [tenantId, priceListId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  item      Item      @relation(fields: [tenantId, itemId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([tenantId, priceListId, itemId])
+  @@map("price_list_line")
+}
+
+model Party {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  tenantId     String   @map("tenant_id") @db.Uuid
+  name         String
+  isCustomer   Boolean  @map("is_customer")
+  isSupplier   Boolean  @map("is_supplier")
+  gstTreatment String   @map("gst_treatment")
+  gstin        String?
+  contactName  String?  @map("contact_name")
+  phone        String?
+  email        String?
+  creditLimit  Decimal? @map("credit_limit") @db.Decimal(18, 2)
+  creditDays   Int      @default(0) @map("credit_days")
+  priceListId  String?  @map("price_list_id") @db.Uuid
+  isActive     Boolean  @default(true) @map("is_active")
+  rowVersion   Int      @default(1) @map("row_version")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy    String   @map("created_by") @db.Uuid
+
+  tenant    Tenant         @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  priceList PriceList?     @relation(fields: [tenantId, priceListId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  addresses PartyAddress[]
+
+  @@unique([tenantId, id])
+  @@map("party")
+}
+
+model PartyAddress {
+  id        String  @id @default(uuid(7)) @db.Uuid
+  tenantId  String  @map("tenant_id") @db.Uuid
+  partyId   String  @map("party_id") @db.Uuid
+  position  Int
+  label     String
+  line1     String?
+  line2     String?
+  city      String?
+  stateCode String? @map("state_code")
+  pincode   String?
+
+  party Party @relation(fields: [tenantId, partyId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, partyId, position])
+  @@map("party_address")
+}
+
+model ImportJob {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  tenantId       String   @map("tenant_id") @db.Uuid
+  kind           String
+  fileName       String   @map("file_name")
+  status         String   @default("mapping")
+  headers        String[]
+  mapping        Json
+  updateExisting Boolean  @default(false) @map("update_existing")
+  eventId        String?  @map("event_id") @db.Uuid
+  result         Json?
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy      String   @map("created_by") @db.Uuid
+
+  tenant Tenant      @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  rows   ImportRow[]
+
+  @@unique([tenantId, id])
+  @@index([tenantId, createdAt(sort: Desc)])
+  @@map("import_job")
+}
+
+model ImportRow {
+  tenantId  String   @map("tenant_id") @db.Uuid
+  jobId     String   @map("job_id") @db.Uuid
+  rowNumber Int      @map("row_number")
+  raw       String[]
+  fixes     Json     @default("{}")
+  status    String   @default("ok")
+  action    String?
+  problems  Json     @default("[]")
+
+  job ImportJob @relation(fields: [tenantId, jobId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([tenantId, jobId, rowNumber])
+  @@map("import_row")
 }

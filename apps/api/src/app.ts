@@ -7,9 +7,10 @@ import { handleError, mountRoutes, requestContext, type RouteInfo } from './kern
 import { buildOpenApi } from './kernel/openapi.ts';
 import { redis } from './kernel/redis.ts';
 import { identityRoutes } from './modules/identity/index.ts';
+import { mastersRoutes } from './modules/masters/index.ts';
 import { settingsRoutes } from './modules/settings/index.ts';
 
-export const routes: RouteInfo[] = [...identityRoutes, ...settingsRoutes];
+export const routes: RouteInfo[] = [...identityRoutes, ...mastersRoutes, ...settingsRoutes];
 
 export function createApp(): Express {
   const app = express();

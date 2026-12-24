@@ -3,9 +3,10 @@
 Multi-tenant cloud ERP for Indian distributors and wholesale traders: purchase,
 sales, stock, accounts and GST in one system.
 
-**Status: Phase 1 (foundation).** You can sign up, create a company, invite people
-with roles, set up document numbering and read the audit log. There are no
-business documents yet: masters come in Phase 2.
+**Status: Phase 2 (masters and Excel import).** You can create a company, invite people
+with roles, keep customers, suppliers, items, price lists and warehouses, import
+and export them with Excel, and search with `/`. There are no accounts, stock or
+invoices yet, and items have no GST rate: see [tax rules](docs/tax-rules.md).
 
 ## Run it
 

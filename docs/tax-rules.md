@@ -1,7 +1,8 @@
 # Tax rules and sources
 
 For CA review. Checked on 24 December 2026. **No rule here may be coded until its
-status is "Confirmed".**
+status is "Confirmed".** The only exceptions are T16, T33 and T34, used since Phase 2 to
+check how codes are written. They decide no tax.
 
 The official sites could not be opened from the build environment, so nothing has
 been checked against a full official document yet. Status shows what was seen:
@@ -45,6 +46,16 @@ sent to a third person. CA to decide.
 | T15 | GST credit notes have a cut-off: 30 November after the financial year, or the annual return if earlier | Blocks or converts to a commercial credit note | CGST s.34(2) | Secondary |
 | T16 | HSN: 4 digits up to ₹5 crore turnover, 6 above it; separate B2B and B2C tables in GSTR-1 | HSN length check; report layout | [GSTN advisory](https://www.mahagst.gov.in/public/uploads/gstnadvisory/1760596735_345%20Reporting%20of%20HSN%20codes%20in%20Table%2012%20and%20list%20of%20documents%20in%20table%2013%20of%20GSTR%201%201A.pdf) | Secondary |
 | T17 | No GST on advances for goods (regular taxpayers) | Advance receipts post no tax | Notification 66/2017-Central Tax | Unchecked |
+
+## Codes that masters check
+
+| # | Rule | How the system uses it | Source | Status |
+|---|---|---|---|---|
+| T33 | A GSTIN has 15 characters: 2 for the state, 10 for the PAN or TAN, 2 for the registration, 1 check character | A GSTIN with another shape is refused. A check character that does not fit gives a **warning only**, because we found its formula in no official source | [CBIC flyer](https://cbic-gst.gov.in/pdf/e-version-gst-fliers/regn-GST-onlineversion-07june2017.pdf), [GST Council flyer](https://gstcouncil.gov.in/sites/default/files/e-version-gst-flyers/Registration_under_GST_Law_new.pdf) | Layout: Excerpt. Check character: Unchecked |
+| T34 | Two-digit state codes 01 to 38 (25 merged into 26, 28 replaced by 37) and 97 for Other Territory. GSTINs that start with any other code are refused, including UN bodies and non-residents | State lists; state read from the GSTIN | [E-invoice master codes](https://einvoice1.gst.gov.in/Others/MasterCodes) for some; [ClearTax list](https://docs.cleartax.in/cleartax-docs/e-invoicing-api/e-invoicing-api-reference/resources-and-master/state-master) for the rest | Secondary |
+
+HSN codes on items must have 4, 6 or 8 digits (T16). The length required for the company's
+turnover is not checked yet. Items have **no GST rate** until the rate notifications can be read.
 
 ## Input credit
 

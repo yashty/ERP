@@ -3,6 +3,8 @@ import { errorResponseSchema } from '@erp/shared';
 import { z } from 'zod';
 import type { RouteInfo } from './http.ts';
 
+const binary = { type: 'string', format: 'binary' } as const;
+
 export function buildOpenApi(routes: readonly RouteInfo[]) {
   const registry = new OpenAPIRegistry();
   const cookie = registry.registerComponent('securitySchemes', 'session', {
@@ -18,6 +20,9 @@ export function buildOpenApi(routes: readonly RouteInfo[]) {
     const request: NonNullable<RouteConfig['request']> = {
       ...(params ? { params } : {}),
       ...(route.query instanceof z.ZodObject ? { query: route.query } : {}),
+      ...(route.upload
+        ? { body: { content: { [route.upload.contentType]: { schema: binary } } } }
+        : {}),
       ...(route.body ? { body: { content: { 'application/json': { schema: route.body } } } } : {}),
       ...(route.method === 'get' || route.scope === 'public'
         ? {}
@@ -28,12 +33,16 @@ export function buildOpenApi(routes: readonly RouteInfo[]) {
       path: route.path,
       summary: route.summary,
       security: route.scope === 'public' ? [] : [{ [cookie.name]: [] }],
-      ...(route.permission ? { description: `Needs permission \`${route.permission}\`.` } : {}),
+      ...(route.permission
+        ? { description: `Needs permission \`${[route.permission].flat().join('` or `')}\`.` }
+        : {}),
       request,
       responses: {
         [route.status]: {
           description: 'Success',
-          content: { 'application/json': { schema: route.response } },
+          content: route.download
+            ? { [route.download.contentType]: { schema: binary } }
+            : { 'application/json': { schema: route.response } },
         },
         default: {
           description: 'Error',

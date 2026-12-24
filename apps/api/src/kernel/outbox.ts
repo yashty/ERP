@@ -3,6 +3,7 @@ import type { Tx } from './db.ts';
 /** Events and their payloads. Payloads carry ids, never secrets or personal data. */
 export interface OutboxEvents {
   'invitation.created': { invitationId: string };
+  'import.confirmed': { importId: string };
 }
 export type OutboxType = keyof OutboxEvents;
 
@@ -12,6 +13,7 @@ export async function emit<K extends OutboxType>(
   context: { tenantId: string; actorId: string },
   type: K,
   payload: OutboxEvents[K],
-): Promise<void> {
-  await tx.outboxEvent.create({ data: { ...context, type, payload } });
+): Promise<string> {
+  const { id } = await tx.outboxEvent.create({ data: { ...context, type, payload } });
+  return id;
 }

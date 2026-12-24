@@ -44,6 +44,11 @@ person can hold several roles.
 | Audit log | V | V | V | – | – | – | V |
 | Grant support access | VC | – | – | – | – | – | – |
 
+- An Excel import also needs the right to change that list. An Accountant can import customers
+  and suppliers, but not items. Credit columns need the credit right.
+- A party that is both customer and supplier can be changed only by someone with both rights.
+- A customer added without the credit right starts with no limit, shown as "no limit".
+
 ## Maker-checker
 
 An approval policy says: for this document type, when this condition holds, this

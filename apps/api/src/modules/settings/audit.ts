@@ -1,6 +1,9 @@
 import { type AUDITED_TABLES, type AuditEvent, type RoleCode } from '@erp/shared';
 import type { Tx } from '../../kernel/db.ts';
 
+/** Changes made by a software update, not by a person. */
+const SYSTEM = '00000000-0000-0000-0000-000000000000';
+
 type Table = (typeof AUDITED_TABLES)[number];
 
 export async function listAuditEvents(
@@ -39,6 +42,14 @@ export async function listAuditEvents(
   ]);
   const people = new Map(memberships.map((m) => [m.id, m.user.name]));
   const roleCodes = new Map(roles.map((r) => [r.id, r.code as RoleCode]));
+  const idsIn = (column: string) => page.map((row) => data(row)[column]).filter((id) => id !== undefined);
+  const named = new Map<string, string>();
+  for (const { id, name } of await tx.item.findMany({ where: { tenantId, id: { in: idsIn('item_id') } } })) {
+    named.set(id, name);
+  }
+  for (const { id, name } of await tx.party.findMany({ where: { tenantId, id: { in: idsIn('party_id') } } })) {
+    named.set(id, name);
+  }
   const subjectOf = (row: (typeof page)[number]): AuditEvent['subject'] => {
     const value = data(row);
     switch (row.tableName as Table) {
@@ -55,7 +66,17 @@ export async function listAuditEvents(
         return { name: value.email ?? null, role: null };
       case 'number_series':
         return { name: value.prefix ?? null, role: null };
-      case 'tenant':
+      case 'item_pack':
+      case 'price_list_line':
+        return { name: named.get(value.item_id ?? '') ?? null, role: null };
+      case 'party_address':
+        return { name: named.get(value.party_id ?? '') ?? null, role: null };
+      case 'import_job':
+        return { name: value.file_name ?? null, role: null };
+      case 'company_profile':
+      case 'gst_registration':
+        return { name: null, role: null };
+      default:
         return { name: value.name ?? null, role: null };
     }
   };
@@ -63,7 +84,7 @@ export async function listAuditEvents(
     items: page.map((row) => ({
       seq: String(row.seq),
       occurredAt: row.occurredAt.toISOString(),
-      actorName: names.get(row.actorId) ?? row.actorId,
+      actorName: names.get(row.actorId) ?? (row.actorId === SYSTEM ? null : row.actorId),
       requestId: row.requestId,
       table: row.tableName as Table,
       subject: subjectOf(row),

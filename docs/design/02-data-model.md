@@ -118,15 +118,17 @@ the company switcher.
 
 ## Masters
 
+Built in Phase 2, except: `TAX_CATEGORY` (waits for the rate notifications), `REORDER_RULE`
+(Phase 4), `pan` and registration dates. See [ADR 0012](../adr/0012-masters-and-import.md).
+
 ```mermaid
 erDiagram
   COMPANY ||--o{ GST_REGISTRATION : holds
   GST_REGISTRATION ||--o{ WAREHOUSE : covers
   PARTY ||--o{ PARTY_ADDRESS : has
-  PARTY ||--o{ PARTY_CONTACT : has
   ITEM_GROUP ||--o{ ITEM : groups
   UNIT ||--o{ ITEM : "stock unit"
-  ITEM ||--o{ ITEM_UNIT_CONVERSION : "box = 12 pcs"
+  ITEM ||--o{ ITEM_PACK : "1 box = 12 pcs"
   ITEM ||--o{ REORDER_RULE : has
   WAREHOUSE ||--o{ REORDER_RULE : has
   PRICE_LIST ||--o{ PRICE_LIST_LINE : contains
@@ -134,9 +136,9 @@ erDiagram
   PRICE_LIST ||--o{ PARTY : "default for"
   TAX_CATEGORY ||--o{ ITEM : classifies
   IMPORT_JOB ||--o{ IMPORT_ROW : has
+  COMPANY ||--|| COMPANY_PROFILE : "legal name, address"
   COMPANY {
     uuid id PK
-    string legal_name
     string pan "encrypted"
     int fy_start_month "4"
   }
@@ -151,7 +153,7 @@ erDiagram
     boolean is_customer
     boolean is_supplier
     string gstin "nullable"
-    string gst_treatment "registered, unregistered, composition, SEZ, export"
+    string gst_treatment "registered, unregistered, composition, SEZ"
     decimal credit_limit "null means no limit"
     int credit_days
   }
@@ -163,11 +165,12 @@ erDiagram
     boolean track_batch
     boolean track_expiry
     decimal mrp
+    decimal sale_price "standard price"
   }
   IMPORT_ROW {
     int row_number
-    jsonb raw
-    jsonb errors
+    jsonb cells "deleted when the import ends"
+    jsonb problems
     string status
   }
 ```

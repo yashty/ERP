@@ -3,12 +3,13 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { withTenant } from '../../src/kernel/db.ts';
 import { Dispatcher, type Handlers, processEvent, startWorker } from '../../src/kernel/jobs.ts';
 import { redis } from '../../src/kernel/redis.ts';
+import { runImport } from '../../src/modules/masters/index.ts';
 import { sendInvitationMail } from '../../src/modules/identity/index.ts';
 import { invitationToken } from '../../src/modules/identity/invitations.ts';
 import { asTenant, Person } from '../helpers.ts';
 import { MailServer } from '../mail-server.ts';
 
-const handlers: Handlers = { 'invitation.created': sendInvitationMail };
+const handlers: Handlers = { 'import.confirmed': runImport, 'invitation.created': sendInvitationMail };
 const mailServer = new MailServer();
 const { inbox } = mailServer;
 

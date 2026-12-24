@@ -34,7 +34,12 @@ export function Loading() {
   return <p className="muted">{t('loading')}</p>;
 }
 
-export function Dialog(props: { title: string; onClose: () => void; children: ReactNode }) {
+export function Dialog(props: {
+  title: string;
+  onClose: () => void;
+  wide?: boolean;
+  children: ReactNode;
+}) {
   const t = useTranslations('app');
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -47,6 +52,7 @@ export function Dialog(props: { title: string; onClose: () => void; children: Re
     <dialog
       ref={ref}
       aria-label={props.title}
+      className={props.wide ? 'wide' : undefined}
       onCancel={(event) => {
         event.preventDefault();
         props.onClose();

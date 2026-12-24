@@ -3,12 +3,15 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { routes } from '../../src/app.ts';
 import { withTenant } from '../../src/kernel/db.ts';
 import { issueNumber } from '../../src/kernel/numbering.ts';
+import { runImport } from '../../src/modules/masters/index.ts';
 import { addMember, asTenant, errorCode, Person } from '../helpers.ts';
+import { asBuffer, makeExcel, readSheetOrEmpty, upload } from '../excel-helpers.ts';
 
 let alice: Person;
 let bob: Person;
 let companyA: string;
 let companyB: string;
+let excel: Buffer;
 /** Ids that belong to company B, by path parameter. */
 let idsOfB: Record<string, string>;
 
@@ -16,6 +19,29 @@ const first = <T>(rows: T[]): T => {
   const row = rows[0];
   if (row === undefined) throw new Error('Expected a row');
   return row;
+};
+
+const NIL = '00000000-0000-0000-0000-000000000000';
+const PLACE = { line1: null, city: null, stateCode: null, pincode: null };
+const ITEM = {
+  name: 'Taken over', sku: null, barcode: null, kind: 'stocked', hsnCode: null, groupId: null, unitId: NIL,
+  packs: [], mrp: null, salePrice: null, trackBatch: false, trackExpiry: false, isActive: true,
+};
+const PARTY = {
+  name: 'Taken over', isCustomer: true, isSupplier: false, gstTreatment: 'unregistered', gstin: null,
+  contactName: null, phone: null, email: null, priceListId: null, addresses: [], isActive: true,
+};
+const WAREHOUSE = { name: 'Taken over', ...PLACE, isDefault: false, isActive: true };
+const UNIT = { code: 'EVIL', name: 'Evil', decimals: 0, isActive: true };
+const DETAILS = { legalName: 'Taken over', gstScheme: null, gstin: null, phone: null, email: null, ...PLACE, line2: null };
+const C = '/companies/{companyId}';
+/** Query values for the endpoints that need them. */
+const QUERIES: Record<string, string> = {
+  [`get ${C}/parties`]: '?kind=customer&status=all',
+  [`get ${C}/parties/export`]: '?kind=customer&status=all',
+  [`get ${C}/search`]: '?q=secret',
+  [`get ${C}/imports/template`]: '?kind=items',
+  [`post ${C}/imports`]: '?kind=items&fileName=a.xlsx',
 };
 
 /** Valid bodies, so a request fails because of isolation and not validation. */
@@ -36,6 +62,22 @@ const BODIES: Record<string, object> = {
     isActive: true,
     rowVersion: 1,
   },
+  [`put ${C}/details`]: { ...DETAILS, rowVersion: 1 },
+  [`post ${C}/units`]: UNIT,
+  [`put ${C}/units/{unitId}`]: { ...UNIT, rowVersion: 1 },
+  [`post ${C}/item-groups`]: { name: 'Taken over' },
+  [`put ${C}/item-groups/{groupId}`]: { name: 'Taken over', rowVersion: 1 },
+  [`post ${C}/warehouses`]: WAREHOUSE,
+  [`put ${C}/warehouses/{warehouseId}`]: { ...WAREHOUSE, rowVersion: 1 },
+  [`post ${C}/price-lists`]: { name: 'Taken over', isActive: true },
+  [`put ${C}/price-lists/{priceListId}`]: { name: 'Taken over', isActive: true, rowVersion: 1 },
+  [`put ${C}/price-lists/{priceListId}/prices/{itemId}`]: { price: '1' },
+  [`post ${C}/items`]: ITEM,
+  [`put ${C}/items/{itemId}`]: { ...ITEM, rowVersion: 1 },
+  [`post ${C}/parties`]: PARTY,
+  [`put ${C}/parties/{partyId}`]: { ...PARTY, rowVersion: 1 },
+  [`put ${C}/imports/{importId}/mapping`]: { mapping: { name: 0, unit: 1 }, updateExisting: true },
+  [`put ${C}/imports/{importId}/rows/{rowNumber}`]: { values: { name: 'Taken over' }, skip: false },
 };
 
 const TABLES = [
@@ -50,6 +92,19 @@ const TABLES = [
   'audit_event',
   'outbox_event',
   'idempotency_key',
+  'company_profile',
+  'gst_registration',
+  'warehouse',
+  'unit',
+  'item_group',
+  'item',
+  'item_pack',
+  'price_list',
+  'price_list_line',
+  'party',
+  'party_address',
+  'import_job',
+  'import_row',
 ];
 
 async function snapshot(tenantId: string, userId: string): Promise<string> {
@@ -75,7 +130,34 @@ beforeAll(async () => {
   await withTenant(companyB, { userId: bob.userId }, (tx) =>
     issueNumber(tx, companyB, { type: 'journal', id: randomUUID(), date: '2026-12-24' }),
   );
+  const made = async (path: string, body: object) =>
+    ((await bob.send('post', `/companies/${companyB}/${path}`, body).expect(201)).body as { id: string }).id;
+  const units = await asTenant<{ id: string }>(companyB, null, 'SELECT id FROM unit ORDER BY code');
+  const unitId = first(units).id;
+  const groupId = await made('item-groups', { name: 'Secret group' });
+  const itemId = await made('items', {
+    ...ITEM, name: 'Secret item', groupId, unitId, packs: [{ unitId: units[1]?.id, quantity: '12' }],
+  });
+  const priceListId = await made('price-lists', { name: 'Secret prices', isActive: true });
+  await bob.send('put', `/companies/${companyB}/price-lists/${priceListId}/prices/${itemId}`, { price: '9' }).expect(200);
+  const partyId = await made('parties', {
+    ...PARTY, name: 'Secret customer', priceListId, addresses: [{ label: 'Main', ...PLACE, line2: null, city: 'Pune' }],
+  });
+  await bob
+    .send('put', `/companies/${companyB}/details`, { ...DETAILS, gstScheme: 'unregistered', rowVersion: 1 })
+    .expect(200);
+  excel = await makeExcel([['Name', 'Unit'], ['Secret import', 'PCS']]);
+  const importId = ((await upload(bob, companyB, 'items', excel).expect(201)).body as { id: string }).id;
   idsOfB = {
+    unitId,
+    groupId,
+    itemId,
+    priceListId,
+    partyId,
+    importId,
+    // Not an id, but the row exists only in B's import.
+    rowNumber: '2',
+    warehouseId: first(await asTenant<{ id: string }>(companyB, null, 'SELECT id FROM warehouse')).id,
     companyId: companyB,
     invitationId: (invited.body as { id: string }).id,
     memberId: first(
@@ -100,7 +182,11 @@ describe('every company endpoint keeps companies apart', () => {
   for (const route of companyRoutes) {
     const name = `${route.method} ${route.path}`;
     const call = (path: string) =>
-      route.method === 'get' ? alice.get(path) : alice.send(route.method, path, BODIES[name]);
+      route.method === 'get'
+        ? alice.get(path + (QUERIES[name] ?? ''))
+        : route.upload
+          ? upload(alice, companyB, 'items', excel)
+          : alice.send(route.method, path, BODIES[name]);
     const fill = (ids: Record<string, string>) =>
       route.path.replaceAll(/\{(\w+)\}/g, (_match, key: string) => {
         const id = ids[key];
@@ -126,12 +212,51 @@ describe('every company endpoint keeps companies apart', () => {
   }
 
   it('answers contain nothing from another company', async () => {
-    for (const route of companyRoutes.filter((r) => r.method === 'get')) {
-      const res = await alice.get(route.path.replace('{companyId}', companyA)).expect(200);
-      for (const id of Object.values(idsOfB)) expect(JSON.stringify(res.body)).not.toContain(id);
+    for (const route of companyRoutes.filter((r) => r.method === 'get' && !/\{(?!companyId)/.test(r.path))) {
+      const path = route.path.replace('{companyId}', companyA) + (QUERIES[`get ${route.path}`] ?? '');
+      const res = await alice.get(path).buffer(true).expect(200);
+      if (route.download) continue; // Files are opened in the next test.
+      const ids = Object.entries(idsOfB).filter(([name]) => name !== 'rowNumber');
+      for (const [, id] of ids) expect(JSON.stringify(res.body)).not.toContain(id);
+      expect(JSON.stringify(res.body)).not.toContain('Secret');
     }
     const session = await alice.get('/session').expect(200);
     expect(JSON.stringify(session.body)).not.toContain(companyB);
+  });
+});
+
+describe('links and files', () => {
+  it('exports hold only your own company', async () => {
+    const download = async (who: Person, company: string, path: string) => {
+      const res = await who.get(`/companies/${company}/${path}`).buffer(true).parse(asBuffer).expect(200);
+      return JSON.stringify((await readSheetOrEmpty(res.body as Buffer)).rows);
+    };
+    for (const path of ['items/export?status=all', 'parties/export?kind=customer&status=all']) {
+      expect(await download(bob, companyB, path)).toContain('Secret');
+      expect(await download(alice, companyA, path)).not.toContain('Secret');
+    }
+  });
+
+  it('refuses to link a record to something in another company', async () => {
+    const own = first(await asTenant<{ id: string }>(companyA, null, 'SELECT id FROM unit')).id;
+    const { unitId, groupId, priceListId } = idsOfB;
+    for (const [path, body] of [
+      ['items', { ...ITEM, unitId }],
+      ['items', { ...ITEM, unitId: own, groupId }],
+      ['items', { ...ITEM, unitId: own, packs: [{ unitId, quantity: '2' }] }],
+      ['parties', { ...PARTY, priceListId }],
+    ] as const) {
+      const res = await alice.send('post', `/companies/${companyA}/${path}`, body);
+      expect([path, res.status, errorCode(res)]).toEqual([path, 400, 'validation_failed']);
+    }
+  });
+
+  it('an import job named with another company cannot reach its rows', async () => {
+    await expect(
+      withTenant(companyA, { userId: alice.userId }, (tx) =>
+        runImport(tx, companyA, { importId: idsOfB.importId ?? '' }, { userId: alice.userId }),
+      ),
+    ).rejects.toThrow(/not found/i);
   });
 });
 

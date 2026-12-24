@@ -24,6 +24,16 @@ const STATUS: Record<ErrorCode, number> = {
   series_needs_default: 409,
   number_date_order: 409,
   number_too_long: 409,
+  name_taken: 409,
+  sku_taken: 409,
+  barcode_taken: 409,
+  needs_default: 409,
+  file_too_big: 413,
+  file_not_excel: 400,
+  file_empty: 400,
+  file_too_long: 400,
+  import_closed: 409,
+  import_has_errors: 409,
   internal_error: 500,
 };
 

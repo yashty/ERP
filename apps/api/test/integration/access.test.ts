@@ -68,7 +68,7 @@ describe('roles', () => {
         // An empty body stops permitted writes at validation, so nothing changes.
         const res =
           route.method === 'get' ? await person.get(path) : await person.send(route.method, path, {});
-        const allowed = ROLE_PERMISSIONS[role].some((p) => p === route.permission);
+        const allowed = ROLE_PERMISSIONS[role].some((p) => [route.permission].flat().includes(p));
         const label = `${role} ${route.method} ${route.path}`;
         if (allowed) expect(res.status, label).not.toBe(403);
         else expect([400, 403], label).toContain(res.status);

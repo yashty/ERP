@@ -1,9 +1,9 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { ERROR_CODES, type Permission } from '@erp/shared';
-import type { Express, NextFunction, Request, Response } from 'express';
+import express, { type Express, type NextFunction, type Request, type Response } from 'express';
 import { z } from 'zod';
 import { config } from './config.ts';
-import { type Actor, isUniqueViolation, type Tx, withTenant } from './db.ts';
+import { type Actor, isBrokenReference, isUniqueViolation, type Tx, withTenant } from './db.ts';
 import { AppError, notFound } from './errors.ts';
 import { hashRequest, once } from './idempotency.ts';
 import { logger } from './logger.ts';
@@ -50,14 +50,27 @@ export interface CompanyContext<P extends Shape, Q extends Shape, B extends Shap
   tx: Tx;
   tenantId: string;
   permissions: ReadonlySet<Permission>;
+  /** The uploaded file. Empty unless the route sets `upload`. */
+  file: Buffer;
 }
+
+export interface FileType {
+  contentType: string;
+  maxBytes: number;
+}
+
+/** Handlers of a route with `download` return this instead of JSON. */
+export const downloadSchema = z.object({ fileName: z.string(), data: z.instanceof(Buffer) });
 
 export interface RouteInfo {
   scope: 'public' | 'user' | 'company';
   method: Method;
   path: string;
   summary: string;
-  permission?: Permission | null;
+  /** Any one of these is enough. `null` means any member of the company. */
+  permission?: Permission | readonly Permission[] | null;
+  upload?: FileType;
+  download?: { contentType: string };
   params?: Shape | undefined;
   query?: Shape | undefined;
   body?: Shape | undefined;
@@ -181,8 +194,12 @@ export function companyRoute<
 >(
   loadPermissions: LoadPermissions,
   spec: Common<P, Q, B, R> & {
-    /** `null` means any member of the company. */
-    permission: Permission | null;
+    /** Any one of these is enough. `null` means any member of the company. */
+    permission: Permission | readonly Permission[] | null;
+    /** The request body is a file of this type. */
+    upload?: FileType;
+    /** The answer is a file; use `downloadSchema` as the response. */
+    download?: { contentType: string };
     handler: (ctx: CompanyContext<P, Q, B>) => Promise<z.input<R>>;
   },
 ): RouteInfo {
@@ -206,29 +223,59 @@ export function companyRoute<
         body: parse(spec.body, req.body, 'body'),
       };
       const key = readIdempotencyKey(req, spec.method);
+      const file = spec.upload ? await readUpload(req, res, spec.upload) : Buffer.alloc(0);
       const actor = { userId: session.userId, requestId: requestIdOf(res) };
 
       const result = await withTenant(tenantId, actor, async (tx) => {
         const permissions = await loadPermissions(tx, session.userId);
         // Same answer whether the company does not exist or is someone else's.
         if (!permissions) throw notFound();
-        if (spec.permission && !permissions.has(spec.permission)) {
+        if (!hasAny(permissions, spec.permission)) {
           throw new AppError('forbidden', 'Your role does not allow this');
         }
         const work = async () => ({
           status,
           body: spec.response.parse(
-            await spec.handler({ ...input, actor, tx, tenantId, permissions }),
+            await spec.handler({ ...input, file, actor, tx, tenantId, permissions }),
           ),
         });
         if (!isWrite(spec.method)) return { ...(await work()), replayed: false };
-        const hash = hashRequest([session.userId, spec.method, req.path, input.body ?? null]);
+        const hash = hashRequest([
+          session.userId,
+          spec.method,
+          req.path,
+          input.body ?? null,
+          ...(spec.upload ? [input.query, createHash('sha256').update(file).digest('hex')] : []),
+        ]);
         return once(tx, { tenantId, key, hash }, work);
       });
+      if (spec.download) {
+        const { fileName, data } = downloadSchema.parse(result.body);
+        res.attachment(fileName).type(spec.download.contentType).send(data);
+        return;
+      }
       if (result.replayed) res.setHeader('Idempotency-Replayed', 'true');
       res.status(result.status).json(result.body);
     },
   };
+}
+
+const hasAny = (held: ReadonlySet<Permission>, needed: Permission | readonly Permission[] | null) =>
+  needed === null || [needed].flat().some((permission) => held.has(permission));
+
+/** Read only after the session check, so strangers cannot make us buffer large files. */
+async function readUpload(req: Request, res: Response, type: FileType): Promise<Buffer> {
+  const read = express.raw({ type: type.contentType, limit: type.maxBytes });
+  await new Promise<void>((resolve, reject) => {
+    read(req, res, (error?: unknown) => {
+      if (!error) resolve();
+      else if (error instanceof Error && 'status' in error && error.status === 413) {
+        reject(new AppError('file_too_big', 'This file is too big'));
+      } else reject(error instanceof Error ? error : new Error('Upload failed'));
+    });
+  });
+  if (!Buffer.isBuffer(req.body)) throw new AppError('file_not_excel', 'Send an Excel (.xlsx) file');
+  return req.body;
 }
 
 export function mountRoutes(app: Express, routes: readonly RouteInfo[]): void {
@@ -277,7 +324,9 @@ export function handleError(
   let known: AppError;
   if (error instanceof AppError) known = error;
   else if (isUniqueViolation(error)) known = new AppError('conflict', 'Someone changed this first');
-  else if (isBadRequest(error)) known = new AppError('validation_failed', 'Not a valid request');
+  else if (isBrokenReference(error)) {
+    known = new AppError('validation_failed', 'Something this refers to does not exist');
+  } else if (isBadRequest(error)) known = new AppError('validation_failed', 'Not a valid request');
   else {
     logger.error({ err: error, requestId, tenantId: res.locals.tenantId as string }, 'unhandled');
     known = new AppError('internal_error', 'Something went wrong on our side');

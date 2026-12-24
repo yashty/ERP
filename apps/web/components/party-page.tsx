@@ -1,0 +1,282 @@
+'use client';
+import {
+  GST_TREATMENTS,
+  gstinCheckDigitFits,
+  isGstin,
+  type Party,
+  type PartyAddress,
+  type PartyKind,
+  partyInputSchema,
+  type PriceList,
+  stateOfGstin,
+} from '@erp/shared';
+import { useTranslations } from 'next-intl';
+import { type FormEvent, Suspense, useState } from 'react';
+import { useChange, useLoad } from '../lib/hooks.ts';
+import { useCompany } from './company.tsx';
+import { CheckField, SelectField, StateField, TextField, useForm } from './form.tsx';
+import { MasterList, useOpenRecord } from './master-list.tsx';
+import { Dialog, ErrorNote, Loading } from './ui.tsx';
+
+export function PartyPage({ kind }: { kind: PartyKind }) {
+  return (
+    <Suspense>
+      <Parties kind={kind} />
+    </Suspense>
+  );
+}
+
+function Parties({ kind }: { kind: PartyKind }) {
+  const t = useTranslations();
+  const { can } = useCompany();
+  const { open, show, close } = useOpenRecord();
+  const [saved, setSaved] = useState<string>();
+  const [version, setVersion] = useState(0);
+  const isCustomer = kind === 'customer';
+  const manage = can(isCustomer ? 'customers.manage' : 'suppliers.manage');
+  return (
+    <>
+      <MasterList<Party>
+        title={t(isCustomer ? 'nav.customers' : 'nav.suppliers')}
+        resource="parties"
+        query={{ kind }}
+        empty={t(isCustomer ? 'parties.noCustomers' : 'parties.noSuppliers')}
+        saved={saved}
+        version={version}
+        onOpen={show}
+        action={
+          manage ? (
+            <button type="button" className="primary" onClick={() => show('new')}>
+              {t(isCustomer ? 'parties.addCustomer' : 'parties.addSupplier')}
+            </button>
+          ) : null
+        }
+        columns={[
+          { label: t('fields.phone'), cell: (party) => party.phone },
+          { label: t('fields.city'), cell: (party) => party.addresses[0]?.city },
+          { label: t('fields.gstin'), cell: (party) => party.gstin },
+        ]}
+      />
+      {open ? (
+        <PartyDialog
+          key={open}
+          id={open === 'new' ? undefined : open}
+          kind={kind}
+          onClose={close}
+          onDone={(name) => {
+            close();
+            setSaved(name);
+            setVersion((v) => v + 1);
+          }}
+        />
+      ) : null}
+    </>
+  );
+}
+
+interface DialogProps {
+  kind: PartyKind;
+  onClose: () => void;
+  onDone: (name: string) => void;
+}
+
+function PartyDialog({ id, ...props }: DialogProps & { id: string | undefined }) {
+  const t = useTranslations('parties');
+  if (id) return <LoadedParty id={id} {...props} />;
+  return (
+    <Dialog wide title={t(props.kind === 'customer' ? 'addCustomer' : 'addSupplier')} onClose={props.onClose}>
+      <PartyForm {...props} />
+    </Dialog>
+  );
+}
+
+function LoadedParty({ id, ...props }: DialogProps & { id: string }) {
+  const t = useTranslations('app');
+  const { path } = useCompany();
+  const { data, error, reload } = useLoad<Party>(`${path}/parties/${id}`);
+  // The dialog opens once the record is here, so its first field can take the focus.
+  if (!data) {
+    return (
+      <Dialog wide title={t('loading')} onClose={props.onClose}>
+        {error ? <ErrorNote error={error} onRetry={reload} /> : <Loading />}
+      </Dialog>
+    );
+  }
+  return (
+    <Dialog wide key="loaded" title={data.name} onClose={props.onClose}>
+      <PartyForm {...props} party={data} />
+    </Dialog>
+  );
+}
+
+const EMPTY_ADDRESS: PartyAddress = {
+  label: 'Main',
+  line1: null,
+  line2: null,
+  city: null,
+  stateCode: null,
+  pincode: null,
+};
+
+function PartyForm({ party, kind, onDone }: DialogProps & { party?: Party }) {
+  const t = useTranslations();
+  const { path, can } = useCompany();
+  const { busy, error, run } = useChange();
+  const lists = useLoad<PriceList[]>(`${path}/price-lists`);
+  const form = useForm({
+    name: party?.name ?? '',
+    isCustomer: party?.isCustomer ?? kind === 'customer',
+    isSupplier: party?.isSupplier ?? kind === 'supplier',
+    gstTreatment: party?.gstTreatment ?? 'registered',
+    gstin: party?.gstin ?? '',
+    contactName: party?.contactName ?? '',
+    phone: party?.phone ?? '',
+    email: party?.email ?? '',
+    priceListId: party?.priceListId ?? null,
+    addresses: party?.addresses.length ? party.addresses : [EMPTY_ADDRESS],
+    isActive: party?.isActive ?? true,
+    creditLimit: party?.credit?.limit ?? '',
+    creditDays: String(party?.credit?.days ?? 0),
+  });
+  const { values, set, wrong } = form;
+  const creditManage = can('credit.manage');
+  const mayEdit =
+    (!(party?.isCustomer ?? values.isCustomer) || can('customers.manage')) &&
+    (!(party?.isSupplier ?? values.isSupplier) || can('suppliers.manage'));
+  const unregistered = values.gstTreatment === 'unregistered';
+
+  const setAddress = (index: number, change: Partial<PartyAddress>) =>
+    set({ addresses: values.addresses.map((a, i) => (i === index ? { ...a, ...change } : a)) });
+  const setGstin = (text: string) => {
+    const gstin = text.toUpperCase();
+    const state = stateOfGstin(gstin);
+    const [first, ...others] = values.addresses;
+    // The first two digits are the state, so the person need not pick it.
+    set({
+      gstin,
+      ...(state && first && !first.stateCode ? { addresses: [{ ...first, stateCode: state }, ...others] } : {}),
+    });
+  };
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    const { creditLimit, creditDays, ...rest } = values;
+    const blank = (a: PartyAddress) => !a.line1 && !a.line2 && !a.city && !a.stateCode && !a.pincode;
+    const input = {
+      ...rest,
+      gstin: unregistered ? null : values.gstin,
+      addresses: values.addresses.filter((address) => !blank(address)),
+      ...(creditManage && values.isCustomer
+        ? { credit: { limit: creditLimit, days: /^\d+$/.test(creditDays) ? Number(creditDays) : -1 } }
+        : {}),
+    };
+    if (!form.check(partyInputSchema, input)) return;
+    const result = party
+      ? await run<Party>('PUT', `${path}/parties/${party.id}`, { ...input, rowVersion: party.rowVersion })
+      : await run<Party>('POST', `${path}/parties`, input);
+    if (result) onDone(result.name);
+  };
+
+  return (
+    <form className="stack" noValidate onSubmit={(event) => void submit(event)}>
+      <fieldset className="bare" disabled={!mayEdit}>
+        <div className="grid2">
+          <TextField span name="name" value={values.name} wrong={wrong.has('name')} onText={(name) => set({ name })} />
+          <SelectField
+            name="gstTreatment"
+            value={values.gstTreatment}
+            options={GST_TREATMENTS.map((value) => ({ value, label: t(`gstTypes.${value}`) }))}
+            onPick={(gstTreatment) => set({ gstTreatment })}
+          />
+          {unregistered ? (
+            <span />
+          ) : (
+            <TextField
+              name="gstin"
+              maxLength={15}
+              value={values.gstin}
+              wrong={wrong.has('gstin')}
+              note={isGstin(values.gstin) && !gstinCheckDigitFits(values.gstin) ? t('masters.checkGstin') : undefined}
+              onText={setGstin}
+            />
+          )}
+          <TextField name="contactName" value={values.contactName} wrong={wrong.has('contactName')} onText={(contactName) => set({ contactName })} />
+          <TextField name="phone" type="tel" value={values.phone} wrong={wrong.has('phone')} onText={(phone) => set({ phone })} />
+          <TextField name="email" type="email" value={values.email} wrong={wrong.has('email')} onText={(email) => set({ email })} />
+          {values.isCustomer ? (
+            <SelectField
+              name="priceList"
+              value={values.priceListId}
+              options={(lists.data ?? [])
+                .filter((list) => list.isActive || list.id === values.priceListId)
+                .map((list) => ({ value: list.id, label: list.name }))}
+              empty={t('parties.standardPrices')}
+              onEmpty={() => set({ priceListId: null })}
+              onPick={(priceListId) => set({ priceListId })}
+            />
+          ) : null}
+        </div>
+        {values.addresses.map((address, index) => {
+          const bad = (field: keyof PartyAddress) => wrong.has(`addresses.${index}.${field}`);
+          return (
+            <fieldset key={index}>
+              <legend>{index === 0 ? t('parties.billing') : t('parties.address', { number: index + 1 })}</legend>
+              <div className="grid2">
+                {index > 0 ? (
+                  <TextField span name="label" value={address.label} wrong={bad('label')} onText={(label) => setAddress(index, { label })} />
+                ) : null}
+                <TextField span name="line1" value={address.line1} wrong={bad('line1')} onText={(line1) => setAddress(index, { line1 })} />
+                <TextField span name="line2" value={address.line2} wrong={bad('line2')} onText={(line2) => setAddress(index, { line2 })} />
+                <TextField name="city" value={address.city} wrong={bad('city')} onText={(city) => setAddress(index, { city })} />
+                <TextField name="pincode" inputMode="numeric" maxLength={6} value={address.pincode} wrong={bad('pincode')} onText={(pincode) => setAddress(index, { pincode })} />
+                <StateField value={address.stateCode} onPick={(stateCode) => setAddress(index, { stateCode })} />
+              </div>
+              {index > 0 ? (
+                <button type="button" className="link" onClick={() => set({ addresses: values.addresses.filter((_, i) => i !== index) })}>
+                  {t('masters.remove')}
+                </button>
+              ) : null}
+            </fieldset>
+          );
+        })}
+        <div>
+          <button
+            type="button"
+            onClick={() => set({ addresses: [...values.addresses, { ...EMPTY_ADDRESS, label: String(values.addresses.length + 1) }] })}
+          >
+            {t('parties.addAddress')}
+          </button>
+        </div>
+        {values.isCustomer && can('credit.view') ? (
+          <fieldset disabled={!creditManage}>
+            <legend>{t('parties.credit')}</legend>
+            <div className="grid2">
+              <TextField name="creditLimit" inputMode="decimal" value={values.creditLimit} wrong={wrong.has('credit.limit')} note={t('parties.noLimit')} onText={(creditLimit) => set({ creditLimit })} />
+              <TextField name="creditDays" inputMode="numeric" value={values.creditDays} wrong={wrong.has('credit.days')} onText={(creditDays) => set({ creditDays })} />
+            </div>
+          </fieldset>
+        ) : null}
+        <div>
+          {can('customers.manage') ? (
+            <CheckField label={t('parties.isCustomer')} checked={values.isCustomer} disabled={kind === 'customer'} onCheck={(isCustomer) => set({ isCustomer })} />
+          ) : null}
+          {can('suppliers.manage') ? (
+            <CheckField label={t('parties.isSupplier')} checked={values.isSupplier} disabled={kind === 'supplier'} onCheck={(isSupplier) => set({ isSupplier })} />
+          ) : null}
+          {party ? <CheckField label={t('masters.isActive')} checked={values.isActive} onCheck={(isActive) => set({ isActive })} /> : null}
+        </div>
+      </fieldset>
+      {wrong.size > 0 ? (
+        <p className="hint-error" role="alert">
+          {t('masters.fixFields')}
+        </p>
+      ) : null}
+      <ErrorNote error={error} />
+      {mayEdit ? (
+        <button type="submit" className="primary" disabled={busy}>
+          {t('app.save')}
+        </button>
+      ) : null}
+    </form>
+  );
+}

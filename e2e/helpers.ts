@@ -1,0 +1,31 @@
+import { randomUUID } from 'node:crypto';
+import { expect, type Page } from '@playwright/test';
+import type { Inbox } from './inbox.ts';
+
+export const PASSWORD = 'copper lantern 7 monsoon';
+export const newEmail = (name: string) => `${name}-${randomUUID().slice(0, 8)}@example.com`;
+
+/** Fills the sign-up form, then opens the emailed link in a new tab, as people do. */
+export async function register(inbox: Inbox, page: Page, email: string, name: string): Promise<Page> {
+  await page.getByLabel('Your name').fill(name);
+  await page.getByLabel('Email').fill(email);
+  await page.keyboard.press('Enter');
+  await expect(page.getByText(`We have sent an email to ${email}`)).toBeVisible();
+  const tab = await page.context().newPage();
+  await tab.goto(await inbox.waitForLink(email, '/set-password#'));
+  await tab.getByLabel('New password').fill(PASSWORD);
+  expect(tab.url()).not.toContain('#');
+  await tab.keyboard.press('Enter');
+  await expect(tab).not.toHaveURL(/set-password/);
+  await page.close();
+  return tab;
+}
+
+export function failOnBrowserErrors(page: Page): string[] {
+  const problems: string[] = [];
+  page.context().on('weberror', (error) => problems.push(error.error().message));
+  page.context().on('console', (message) => {
+    if (message.type() === 'error') problems.push(message.text());
+  });
+  return problems;
+}

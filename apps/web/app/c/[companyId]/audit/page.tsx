@@ -1,5 +1,15 @@
 'use client';
-import { type AuditEvent, AUDITED_TABLES, type DocumentType, type RoleCode } from '@erp/shared';
+import {
+  type AuditEvent,
+  AUDITED_TABLES,
+  type DocumentType,
+  type GST_SCHEMES,
+  type ImportKind,
+  type Item,
+  type Party,
+  type RoleCode,
+  type StateCode,
+} from '@erp/shared';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useCompany } from '../../../../components/company.tsx';
@@ -90,21 +100,63 @@ const FIELDS = [
   'is_default',
   'is_active',
   'code',
+  'file_name',
+  'legal_name',
+  'scheme',
+  'is_customer',
+  'is_supplier',
+  'gst_treatment',
+  'gstin',
+  'contact_name',
+  'phone',
+  'label',
+  'line1',
+  'line2',
+  'city',
+  'state_code',
+  'pincode',
+  'credit_limit',
+  'credit_days',
+  'kind',
+  'sku',
+  'barcode',
+  'hsn_code',
+  'mrp',
+  'sale_price',
+  'track_batch',
+  'track_expiry',
+  'quantity',
+  'price',
+  'decimals',
 ] as const;
 type Field = (typeof FIELDS)[number];
-type Status = 'active' | 'removed' | 'pending' | 'accepted' | 'cancelled';
+type Status =
+  | 'active'
+  | 'removed'
+  | 'pending'
+  | 'accepted'
+  | 'cancelled'
+  | 'mapping'
+  | 'review'
+  | 'importing'
+  | 'done';
 
 function useShow() {
   const t = useTranslations();
   const format = useFormatter();
-  return (field: Field, raw: unknown): string => {
+  return (table: AuditEvent['table'], field: Field, raw: unknown): string => {
     if (raw === null || raw === undefined) return '–';
     const value = raw as string | number | boolean | string[];
     if (typeof value === 'boolean') return t(value ? 'audit.values.yes' : 'audit.values.no');
     if (field === 'expires_at') return format.dateTime(new Date(value as string), { dateStyle: 'medium' });
     if (field === 'document_type') return t(`series.types.${value as DocumentType}`);
     if (field === 'status') return t(`audit.values.${value as Status}`);
-    if (field === 'code') return t(`roles.${value as RoleCode}`);
+    if (field === 'code' && table === 'role') return t(`roles.${value as RoleCode}`);
+    if (field === 'state_code') return t(`states.${value as StateCode}`);
+    if (field === 'gst_treatment') return t(`gstTypes.${value as Party['gstTreatment']}`);
+    if (field === 'scheme') return t(`gstSchemes.${value as (typeof GST_SCHEMES)[number]}`);
+    if (field === 'kind' && table === 'item') return t(`items.${value as Item['kind']}`);
+    if (field === 'kind') return t(`nav.${value as ImportKind}`);
     if (field === 'role_codes') return (value as RoleCode[]).map((r) => t(`roles.${r}`)).join(', ');
     return Array.isArray(value) ? value.join(', ') : String(value);
   };
@@ -122,7 +174,7 @@ function Entry({ event }: { event: AuditEvent }) {
   const line = (
     <>
       {t('audit.line', {
-        actor: event.actorName,
+        actor: event.actorName ?? t('audit.system'),
         action: event.action,
         what: `${t(`audit.tables.${event.table}`)}${subject ? ` (${subject})` : ''}`,
       })}{' '}
@@ -147,9 +199,9 @@ function Entry({ event }: { event: AuditEvent }) {
           <tbody>
             {fields.map((field) => (
               <tr key={field}>
-                <td>{t(`audit.fields.${field}`)}</td>
-                <td>{show(field, event.before?.[field])}</td>
-                <td>{show(field, event.after?.[field])}</td>
+                <td>{field === 'code' && event.table === 'unit' ? t('fields.code') : t(`audit.fields.${field}`)}</td>
+                <td>{show(event.table, field, event.before?.[field])}</td>
+                <td>{show(event.table, field, event.after?.[field])}</td>
               </tr>
             ))}
           </tbody>

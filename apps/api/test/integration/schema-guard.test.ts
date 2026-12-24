@@ -18,6 +18,8 @@ const NOT_AUDITED = new Set([
   'idempotency_key',
   'number_counter',
   'document_number',
+  // A working copy of an uploaded file, deleted when the import ends. The job itself is audited.
+  'import_row',
 ]);
 
 const names = async (sql: string) =>
@@ -95,7 +97,11 @@ describe('database rules that every table must follow', () => {
       'audit_event SELECT',
       'document_number INSERT',
       'document_number SELECT',
+      'import_row DELETE',
+      'item_pack DELETE',
       'membership_role DELETE',
+      'party_address DELETE',
+      'price_list_line DELETE',
     ]);
     expect(
       await names(`SELECT DISTINCT table_name AS name FROM information_schema.column_privileges

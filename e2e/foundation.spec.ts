@@ -1,38 +1,10 @@
-import { randomUUID } from 'node:crypto';
-import { expect, type Page, test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { failOnBrowserErrors, newEmail, PASSWORD, register } from './helpers.ts';
 import { Inbox } from './inbox.ts';
 
 const inbox = new Inbox();
 test.beforeAll(() => inbox.start());
 test.afterAll(() => inbox.stop());
-
-const PASSWORD = 'copper lantern 7 monsoon';
-const newEmail = (name: string) => `${name}-${randomUUID().slice(0, 8)}@example.com`;
-
-/** Fills the sign-up form, then opens the emailed link in a new tab, as people do. */
-async function register(page: Page, email: string, name: string): Promise<Page> {
-  await page.getByLabel('Your name').fill(name);
-  await page.getByLabel('Email').fill(email);
-  await page.keyboard.press('Enter');
-  await expect(page.getByText(`We have sent an email to ${email}`)).toBeVisible();
-  const tab = await page.context().newPage();
-  await tab.goto(await inbox.waitForLink(email, '/set-password#'));
-  await tab.getByLabel('New password').fill(PASSWORD);
-  expect(tab.url()).not.toContain('#');
-  await tab.keyboard.press('Enter');
-  await expect(tab).not.toHaveURL(/set-password/);
-  await page.close();
-  return tab;
-}
-
-function failOnBrowserErrors(page: Page): string[] {
-  const problems: string[] = [];
-  page.context().on('weberror', (error) => problems.push(error.error().message));
-  page.context().on('console', (message) => {
-    if (message.type() === 'error') problems.push(message.text());
-  });
-  return problems;
-}
 
 test('sign up, create a company, invite a colleague, and see what each may do', async ({ browser, page: start }) => {
   let page = start;
@@ -42,11 +14,14 @@ test('sign up, create a company, invite a colleague, and see what each may do', 
 
   await page.goto('/');
   await page.getByRole('link', { name: 'Create an account' }).click();
-  page = await register(page, owner, 'Asha Kumar');
+  page = await register(inbox, page, owner, 'Asha Kumar');
 
   await expect(page).toHaveURL(/\/companies$/);
   await page.getByLabel('Company name').fill('Sharma Traders');
   await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { name: 'Customers' })).toBeVisible();
+  await page.getByRole('link', { name: 'Settings' }).click();
+  await page.getByRole('link', { name: 'Users' }).click();
   await expect(page.getByRole('heading', { name: 'Users' })).toBeVisible();
   await expect(page.getByRole('cell', { name: 'Asha Kumar (you)' })).toBeVisible();
 
@@ -64,8 +39,11 @@ test('sign up, create a company, invite a colleague, and see what each may do', 
   await expect(ravi.getByRole('heading', { name: 'Join a company' })).toBeVisible();
   expect(ravi.url()).not.toContain('#');
   await ravi.getByRole('link', { name: 'Create an account' }).click();
-  ravi = await register(ravi, clerk, 'Ravi Kumar');
+  ravi = await register(inbox, ravi, clerk, 'Ravi Kumar');
   await ravi.getByRole('button', { name: 'Join' }).click();
+  await expect(ravi.getByRole('heading', { name: 'Customers' })).toBeVisible();
+  await ravi.getByRole('link', { name: 'Settings' }).click();
+  await ravi.getByRole('link', { name: 'Number series' }).click();
   await expect(ravi.getByRole('heading', { name: 'Number series' })).toBeVisible();
   await expect(ravi.getByText(/^INV\/\d\d-\d\d\/00001$/)).toBeVisible();
   await expect(ravi.getByRole('link', { name: 'Users' })).toHaveCount(0);
@@ -111,9 +89,10 @@ test('add a number series by keyboard, then switch to Hindi', async ({ page: sta
   const problems = failOnBrowserErrors(page);
   await page.goto('/');
   await page.getByRole('link', { name: 'Create an account' }).click();
-  page = await register(page, newEmail('meena'), 'Meena Gupta');
+  page = await register(inbox, page, newEmail('meena'), 'Meena Gupta');
   await page.getByLabel('Company name').fill('Gupta Agencies');
   await page.keyboard.press('Enter');
+  await page.getByRole('link', { name: 'Settings' }).click();
   await page.getByRole('link', { name: 'Number series' }).click();
 
   await page.getByRole('button', { name: 'Add series' }).press('Enter');

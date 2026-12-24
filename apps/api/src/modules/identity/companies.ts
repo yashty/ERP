@@ -6,6 +6,7 @@ import {
   ROLE_PERMISSIONS,
 } from '@erp/shared';
 import { v5 as uuidv5, v7 as uuidv7 } from 'uuid';
+import { runCompanyHooks } from '../../kernel/company-hooks.ts';
 import { type Actor, type Tx, withTenant } from '../../kernel/db.ts';
 import { AppError, notFound } from '../../kernel/errors.ts';
 import { hashRequest, once } from '../../kernel/idempotency.ts';
@@ -51,6 +52,7 @@ export async function createCompany(
           createdBy: actor.userId,
         })),
       });
+      await runCompanyHooks(tx, id, actor);
       return { status: 201, body: { id, name } };
     }),
   );
