@@ -1,6 +1,6 @@
 # Architecture decisions
 
-All are **Proposed** until Phase 0 is approved.
+0001 to 0009 were accepted with the Phase 0 approval on 24 December 2026.
 
 | ADR | Decision |
 |---|---|
@@ -13,3 +13,4 @@ All are **Proposed** until Phase 0 is approved.
 | [0007](0007-audit-log.md) | Audit log written by database triggers |
 | [0008](0008-identity-and-sessions.md) | Keycloak for login, roles in our database |
 | [0009](0009-e-invoice-submission.md) | E-invoice sent after posting |
+| [0010](0010-foundation-choices.md) | Choices made while building Phase 1 |

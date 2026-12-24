@@ -1,6 +1,6 @@
 # 0001. One modular monolith with enforced boundaries
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Context.** A sale must update the document, stock and ledger together. Separate
 services would need distributed transactions.

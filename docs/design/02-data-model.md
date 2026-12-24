@@ -28,13 +28,14 @@ erDiagram
   APP_USER ||--o{ MEMBERSHIP : has
   MEMBERSHIP ||--o{ MEMBERSHIP_ROLE : has
   ROLE ||--o{ MEMBERSHIP_ROLE : given
-  ROLE ||--o{ ROLE_PERMISSION : contains
   TENANT ||--o{ SUPPORT_ACCESS_GRANT : consents
   TENANT ||--|| SUBSCRIPTION : pays
   PLAN ||--o{ SUBSCRIPTION : priced
   SUBSCRIPTION ||--o{ SUBSCRIPTION_EVENT : logs
   TENANT ||--o{ NUMBER_SERIES : owns
   NUMBER_SERIES ||--o{ NUMBER_COUNTER : "per financial year"
+  NUMBER_COUNTER ||--o{ DOCUMENT_NUMBER : issued
+  TENANT ||--o{ INVITATION : sends
   TENANT ||--o{ APPROVAL_POLICY : sets
   APPROVAL_POLICY ||--o{ APPROVAL_REQUEST : triggers
   APPROVAL_REQUEST ||--o{ APPROVAL_DECISION : receives
@@ -44,6 +45,7 @@ erDiagram
   APP_USER {
     uuid id PK
     string keycloak_subject UK
+    string email
     string locale "en or hi"
   }
   MEMBERSHIP {
@@ -51,11 +53,20 @@ erDiagram
     uuid user_id FK
     string status
   }
+  ROLE {
+    string code UK
+    string permissions "list"
+  }
+  DOCUMENT_NUMBER {
+    bigint number PK
+    string formatted UK
+    string document_type
+    uuid document_id UK
+  }
   NUMBER_SERIES {
     uuid id PK
     string document_type
-    string code UK
-    string prefix
+    string prefix UK
     int pad_width
   }
   NUMBER_COUNTER {
@@ -385,7 +396,7 @@ type and id.
 | No posting into a closed period | Trigger on journal insert, holding a shared lock on the period row; closing takes the exclusive lock |
 | No negative stock unless allowed | Trigger on `STOCK_POSITION` that reads the tenant setting |
 | A document is posted, or reversed, once | Unique `(tenant_id, source_type, source_id, kind)` on journals, and unique `reverses_id` |
-| Numbers are unique | Unique `(tenant_id, series_id, financial_year, number)` |
+| Numbers are unique, and a document has only one | `DOCUMENT_NUMBER` keys on the number, its text and the document |
 | An open item is not over-settled | Trigger that locks the open item and compares the total |
 | Tenant isolation | RLS plus composite foreign keys |
 | Received, billed, delivered or returned quantity stays within its source | Checked in the command under a lock on the source line; property-tested |

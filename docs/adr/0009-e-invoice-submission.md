@@ -1,6 +1,6 @@
 # 0009. E-invoice sent after posting
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Context.** The government portal can be slow or down. Calling it inside the posting
 transaction would hold locks on stock and numbering, and could leave an accepted

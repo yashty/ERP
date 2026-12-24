@@ -1,6 +1,6 @@
 # 0002. Tenant isolation with row-level security
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Decision.** All tenants share tables. Isolation is enforced by PostgreSQL:
 

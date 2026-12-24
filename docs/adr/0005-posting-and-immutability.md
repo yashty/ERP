@@ -1,6 +1,6 @@
 # 0005. Atomic posting and correction by reversal
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Decision.** A single posting command writes the document's posted state, stock
 movements, journal, open items, number and outbox rows in one transaction. The

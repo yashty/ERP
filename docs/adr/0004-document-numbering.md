@@ -1,6 +1,6 @@
 # 0004. Gapless numbers from a locked counter
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Decision.** Drafts have no number. When a document is posted, the last step locks
 the counter row for its series and financial year, adds one and writes the number.

@@ -1,0 +1,43 @@
+import type { ErrorCode } from '@erp/shared';
+
+const STATUS: Record<ErrorCode, number> = {
+  validation_failed: 400,
+  not_signed_in: 401,
+  forbidden: 403,
+  not_found: 404,
+  csrf_failed: 403,
+  idempotency_key_required: 400,
+  idempotency_key_reused: 422,
+  rate_limited: 429,
+  conflict: 409,
+  stale_version: 409,
+  last_owner: 409,
+  already_member: 409,
+  already_invited: 409,
+  invitation_invalid: 404,
+  invitation_wrong_email: 403,
+  email_not_verified: 403,
+  series_prefix_taken: 409,
+  series_in_use: 409,
+  series_needs_default: 409,
+  number_date_order: 409,
+  number_too_long: 409,
+  internal_error: 500,
+};
+
+/** An error the user can understand. The web app translates the code. */
+export class AppError extends Error {
+  readonly status: number;
+
+  constructor(
+    readonly code: ErrorCode,
+    message: string,
+    readonly fields?: { path: string; message: string }[],
+  ) {
+    super(message);
+    this.name = 'AppError';
+    this.status = STATUS[code];
+  }
+}
+
+export const notFound = () => new AppError('not_found', 'Not found');

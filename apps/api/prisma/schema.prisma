@@ -1,0 +1,194 @@
+// Tables are created by hand-written SQL in ./migrations, because Prisma cannot
+// express row-level security, triggers, grants or partitions. CI checks that this
+// file and the migrations agree.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Tenant {
+  id         String   @id @db.Uuid
+  name       String
+  rowVersion Int      @default(1) @map("row_version")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy  String   @map("created_by") @db.Uuid
+
+  memberships Membership[]
+  roles       Role[]
+
+  @@map("tenant")
+}
+
+model AppUser {
+  id              String   @id @default(uuid(7)) @db.Uuid
+  keycloakSubject String   @unique @map("keycloak_subject")
+  email           String
+  emailVerified   Boolean  @map("email_verified")
+  name            String
+  locale          String   @default("en")
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  memberships Membership[]
+
+  @@map("app_user")
+}
+
+model Role {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  tenantId    String   @map("tenant_id") @db.Uuid
+  code        String
+  permissions String[]
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  tenant      Tenant           @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  memberships MembershipRole[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, code])
+  @@map("role")
+}
+
+model Membership {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  tenantId  String   @map("tenant_id") @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  status    String   @default("active")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy String   @map("created_by") @db.Uuid
+
+  tenant Tenant           @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  user   AppUser          @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  roles  MembershipRole[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, userId])
+  @@index([userId])
+  @@map("membership")
+}
+
+model MembershipRole {
+  tenantId     String @map("tenant_id") @db.Uuid
+  membershipId String @map("membership_id") @db.Uuid
+  roleId       String @map("role_id") @db.Uuid
+
+  membership Membership @relation(fields: [tenantId, membershipId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  role       Role       @relation(fields: [tenantId, roleId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([tenantId, membershipId, roleId])
+  @@map("membership_role")
+}
+
+model Invitation {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  tenantId  String   @map("tenant_id") @db.Uuid
+  email     String
+  roleCodes String[] @map("role_codes")
+  status    String   @default("pending")
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy String   @map("created_by") @db.Uuid
+
+  @@unique([tenantId, id])
+  @@map("invitation")
+}
+
+model NumberSeries {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  tenantId     String   @map("tenant_id") @db.Uuid
+  documentType String   @map("document_type")
+  prefix       String
+  padWidth     Int      @map("pad_width")
+  isDefault    Boolean  @map("is_default")
+  isActive     Boolean  @default(true) @map("is_active")
+  rowVersion   Int      @default(1) @map("row_version")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy    String   @map("created_by") @db.Uuid
+
+  counters NumberCounter[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, prefix])
+  @@map("number_series")
+}
+
+model NumberCounter {
+  tenantId         String   @map("tenant_id") @db.Uuid
+  seriesId         String   @map("series_id") @db.Uuid
+  financialYear    Int      @map("financial_year")
+  lastNumber       BigInt   @map("last_number")
+  lastDocumentDate DateTime @map("last_document_date") @db.Date
+
+  series NumberSeries     @relation(fields: [tenantId, seriesId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  issued DocumentNumber[]
+
+  @@id([tenantId, seriesId, financialYear])
+  @@map("number_counter")
+}
+
+model DocumentNumber {
+  tenantId      String   @map("tenant_id") @db.Uuid
+  seriesId      String   @map("series_id") @db.Uuid
+  financialYear Int      @map("financial_year")
+  number        BigInt
+  formatted     String
+  documentType  String   @map("document_type")
+  documentId    String   @map("document_id") @db.Uuid
+  issuedAt      DateTime @default(now()) @map("issued_at") @db.Timestamptz(3)
+
+  counter NumberCounter @relation(fields: [tenantId, seriesId, financialYear], references: [tenantId, seriesId, financialYear], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([tenantId, seriesId, financialYear, number])
+  @@unique([tenantId, formatted])
+  @@unique([tenantId, documentType, documentId])
+  @@map("document_number")
+}
+
+model AuditEvent {
+  seq            BigInt   @default(autoincrement())
+  occurredAt     DateTime @default(now()) @map("occurred_at") @db.Timestamptz(3)
+  tenantId       String   @map("tenant_id") @db.Uuid
+  actorId        String   @map("actor_id") @db.Uuid
+  supportGrantId String?  @map("support_grant_id") @db.Uuid
+  requestId      String?  @map("request_id")
+  tableName      String   @map("table_name")
+  rowId          String?  @map("row_id") @db.Uuid
+  action         String
+  before         Json?
+  after          Json?
+
+  @@id([seq, occurredAt])
+  @@index([tenantId, seq(sort: Desc)])
+  @@map("audit_event")
+}
+
+model OutboxEvent {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  tenantId    String    @map("tenant_id") @db.Uuid
+  actorId     String    @map("actor_id") @db.Uuid
+  type        String
+  payload     Json
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  publishedAt DateTime? @map("published_at") @db.Timestamptz(3)
+  completedAt DateTime? @map("completed_at") @db.Timestamptz(3)
+  failedAt    DateTime? @map("failed_at") @db.Timestamptz(3)
+  lastError   String?   @map("last_error")
+
+  @@map("outbox_event")
+}
+
+model IdempotencyKey {
+  tenantId    String   @map("tenant_id") @db.Uuid
+  key         String
+  requestHash String   @map("request_hash")
+  statusCode  Int?     @map("status_code")
+  response    Json?
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@id([tenantId, key])
+  @@map("idempotency_key")
+}

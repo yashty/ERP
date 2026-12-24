@@ -1,0 +1,17 @@
+import type { Tx } from './db.ts';
+
+/** Events and their payloads. Payloads carry ids, never secrets or personal data. */
+export interface OutboxEvents {
+  'invitation.created': { invitationId: string };
+}
+export type OutboxType = keyof OutboxEvents;
+
+/** Record work to do after commit. It exists only if the transaction commits. */
+export async function emit<K extends OutboxType>(
+  tx: Tx,
+  context: { tenantId: string; actorId: string },
+  type: K,
+  payload: OutboxEvents[K],
+): Promise<void> {
+  await tx.outboxEvent.create({ data: { ...context, type, payload } });
+}

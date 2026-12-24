@@ -1,0 +1,159 @@
+'use client';
+import { type AuditEvent, AUDITED_TABLES, type DocumentType, type RoleCode } from '@erp/shared';
+import { useFormatter, useTranslations } from 'next-intl';
+import { useState } from 'react';
+import { useCompany } from '../../../../components/company.tsx';
+import { ErrorNote, Loading } from '../../../../components/ui.tsx';
+import { api, type ApiError, toApiError } from '../../../../lib/api.ts';
+import { useLoad } from '../../../../lib/hooks.ts';
+
+interface Page {
+  items: AuditEvent[];
+  nextBefore: string | null;
+}
+
+export default function AuditPage() {
+  const t = useTranslations('audit');
+  const [table, setTable] = useState('');
+  return (
+    <>
+      <h1>{t('title')}</h1>
+      <p>{t('help')}</p>
+      <label className="row">
+        {t('filter')}
+        <select value={table} onChange={(event) => setTable(event.target.value)}>
+          <option value="">{t('all')}</option>
+          {AUDITED_TABLES.map((name) => (
+            <option key={name} value={name}>
+              {t(`tables.${name}`)}
+            </option>
+          ))}
+        </select>
+      </label>
+      <AuditList key={table} table={table} />
+    </>
+  );
+}
+
+function AuditList({ table }: { table: string }) {
+  const t = useTranslations('audit');
+  const { path } = useCompany();
+  const base = `${path}/audit-events?limit=30${table ? `&table=${table}` : ''}`;
+  const first = useLoad<Page>(base);
+  const [older, setOlder] = useState<Page[]>([]);
+  const [error, setError] = useState<ApiError>();
+  if (first.error) return <ErrorNote error={first.error} onRetry={first.reload} />;
+  if (!first.data) return <Loading />;
+  const pages = [first.data, ...older];
+  const next = pages.at(-1)?.nextBefore;
+  const items = pages.flatMap((page) => page.items);
+  const more = async () => {
+    setError(undefined);
+    try {
+      const page = await api<Page>(`${base}&before=${next}`);
+      setOlder((current) => [...current, page]);
+    } catch (e) {
+      setError(toApiError(e));
+    }
+  };
+  if (items.length === 0) return <p>{t('empty')}</p>;
+  return (
+    <>
+      <ul className="list">
+        {items.map((event) => (
+          <Entry key={event.seq} event={event} />
+        ))}
+      </ul>
+      <ErrorNote error={error} />
+      {next ? (
+        <div>
+          <button type="button" onClick={() => void more()}>
+            {t('more')}
+          </button>
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+/** Fields worth showing. Ids, versions and creation stamps add nothing for a reader. */
+const FIELDS = [
+  'name',
+  'email',
+  'status',
+  'role_codes',
+  'permissions',
+  'expires_at',
+  'document_type',
+  'prefix',
+  'pad_width',
+  'is_default',
+  'is_active',
+  'code',
+] as const;
+type Field = (typeof FIELDS)[number];
+type Status = 'active' | 'removed' | 'pending' | 'accepted' | 'cancelled';
+
+function useShow() {
+  const t = useTranslations();
+  const format = useFormatter();
+  return (field: Field, value: unknown): string => {
+    if (value === null || value === undefined) return '–';
+    if (typeof value === 'boolean') return t(value ? 'audit.values.yes' : 'audit.values.no');
+    if (field === 'expires_at') return format.dateTime(new Date(String(value)), { dateStyle: 'medium' });
+    if (field === 'document_type') return t(`series.types.${value as DocumentType}`);
+    if (field === 'status') return t(`audit.values.${value as Status}`);
+    if (field === 'code') return t(`roles.${value as RoleCode}`);
+    if (field === 'role_codes') return (value as RoleCode[]).map((r) => t(`roles.${r}`)).join(', ');
+    return Array.isArray(value) ? value.join(', ') : String(value as string | number);
+  };
+}
+
+function Entry({ event }: { event: AuditEvent }) {
+  const t = useTranslations();
+  const format = useFormatter();
+  const show = useShow();
+  const fields = FIELDS.filter(
+    (field) => JSON.stringify(event.before?.[field]) !== JSON.stringify(event.after?.[field]),
+  );
+  const { name, role } = event.subject;
+  const subject = [name, role ? t(`roles.${role}`) : null].filter(Boolean).join(', ');
+  const line = (
+    <>
+      {t('audit.line', {
+        actor: event.actorName,
+        action: event.action,
+        what: `${t(`audit.tables.${event.table}`)}${subject ? ` (${subject})` : ''}`,
+      })}{' '}
+      <span className="muted small">
+        {format.dateTime(new Date(event.occurredAt), { dateStyle: 'medium', timeStyle: 'medium' })}
+      </span>
+    </>
+  );
+  if (fields.length === 0) return <li>{line}</li>;
+  return (
+    <li>
+      <details>
+        <summary>{line}</summary>
+        <table className="small">
+          <thead>
+            <tr>
+              <th>{t('audit.field')}</th>
+              <th>{t('audit.before')}</th>
+              <th>{t('audit.after')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {fields.map((field) => (
+              <tr key={field}>
+                <td>{t(`audit.fields.${field}`)}</td>
+                <td>{show(field, event.before?.[field])}</td>
+                <td>{show(field, event.after?.[field])}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </details>
+    </li>
+  );
+}

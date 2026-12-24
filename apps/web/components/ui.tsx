@@ -1,0 +1,64 @@
+'use client';
+import { useTranslations } from 'next-intl';
+import { type ReactNode, useEffect, useRef } from 'react';
+import type { ApiError } from '../lib/api.ts';
+
+export function ErrorNote({ error, onRetry }: { error?: ApiError | undefined; onRetry?: () => void }) {
+  const t = useTranslations();
+  if (!error) return null;
+  return (
+    <div className="note error" role="alert">
+      <p>{t(`errors.${error.code}`)}</p>
+      {error.code === 'internal_error' && error.requestId ? (
+        <p className="small">{t('app.reference', { id: error.requestId })}</p>
+      ) : null}
+      {onRetry ? (
+        <button type="button" onClick={onRetry}>
+          {t('app.retry')}
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+export function Done({ children }: { children?: ReactNode }) {
+  return (
+    <div role="status" className={children ? 'note done' : undefined}>
+      {children}
+    </div>
+  );
+}
+
+export function Loading() {
+  const t = useTranslations('app');
+  return <p className="muted">{t('loading')}</p>;
+}
+
+export function Dialog(props: { title: string; onClose: () => void; children: ReactNode }) {
+  const t = useTranslations('app');
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = ref.current;
+    dialog?.showModal();
+    dialog?.querySelector<HTMLElement>('form :is(input, select):not(:disabled)')?.focus();
+    return () => dialog?.close();
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      aria-label={props.title}
+      onCancel={(event) => {
+        event.preventDefault();
+        props.onClose();
+      }}
+    >
+      <header className="row between">
+        <h2>{props.title}</h2>
+        <button type="button" className="plain" onClick={props.onClose} aria-label={t('close')}>
+          ✕
+        </button>
+      </header>
+      {props.children}
+    </dialog>
+  );
+}

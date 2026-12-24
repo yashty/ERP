@@ -1,0 +1,31 @@
+{
+  "name": "@erp/api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "generate": "prisma generate",
+    "db:migrate": "prisma migrate deploy",
+    "dev": "tsx watch --env-file-if-exists=../../.env src/server.ts",
+    "dev:worker": "tsx watch --env-file-if-exists=../../.env src/worker.ts",
+    "openapi": "tsx src/print-openapi.ts",
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "@asteasolutions/zod-to-openapi": "9.3.0",
+    "@erp/shared": "0.0.0",
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "bullmq": "6.9.1",
+    "express": "5.3.0",
+    "helmet": "9.0.0",
+    "ioredis": "6.2.0",
+    "nodemailer": "11.1.0",
+    "openid-client": "6.9.1",
+    "pg": "8.23.1",
+    "pino": "10.4.0",
+    "prisma": "7.10.1",
+    "uuid": "14.0.3",
+    "zod": "4.6.7"
+  }
+}

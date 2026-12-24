@@ -1,6 +1,6 @@
 # 0008. Keycloak for login, roles in our database
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Decision.** One Keycloak realm handles passwords, multi-factor login and
 recovery. Our database holds memberships, roles and permissions, so one person (such

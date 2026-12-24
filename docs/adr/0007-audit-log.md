@@ -1,6 +1,6 @@
 # 0007. Audit log written by database triggers
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Decision.** Triggers on every business table write before and after values to
 `AUDIT_EVENT` in the same transaction. Actor, request id and support grant come from

@@ -1,0 +1,81 @@
+name: CI
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version-file: .nvmrc, cache: npm }
+      - run: npm ci
+      - run: npm run generate
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run test:unit
+      - run: npm audit --audit-level=high
+
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version-file: .nvmrc, cache: npm }
+      - run: npm ci
+      - run: npm run generate
+      - run: docker compose up -d --wait postgres redis
+      - run: npm run test:integration
+      - name: Prisma schema matches the migrations
+        working-directory: apps/api
+        env:
+          SHADOW_DATABASE_URL: postgresql://erp_owner:dev-only-owner@localhost:5432/shadow
+        run: |
+          docker compose exec -T postgres createdb -U postgres -O erp_owner shadow
+          npx prisma migrate diff --from-migrations prisma/migrations --to-schema prisma/schema.prisma --exit-code
+
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version-file: .nvmrc, cache: npm }
+      - run: npm ci
+      - run: npm run generate
+      # The browser tests receive email themselves, on Mailpit's port.
+      - run: docker compose up -d --wait postgres redis keycloak
+        env: { ERP_SMTP_HOST: host.docker.internal }
+      - run: npm run db:migrate
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - if: failure()
+        run: docker compose logs --tail 100
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with: { name: playwright-report, path: playwright-report }
+
+  images:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      matrix: { target: [api, migrate, web] }
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build --target ${{ matrix.target }} -t erp-${{ matrix.target }} .
+      - if: matrix.target == 'migrate'
+        name: Migrations run from the image
+        run: |
+          docker compose up -d --wait postgres
+          docker run --rm --network host erp-migrate

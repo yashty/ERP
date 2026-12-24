@@ -1,0 +1,169 @@
+import { z } from 'zod';
+import { DOCUMENT_TYPES, SERIES_PREFIX_PATTERN, seriesFits } from './numbering.ts';
+import { PERMISSIONS, ROLE_CODES } from './permissions.ts';
+
+/** Request and response shapes shared by the API, its OpenAPI file and the web app. */
+
+export const LOCALES = ['en', 'hi'] as const;
+export const localeSchema = z.enum(LOCALES);
+export type Locale = z.infer<typeof localeSchema>;
+
+/** Every error code has a message in both languages in the web app. */
+export const ERROR_CODES = [
+  'validation_failed',
+  'not_signed_in',
+  'forbidden',
+  'not_found',
+  'csrf_failed',
+  'idempotency_key_required',
+  'idempotency_key_reused',
+  'rate_limited',
+  'conflict',
+  'stale_version',
+  'last_owner',
+  'already_member',
+  'already_invited',
+  'invitation_invalid',
+  'invitation_wrong_email',
+  'email_not_verified',
+  'series_prefix_taken',
+  'series_in_use',
+  'series_needs_default',
+  'number_date_order',
+  'number_too_long',
+  'internal_error',
+] as const;
+export type ErrorCode = (typeof ERROR_CODES)[number];
+
+export const errorResponseSchema = z.object({
+  error: z.object({
+    code: z.enum(ERROR_CODES),
+    message: z.string(),
+    requestId: z.string(),
+    fields: z.array(z.object({ path: z.string(), message: z.string() })).optional(),
+  }),
+});
+
+const id = z.uuid();
+const timestamp = z.iso.datetime();
+const roleCode = z.enum(ROLE_CODES);
+
+export const companySummarySchema = z.object({ id, name: z.string() });
+
+export const sessionSchema = z.object({
+  user: z.object({
+    id,
+    name: z.string(),
+    email: z.string(),
+    emailVerified: z.boolean(),
+    locale: localeSchema,
+  }),
+  csrfToken: z.string(),
+  companies: z.array(companySummarySchema),
+});
+export type Session = z.infer<typeof sessionSchema>;
+
+export const updateProfileSchema = z.strictObject({ locale: localeSchema });
+
+export const companyNameSchema = z.string().trim().min(2).max(200);
+export const createCompanySchema = z.strictObject({ name: companyNameSchema });
+export const companySchema = companySummarySchema.extend({
+  rowVersion: z.number().int(),
+  permissions: z.array(z.enum(PERMISSIONS)),
+});
+export type Company = z.infer<typeof companySchema>;
+export const updateCompanySchema = z.strictObject({
+  name: companyNameSchema,
+  rowVersion: z.number().int(),
+});
+
+export const memberSchema = z.object({
+  id,
+  name: z.string(),
+  email: z.string(),
+  roles: z.array(roleCode),
+  isYou: z.boolean(),
+});
+export type Member = z.infer<typeof memberSchema>;
+
+const rolesSchema = z
+  .array(roleCode)
+  .min(1)
+  .max(ROLE_CODES.length)
+  .refine((roles) => new Set(roles).size === roles.length, 'Each role can be given once');
+export const updateMemberSchema = z.strictObject({ roles: rolesSchema });
+
+export const emailSchema = z.string().trim().toLowerCase().max(254).pipe(z.email());
+export const createInvitationSchema = z.strictObject({ email: emailSchema, roles: rolesSchema });
+export const invitationSchema = z.object({
+  id,
+  email: z.string(),
+  roles: z.array(roleCode),
+  expiresAt: timestamp,
+  expired: z.boolean(),
+});
+export type Invitation = z.infer<typeof invitationSchema>;
+export const acceptInvitationSchema = z.strictObject({ token: z.string().min(1).max(300) });
+
+export const numberSeriesSchema = z.object({
+  id,
+  documentType: z.enum(DOCUMENT_TYPES),
+  prefix: z.string(),
+  padWidth: z.number().int(),
+  isDefault: z.boolean(),
+  isActive: z.boolean(),
+  inUse: z.boolean(),
+  nextNumber: z.string(),
+  rowVersion: z.number().int(),
+});
+export type NumberSeries = z.infer<typeof numberSeriesSchema>;
+
+const prefix = z.string().trim().toUpperCase().min(1).max(8).regex(SERIES_PREFIX_PATTERN);
+const padWidth = z.number().int().min(1).max(8);
+const fits = {
+  check: seriesFits,
+  options: { path: ['prefix'], message: 'Document numbers can have at most 16 characters' },
+};
+export const createNumberSeriesSchema = z
+  .strictObject({ documentType: z.enum(DOCUMENT_TYPES), prefix, padWidth, isDefault: z.boolean() })
+  .refine(fits.check, fits.options);
+export const updateNumberSeriesSchema = z
+  .strictObject({
+    prefix,
+    padWidth,
+    isDefault: z.boolean(),
+    isActive: z.boolean(),
+    rowVersion: z.number().int(),
+  })
+  .refine(fits.check, fits.options);
+
+export const AUDITED_TABLES = [
+  'tenant',
+  'role',
+  'membership',
+  'membership_role',
+  'invitation',
+  'number_series',
+] as const;
+export const auditQuerySchema = z.object({
+  table: z.enum(AUDITED_TABLES).optional(),
+  before: z.string().regex(/^\d{1,18}$/).optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+});
+export const auditEventSchema = z.object({
+  seq: z.string(),
+  occurredAt: timestamp,
+  actorName: z.string(),
+  requestId: z.string().nullable(),
+  table: z.enum(AUDITED_TABLES),
+  /** What the change was about, in words: a person, role, email address or prefix. */
+  subject: z.object({ name: z.string().nullable(), role: roleCode.nullable() }),
+  action: z.enum(['insert', 'update', 'delete']),
+  before: z.record(z.string(), z.unknown()).nullable(),
+  after: z.record(z.string(), z.unknown()).nullable(),
+});
+export type AuditEvent = z.infer<typeof auditEventSchema>;
+export const auditPageSchema = z.object({
+  items: z.array(auditEventSchema),
+  nextBefore: z.string().nullable(),
+});

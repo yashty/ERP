@@ -1,0 +1,25 @@
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import pg from 'pg';
+
+export const OWNER_URL =
+  process.env.TEST_OWNER_DATABASE_URL ??
+  'postgresql://erp_owner:dev-only-owner@localhost:5432/erp_test';
+
+/** A fresh database for each run, built by the real migrations. */
+export default async function setup(): Promise<void> {
+  const url = new URL(OWNER_URL);
+  const name = url.pathname.slice(1);
+  if (!name.endsWith('_test')) throw new Error(`Refusing to recreate "${name}": not a test database`);
+  url.pathname = '/postgres';
+  const admin = new pg.Client({ connectionString: url.href });
+  await admin.connect();
+  await admin.query(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`);
+  await admin.query(`CREATE DATABASE ${name}`);
+  await admin.end();
+  execFileSync('npx', ['prisma', 'migrate', 'deploy'], {
+    cwd: fileURLToPath(new URL('..', import.meta.url)),
+    env: { ...process.env, MIGRATION_DATABASE_URL: OWNER_URL },
+    stdio: 'pipe',
+  });
+}

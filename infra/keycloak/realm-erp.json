@@ -1,0 +1,57 @@
+{
+  "realm": "erp",
+  "displayName": "ERP",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": true,
+  "registrationEmailAsUsername": true,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "verifyEmail": true,
+  "resetPasswordAllowed": true,
+  "rememberMe": false,
+  "bruteForceProtected": true,
+  "failureFactor": 10,
+  "waitIncrementSeconds": 60,
+  "maxFailureWaitSeconds": 900,
+  "passwordPolicy": "length(12) and notUsername(undefined) and notEmail(undefined)",
+  "otpPolicyType": "totp",
+  "accessTokenLifespan": 300,
+  "ssoSessionIdleTimeout": 7200,
+  "ssoSessionMaxLifespan": 43200,
+  "internationalizationEnabled": true,
+  "supportedLocales": ["en", "hi"],
+  "defaultLocale": "en",
+  "eventsEnabled": true,
+  "eventsExpiration": 7776000,
+  "adminEventsEnabled": true,
+  "adminEventsDetailsEnabled": true,
+  "smtpServer": {
+    "host": "${ERP_SMTP_HOST:localhost}",
+    "port": "${ERP_SMTP_PORT:1025}",
+    "from": "${ERP_MAIL_FROM:no-reply@localhost.localdomain}",
+    "fromDisplayName": "ERP"
+  },
+  "clients": [
+    {
+      "clientId": "erp-server",
+      "name": "ERP",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${ERP_CLIENT_SECRET:dev-only-client-secret}",
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "rootUrl": "${ERP_WEB_ORIGIN:http://localhost:3000}",
+      "redirectUris": ["${ERP_WEB_ORIGIN:http://localhost:3000}/api/auth/callback"],
+      "webOrigins": [],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "${ERP_WEB_ORIGIN:http://localhost:3000}/"
+      }
+    }
+  ]
+}

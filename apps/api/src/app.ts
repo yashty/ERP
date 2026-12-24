@@ -1,0 +1,35 @@
+import express, { type Express } from 'express';
+import helmet from 'helmet';
+import { config } from './kernel/config.ts';
+import { pingDatabase } from './kernel/db.ts';
+import { notFound } from './kernel/errors.ts';
+import { handleError, mountRoutes, requestContext, type RouteInfo } from './kernel/http.ts';
+import { buildOpenApi } from './kernel/openapi.ts';
+import { redis } from './kernel/redis.ts';
+import { identityRoutes, mountAuth } from './modules/identity/index.ts';
+import { settingsRoutes } from './modules/settings/index.ts';
+
+export const routes: RouteInfo[] = [...identityRoutes, ...settingsRoutes];
+
+export function createApp(): Express {
+  const app = express();
+  app.set('trust proxy', config.TRUST_PROXY_HOPS);
+  app.disable('x-powered-by');
+  app.use(requestContext);
+  app.use(helmet());
+  app.get('/health/live', (_req, res) => void res.json({ ok: true }));
+  app.get('/health/ready', async (_req, res) => {
+    await Promise.all([pingDatabase(), redis.ping()]);
+    res.json({ ok: true });
+  });
+  app.use(express.json({ limit: '1mb' }));
+  const openApi = buildOpenApi(routes);
+  app.get('/api/v1/openapi.json', (_req, res) => void res.json(openApi));
+  mountAuth(app);
+  mountRoutes(app, routes);
+  app.use(() => {
+    throw notFound();
+  });
+  app.use(handleError);
+  return app;
+}

@@ -1,6 +1,6 @@
 # 0003. Decimal money and one rounding function
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Decision.** Money is `NUMERIC(18,2)` in the database and a `Money` type wrapping
 `decimal.js` in code. The API sends money as strings. Rounding is half away from

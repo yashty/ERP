@@ -1,6 +1,6 @@
 # 0006. Company-wide weighted average in posting order
 
-**Status:** Proposed. Depends on open questions 6 and 7.
+**Status:** Accepted
 
 **Decision.** Keep total quantity and total value per item for the company. An issue
 takes its share of the value, and the last unit takes whatever is left. Costs are

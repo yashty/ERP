@@ -1,0 +1,44 @@
+{
+  "app": { "name": "ERP", "tagline": "Purchase, sales, stock, accounts and GST in one place.", "loading": "Loading…", "retry": "Try again", "cancel": "Cancel", "save": "Save", "close": "Close", "signIn": "Sign in", "signUp": "Create an account", "signOut": "Sign out", "language": "Language", "reference": "Reference: {id}", "skip": "Skip to content" },
+  "errors": {
+    "validation_failed": "Some details are not right. Check them and try again.",
+    "not_signed_in": "Please sign in again.",
+    "forbidden": "Your role does not allow this. Ask an owner of the company.",
+    "not_found": "We could not find this. It may have been removed, or you may not have access.",
+    "csrf_failed": "Please reload the page and try again.",
+    "idempotency_key_required": "Please reload the page and try again.",
+    "idempotency_key_reused": "Please reload the page and try again.",
+    "rate_limited": "Too many tries. Wait a minute and try again.",
+    "conflict": "Someone else changed this at the same time. Reload and try again.",
+    "stale_version": "Someone else changed this. Reload to see the latest, then try again.",
+    "last_owner": "A company needs at least one owner. Make someone else an owner first.",
+    "already_member": "This person is already in the company.",
+    "already_invited": "This person already has an invitation. Cancel it first to send a new one.",
+    "invitation_invalid": "This invitation has expired or was cancelled. Ask for a new one.",
+    "invitation_wrong_email": "This invitation is for another email address. Sign in with that one.",
+    "email_not_verified": "Confirm your email address first. Look for our email in your inbox.",
+    "series_prefix_taken": "Another series already uses this prefix. Choose a different one.",
+    "series_in_use": "This series has already issued numbers, so its format cannot change. Add a new series instead.",
+    "series_needs_default": "Each document needs a default series. Make another series the default first.",
+    "number_date_order": "A later date has already been used in this series.",
+    "number_too_long": "This series is full. Start a new series.",
+    "internal_error": "Something went wrong on our side. Try again in a minute.",
+    "network": "We could not reach the server. Check your internet and try again.",
+    "sign_in_failed": "Sign-in did not finish. Please try again."
+  },
+  "companies": { "title": "Your companies", "empty": "You have no company yet. Create one to get started, or open the invitation link in your email.", "name": "Company name", "create": "Create company", "new": "New company", "switch": "Switch company" },
+  "invite": { "title": "Join a company", "body": "You have been invited to work with a company.", "join": "Join", "signInFirst": "Sign in with the email address that received the invitation.", "missing": "This link is not complete. Open it again from your email." },
+  "nav": { "users": "Users", "series": "Number series", "audit": "Audit log", "none": "Nothing here for your role yet. Sales, stock and purchase screens are coming." },
+  "roles": { "owner": "Owner", "manager": "Manager", "accountant": "Accountant", "sales": "Sales", "purchase": "Purchase", "warehouse": "Warehouse", "auditor": "Auditor (CA)" },
+  "users": { "title": "Users", "you": "you", "name": "Name", "roles": "Roles", "email": "Email", "invite": "Invite a person", "sendInvite": "Send invitation", "sent": "Invitation sent to {email}.", "pending": "Waiting to join", "expires": "Valid until {date}", "expired": "Expired", "cancelInvite": "Cancel invitation", "changeRoles": "Change roles", "remove": "Remove", "removeConfirm": "Remove {name}? They will lose access at once.", "saved": "Roles updated.", "removed": "{name} was removed." },
+  "series": {
+    "title": "Number series", "help": "Each document gets the next number in its series, with no gaps. Numbers restart every April.", "document": "Document", "prefix": "Prefix", "digits": "Digits", "next": "Next number", "default": "Default", "inactive": "Off", "makeDefault": "Use this series by default", "active": "Series is on", "add": "Add series", "edit": "Edit", "editTitle": "Edit series {prefix}", "locked": "This series has issued numbers, so its prefix and digits are fixed.", "preview": "Numbers will look like {number}", "tooLong": "Too long: GST allows at most 16 characters. Use a shorter prefix or fewer digits.", "badPrefix": "Start with a letter. Use only letters, digits and hyphens.", "saved": "Series saved.",
+    "types": { "quotation": "Quotation", "sales_order": "Sales order", "delivery": "Delivery", "sales_invoice": "Sales invoice", "credit_note": "Credit note", "debit_note": "Debit note", "receipt": "Receipt", "purchase_order": "Purchase order", "goods_receipt": "Goods received", "supplier_bill": "Supplier bill", "purchase_return": "Purchase return", "payment": "Payment", "contra": "Contra", "journal": "Journal", "stock_transfer": "Stock transfer", "stock_adjustment": "Stock adjustment" }
+  },
+  "audit": {
+    "title": "Audit log", "help": "Every change, newest first. Nobody can edit or delete this log.", "filter": "Show", "all": "Everything", "more": "Show older", "empty": "Nothing recorded yet.", "details": "Details", "field": "Field", "before": "Before", "after": "After", "line": "{actor} {action, select, insert {added} update {changed} other {removed}} {what}",
+    "fields": {"name": "Name", "email": "Email", "status": "Status", "role_codes": "Roles", "permissions": "Permissions", "expires_at": "Valid until", "document_type": "Document", "prefix": "Prefix", "pad_width": "Digits", "is_default": "Default", "is_active": "On", "code": "Role"},
+    "values": {"yes": "Yes", "no": "No", "active": "Active", "removed": "Removed", "pending": "Waiting", "accepted": "Accepted", "cancelled": "Cancelled"},
+    "tables": { "tenant": "company", "role": "role", "membership": "person in company", "membership_role": "role of a person", "invitation": "invitation", "number_series": "number series" }
+  }
+}

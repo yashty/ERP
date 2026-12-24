@@ -1,0 +1,60 @@
+import { financialYearLabel } from './dates.ts';
+
+export const DOCUMENT_TYPES = [
+  'quotation',
+  'sales_order',
+  'delivery',
+  'sales_invoice',
+  'credit_note',
+  'debit_note',
+  'receipt',
+  'purchase_order',
+  'goods_receipt',
+  'supplier_bill',
+  'purchase_return',
+  'payment',
+  'contra',
+  'journal',
+  'stock_transfer',
+  'stock_adjustment',
+] as const;
+export type DocumentType = (typeof DOCUMENT_TYPES)[number];
+
+export const DEFAULT_PREFIXES: Record<DocumentType, string> = {
+  quotation: 'QT',
+  sales_order: 'SO',
+  delivery: 'DC',
+  sales_invoice: 'INV',
+  credit_note: 'CN',
+  debit_note: 'DN',
+  receipt: 'RCT',
+  purchase_order: 'PO',
+  goods_receipt: 'GR',
+  supplier_bill: 'BILL',
+  purchase_return: 'PR',
+  payment: 'PAY',
+  contra: 'CTR',
+  journal: 'JV',
+  stock_transfer: 'ST',
+  stock_adjustment: 'SA',
+};
+
+/** GST limit on document numbers: CGST Rule 46(b), rule T12 in docs/tax-rules.md. */
+export const MAX_DOCUMENT_NUMBER_LENGTH = 16;
+export const SERIES_PREFIX_PATTERN = /^[A-Z][A-Z0-9-]*$/;
+
+export function formatDocumentNumber(
+  series: { prefix: string; padWidth: number },
+  financialYear: number,
+  number: bigint | number,
+): string {
+  return [
+    series.prefix,
+    financialYearLabel(financialYear),
+    String(number).padStart(series.padWidth, '0'),
+  ].join('/');
+}
+
+export function seriesFits(series: { prefix: string; padWidth: number }): boolean {
+  return formatDocumentNumber(series, 2026, 1).length <= MAX_DOCUMENT_NUMBER_LENGTH;
+}

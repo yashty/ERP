@@ -1,0 +1,29 @@
+'use client';
+import type { Session } from '@erp/shared';
+import { usePathname } from 'next/navigation';
+import { createContext, type ReactNode, use, useEffect } from 'react';
+import { setCsrfToken, signInUrl } from '../lib/api.ts';
+import { useLoad } from '../lib/hooks.ts';
+import { ErrorNote, Loading } from './ui.tsx';
+
+const SessionContext = createContext<Session | null>(null);
+
+export function useSession(): Session {
+  const session = use(SessionContext);
+  if (!session) throw new Error('useSession needs SessionGate');
+  return session;
+}
+
+/** Shows its children only to a signed-in person; sends anyone else to sign in. */
+export function SessionGate({ children }: { children: ReactNode }) {
+  const path = usePathname();
+  const { data, error, reload } = useLoad<Session>('/session');
+  const signedOut = error?.code === 'not_signed_in';
+  useEffect(() => {
+    if (signedOut) window.location.assign(signInUrl(path));
+  }, [signedOut, path]);
+  if (error && !signedOut) return <ErrorNote error={error} onRetry={reload} />;
+  if (!data) return <Loading />;
+  setCsrfToken(data.csrfToken);
+  return <SessionContext value={data}>{children}</SessionContext>;
+}

@@ -1,0 +1,18 @@
+{
+  "name": "@erp/web",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev -p 3000",
+    "build": "next build",
+    "start": "next start -p 3000"
+  },
+  "dependencies": {
+    "@erp/shared": "0.0.0",
+    "next": "16.5.3",
+    "next-intl": "4.17.5",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  }
+}

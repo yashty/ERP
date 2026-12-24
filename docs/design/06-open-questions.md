@@ -1,7 +1,8 @@
 # Open questions
 
-Each has a recommendation. Reply "accept all", or list the numbers you want
-changed.
+**All 17 recommendations were accepted on 24 December 2026.** Items for the CA and the
+lawyer are still open, as are the choices only you can make: hosting provider (3),
+e-invoice provider (12) and prices (17).
 
 ## Needed before Phase 1
 

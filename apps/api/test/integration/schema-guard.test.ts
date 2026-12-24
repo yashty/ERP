@@ -1,0 +1,103 @@
+import { describe, expect, it } from 'vitest';
+import { ownerDb } from '../helpers.ts';
+
+/** Tables not tied to one company, each with its own policy and reason. */
+const NOT_TENANT_OWNED: Record<string, string> = {
+  tenant: 'is the company itself; its policy uses id',
+  app_user: 'a person can belong to several companies',
+  _prisma_migrations: 'migration history; the app has no access',
+};
+/** Business tables must be audited. These hold plumbing, or are logs themselves. */
+const NOT_AUDITED = new Set([
+  'app_user',
+  '_prisma_migrations',
+  'audit_event',
+  'outbox_event',
+  'idempotency_key',
+  'number_counter',
+  'document_number',
+]);
+
+const names = async (sql: string) =>
+  (await ownerDb.query<{ name: string }>(sql)).rows.map((row) => row.name).sort();
+
+describe('database rules that every table must follow', () => {
+  it('every table has row-level security, forced on its owner too', async () => {
+    expect(
+      await names(`SELECT relname AS name FROM pg_class
+        WHERE relnamespace = 'public'::regnamespace AND relkind IN ('r', 'p')
+          AND relname <> '_prisma_migrations'
+          AND NOT (relrowsecurity AND relforcerowsecurity)`),
+    ).toEqual([]);
+  });
+
+  it('every table has tenant_id, or is on the approved list', async () => {
+    expect(
+      await names(`SELECT c.relname AS name FROM pg_class c
+        WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('r', 'p') AND NOT c.relispartition
+          AND NOT EXISTS (SELECT 1 FROM pg_attribute a
+            WHERE a.attrelid = c.oid AND a.attname = 'tenant_id' AND a.attnotnull)`),
+    ).toEqual(Object.keys(NOT_TENANT_OWNED).sort());
+  });
+
+  it('every tenant table has the standard isolation policy', async () => {
+    expect(
+      await names(`SELECT c.relname AS name FROM pg_class c
+        JOIN pg_attribute a ON a.attrelid = c.oid AND a.attname = 'tenant_id'
+        WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('r', 'p') AND NOT c.relispartition
+          AND NOT EXISTS (SELECT 1 FROM pg_policies p WHERE p.tablename = c.relname
+            AND p.policyname = 'tenant_isolation' AND p.cmd = 'ALL'
+            AND p.qual = '(tenant_id = app_tenant_id())' AND p.with_check = '(tenant_id = app_tenant_id())')`),
+    ).toEqual([]);
+  });
+
+  it('foreign keys between tenant tables include tenant_id', async () => {
+    expect(
+      await names(`SELECT con.conrelid::regclass || '.' || con.conname AS name
+        FROM pg_constraint con
+        JOIN pg_attribute child ON child.attrelid = con.conrelid AND child.attname = 'tenant_id'
+        JOIN pg_attribute parent ON parent.attrelid = con.confrelid AND parent.attname = 'tenant_id'
+        WHERE con.contype = 'f'
+          AND NOT (child.attnum = ANY (con.conkey) AND parent.attnum = ANY (con.confkey))`),
+    ).toEqual([]);
+  });
+
+  it('every business table is audited', async () => {
+    const missing = await names(`SELECT c.relname AS name FROM pg_class c
+      WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('r', 'p') AND NOT c.relispartition
+        AND NOT EXISTS (SELECT 1 FROM pg_trigger t WHERE t.tgrelid = c.oid AND t.tgname = 'audit')`);
+    expect(missing).toEqual([...NOT_AUDITED].sort());
+  });
+
+  it('no column uses floating point', async () => {
+    expect(
+      await names(`SELECT table_name || '.' || column_name AS name FROM information_schema.columns
+        WHERE table_schema = 'public' AND data_type IN ('real', 'double precision', 'money')`),
+    ).toEqual([]);
+  });
+
+  it('the app roles cannot bypass security, own tables, truncate, or rewrite history', async () => {
+    const roles = await ownerDb.query(`SELECT rolname FROM pg_roles
+      WHERE rolname IN ('erp_app', 'erp_dispatcher')
+        AND (rolsuper OR rolbypassrls OR rolcreaterole OR rolcreatedb)`);
+    expect(roles.rows).toEqual([]);
+    expect(
+      await names(`SELECT relname AS name FROM pg_class
+        WHERE relowner IN (SELECT oid FROM pg_roles WHERE rolname IN ('erp_app', 'erp_dispatcher'))`),
+    ).toEqual([]);
+    const grants = await names(`SELECT DISTINCT table_name || ' ' || privilege_type AS name
+      FROM information_schema.role_table_grants
+      WHERE grantee = 'erp_app' AND (privilege_type IN ('TRUNCATE', 'DELETE', 'TRIGGER', 'REFERENCES')
+        OR table_name LIKE 'audit_event%' OR table_name = 'document_number')`);
+    expect(grants).toEqual([
+      'audit_event SELECT',
+      'document_number INSERT',
+      'document_number SELECT',
+      'membership_role DELETE',
+    ]);
+    expect(
+      await names(`SELECT DISTINCT table_name AS name FROM information_schema.column_privileges
+        WHERE grantee = 'erp_dispatcher'`),
+    ).toEqual(['outbox_event']);
+  });
+});

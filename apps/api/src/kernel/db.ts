@@ -1,0 +1,69 @@
+import { PrismaPg } from '@prisma/adapter-pg';
+import { Prisma, PrismaClient } from '../generated/prisma/client.ts';
+import { config } from './config.ts';
+
+/**
+ * The client stays private to this file. All access goes through the functions below, so
+ * every query runs in a transaction that states who is asking.
+ */
+const client = new PrismaClient({
+  adapter: new PrismaPg({ connectionString: config.DATABASE_URL, max: 20 }),
+  transactionOptions: { timeout: 15_000, maxWait: 10_000 },
+});
+
+export type Tx = Omit<Prisma.TransactionClient, '$transaction'>;
+
+export interface Actor {
+  userId: string;
+  requestId?: string | undefined;
+}
+
+async function run<T>(settings: Record<string, string>, work: (tx: Tx) => Promise<T>): Promise<T> {
+  return client.$transaction(async (tx) => {
+    // `true` limits each setting to this transaction, so a pooled connection cannot
+    // carry it to the next request.
+    const calls = Object.entries(settings).map(
+      ([name, value]) => Prisma.sql`set_config(${name}, ${value}, true)`,
+    );
+    await tx.$executeRaw`SELECT ${Prisma.join(calls)}`;
+    return work(tx);
+  });
+}
+
+/** Work inside one company. Rows of any other company are invisible. */
+export function withTenant<T>(
+  tenantId: string,
+  actor: Actor,
+  work: (tx: Tx) => Promise<T>,
+): Promise<T> {
+  return run(
+    {
+      'app.tenant_id': tenantId,
+      'app.user_id': actor.userId,
+      'app.request_id': actor.requestId ?? '',
+    },
+    work,
+  );
+}
+
+/** Work outside any company: the person's own profile and company list. */
+export function withUser<T>(actor: Actor, work: (tx: Tx) => Promise<T>): Promise<T> {
+  return run({ 'app.user_id': actor.userId, 'app.request_id': actor.requestId ?? '' }, work);
+}
+
+/** Sign-in only: find or create the user that Keycloak has just vouched for. */
+export function withLoginSubject<T>(subject: string, work: (tx: Tx) => Promise<T>): Promise<T> {
+  return run({ 'app.login_subject': subject }, work);
+}
+
+export async function pingDatabase(): Promise<void> {
+  await client.$queryRaw`SELECT 1`;
+}
+
+export async function disconnectDatabase(): Promise<void> {
+  await client.$disconnect();
+}
+
+export function isUniqueViolation(error: unknown): boolean {
+  return error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002';
+}
