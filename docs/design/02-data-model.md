@@ -169,7 +169,8 @@ erDiagram
   }
   IMPORT_ROW {
     int row_number
-    jsonb cells "deleted when the import ends"
+    text_array raw "deleted when the import ends"
+    jsonb fixes "typed over the file"
     jsonb problems
     string status
   }
