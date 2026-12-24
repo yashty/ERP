@@ -97,15 +97,16 @@ type Status = 'active' | 'removed' | 'pending' | 'accepted' | 'cancelled';
 function useShow() {
   const t = useTranslations();
   const format = useFormatter();
-  return (field: Field, value: unknown): string => {
-    if (value === null || value === undefined) return '–';
+  return (field: Field, raw: unknown): string => {
+    if (raw === null || raw === undefined) return '–';
+    const value = raw as string | number | boolean | string[];
     if (typeof value === 'boolean') return t(value ? 'audit.values.yes' : 'audit.values.no');
-    if (field === 'expires_at') return format.dateTime(new Date(String(value)), { dateStyle: 'medium' });
+    if (field === 'expires_at') return format.dateTime(new Date(value as string), { dateStyle: 'medium' });
     if (field === 'document_type') return t(`series.types.${value as DocumentType}`);
     if (field === 'status') return t(`audit.values.${value as Status}`);
     if (field === 'code') return t(`roles.${value as RoleCode}`);
     if (field === 'role_codes') return (value as RoleCode[]).map((r) => t(`roles.${r}`)).join(', ');
-    return Array.isArray(value) ? value.join(', ') : String(value as string | number);
+    return Array.isArray(value) ? value.join(', ') : String(value);
   };
 }
 
