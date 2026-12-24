@@ -3,12 +3,13 @@
 Multi-tenant cloud ERP for Indian distributors and wholesale traders: purchase,
 sales, stock, accounts and GST in one system.
 
-**Status: Phase 5 (sales and GST).** You can make quotations and orders, send goods, invoice with
-GST by keyboard in under a minute, print or share a PDF, take returns, and see what a month owes in GST.
-Purchases, stock, accounts and approvals came earlier.
+**Status: Phase 6 (reports, Tally and first steps).** A new company is guided through setting up. You can
+buy, sell with GST, keep stock and accounts, see profit and loss, a balance sheet and eleven other
+reports, and take everything out to Excel or Tally.
 
 **Not ready for real invoices.** GST rates and rules come from a file that a CA must confirm, and
-none exists yet: see [tax rules](docs/tax-rules.md). E-invoices go to a test provider only.
+none exists yet: see [tax rules](docs/tax-rules.md). E-invoices go to a test provider only. The Tally
+files have not been tried in a real Tally.
 
 ## Run it
 

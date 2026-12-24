@@ -37,6 +37,8 @@ export async function newCompany(inbox: Inbox, page: Page, name: string): Promis
   const tab = await register(inbox, page, newEmail('meena'), 'Meena Gupta');
   await tab.getByLabel('Company name').fill(name);
   await tab.keyboard.press('Enter');
+  await expect(tab.getByRole('heading', { name: 'Get started' })).toBeVisible();
+  await tab.getByRole('link', { name: 'Sales', exact: true }).click();
   await tab.getByRole('link', { name: 'Customers', exact: true }).click();
   await expect(tab.getByRole('heading', { name: 'Customers' })).toBeVisible();
   return tab;

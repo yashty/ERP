@@ -1,6 +1,8 @@
 import {
   accountSchema,
   allocateAdvanceSchema,
+  balanceSheetQuerySchema,
+  balanceSheetSchema,
   bankMatchSchema,
   booksFromSchema,
   changePeriodSchema,
@@ -22,6 +24,7 @@ import {
   openItemSchema,
   periodChecklistSchema,
   postResultSchema,
+  profitAndLossSchema,
   reconciliationSchema,
   reverseSchema,
   statementResultSchema,
@@ -45,6 +48,7 @@ import { need } from '../../kernel/context.ts';
 import { cancelJournal, getJournal, journalCommand, listJournals, moveBooksStart, openingStatus, postOpening } from './journals.ts';
 import { changePeriod, checklist, listYears } from './periods.ts';
 import { dues, exportDues, exportLedger, exportTrialBalance, ledger, trialBalance } from './reports.ts';
+import { balanceSheet, exportBalanceSheet, exportProfitAndLoss, profitAndLoss } from './statements.ts';
 import { changeSupplierBank, getSupplierBank } from './supplier-bank.ts';
 import { allocateAdvance, listOpenItems, listVouchers, voucherCommands, writeOffCommand } from './vouchers.ts';
 
@@ -160,6 +164,44 @@ export const accountingRoutes: RouteInfo[] = [
     response: downloadSchema,
     download: excel,
     handler: ({ query, ...ctx }) => { need(ctx, 'accounts.view'); return exportTrialBalance(ctx, query); },
+  }),
+  companyRoute(loadPermissions, {
+    method: 'get',
+    path: `${C}/profit-and-loss`,
+    summary: 'Profit and loss, beside the year before',
+    permission: 'accounts.view',
+    query: dateRangeSchema,
+    response: profitAndLossSchema,
+    handler: ({ query, ...ctx }) => profitAndLoss(ctx, query),
+  }),
+  companyRoute(loadPermissions, {
+    method: 'get',
+    path: `${C}/profit-and-loss/export`,
+    summary: 'Profit and loss, beside the year before as an Excel file',
+    permission: 'data.export',
+    query: dateRangeSchema,
+    response: downloadSchema,
+    download: excel,
+    handler: ({ query, ...ctx }) => { need(ctx, 'accounts.view'); return exportProfitAndLoss(ctx, query); },
+  }),
+  companyRoute(loadPermissions, {
+    method: 'get',
+    path: `${C}/balance-sheet`,
+    summary: 'Balance sheet, beside the year before',
+    permission: 'accounts.view',
+    query: balanceSheetQuerySchema,
+    response: balanceSheetSchema,
+    handler: ({ query, ...ctx }) => balanceSheet(ctx, query),
+  }),
+  companyRoute(loadPermissions, {
+    method: 'get',
+    path: `${C}/balance-sheet/export`,
+    summary: 'Balance sheet, beside the year before as an Excel file',
+    permission: 'data.export',
+    query: balanceSheetQuerySchema,
+    response: downloadSchema,
+    download: excel,
+    handler: ({ query, ...ctx }) => { need(ctx, 'accounts.view'); return exportBalanceSheet(ctx, query); },
   }),
   companyRoute(loadPermissions, {
     method: 'get',

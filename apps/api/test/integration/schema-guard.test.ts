@@ -25,6 +25,8 @@ const NOT_AUDITED = new Set([
   'journal_line',
   'open_item',
   'settlement',
+  // The finished file, deleted after a week. The job is audited.
+  'export_file',
   // Lines of an uploaded file. The upload is audited.
   'bank_statement_line',
   // Written once with their document, which is audited, and never changed.
@@ -129,6 +131,7 @@ describe('database rules that every table must follow', () => {
       'bank_match DELETE',
       'document_number INSERT',
       'document_number SELECT',
+      'export_file DELETE',
       'import_row DELETE',
       'item_pack DELETE',
       'membership_role DELETE',

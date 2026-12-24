@@ -3,7 +3,7 @@ import { type PrintAddress, STATE_NAMES, type StateCode } from '@erp/shared';
 import qrcode from 'qrcode-generator';
 import { validate as isUuid, v7 as uuidv7 } from 'uuid';
 import { config } from '../../kernel/config.ts';
-import type { Ctx } from '../../kernel/context.ts';
+import { type Ctx, fromDate, toDate } from '../../kernel/context.ts';
 import { withTenant } from '../../kernel/db.ts';
 import { AppError, notFound } from '../../kernel/errors.ts';
 import { pdfOf } from '../../kernel/pdf.ts';
@@ -12,7 +12,9 @@ import { acceptedEDocuments, rulesByCode } from '../tax/index.ts';
 import { getInvoice } from './invoices.ts';
 import { getNote } from './notes.ts';
 import { getOrder } from './orders.ts';
+import { escape, printDay as day, showAmount as show } from './print-html.ts';
 import { type PrintLanguage, type PrintWords, rupeesInWords, WORDS } from './print-words.ts';
+import { printedStatement } from './statement.ts';
 import { getSalesSetting } from './terms.ts';
 
 /**
@@ -23,11 +25,6 @@ import { getSalesSetting } from './terms.ts';
 export type PrintedType = 'sales_invoice' | 'sales_note' | 'sales_order';
 type Reader = Pick<Ctx, 'tx' | 'tenantId' | 'actor' | 'permissions'>;
 
-const escape = (text: string) =>
-  text.replaceAll(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-const rupees = new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
-const show = (amount: string) => rupees.format(amount as unknown as number);
-const day = (date: string) => date.split('-').reverse().join('-');
 const isZero = (amount: string) => Number(amount) === 0;
 
 interface Sheet {
@@ -269,12 +266,21 @@ function linkToken(tenantId: string, linkId: string): string {
   return `${tenantId}.${linkId}.${signature}`;
 }
 
-export async function createShareLink(ctx: Ctx, type: PrintedType, documentId: string): Promise<{ url: string; expiresAt: string }> {
+interface Shared {
+  type: PrintedType | 'customer_statement';
+  id: string;
+  /** For a statement. */
+  range?: { from: string; to: string };
+}
+
+export async function createShareLink(ctx: Ctx, { type, id: documentId, range }: Shared): Promise<{ url: string; expiresAt: string }> {
   const { tx, tenantId, actor } = ctx;
-  await SHEETS[type](ctx, documentId);
+  // Fails here, and not when the customer opens it, if there is nothing to show.
+  if (type === 'customer_statement') await printedStatement(ctx, documentId, range ?? { from: '', to: '' }, 'en');
+  else await SHEETS[type](ctx, documentId);
   const id = uuidv7();
   const expiresAt = new Date(Date.now() + LINK_DAYS * 86_400_000);
-  await tx.shareLink.create({ data: { id, tenantId, documentType: type, documentId, expiresAt, createdBy: actor.userId } });
+  await tx.shareLink.create({ data: { id, tenantId, documentType: type, documentId, expiresAt, ...(range ? { fromDate: toDate(range.from), toDate: toDate(range.to) } : {}), createdBy: actor.userId } });
   return { url: `${config.WEB_ORIGIN}/api/v1/shared/${linkToken(tenantId, id)}`, expiresAt: expiresAt.toISOString() };
 }
 
@@ -286,7 +292,12 @@ export async function openShareLink(token: string) {
   return withTenant(tenantId, { userId: '' }, async (tx) => {
     const link = await tx.shareLink.findUnique({ where: { tenantId_id: { tenantId, id: linkId } } });
     if (!link || link.expiresAt <= new Date()) throw new AppError('link_invalid', 'This link is no longer valid');
-    const reader = { tx, tenantId, actor: { userId: link.createdBy }, permissions: new Set<never>() };
-    return printed(reader, link.documentType as PrintedType, link.documentId, 'en');
+    const reader = { tx, tenantId, actor: { userId: link.createdBy } };
+    if (link.fromDate && link.toDate) {
+      // The link was made by someone who may see this customer's account. It shows nothing else.
+      const range = { from: fromDate(link.fromDate), to: fromDate(link.toDate) };
+      return printedStatement({ ...reader, permissions: new Set(['receipts.view'] as const) }, link.documentId, range, 'en');
+    }
+    return printed({ ...reader, permissions: new Set<never>() }, link.documentType as PrintedType, link.documentId, 'en');
   });
 }

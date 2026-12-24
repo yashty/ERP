@@ -11,3 +11,4 @@ export * from './stock.ts';
 export * from './purchases.ts';
 export * from './tax.ts';
 export * from './sales.ts';
+export * from './reports.ts';

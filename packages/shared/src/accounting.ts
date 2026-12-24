@@ -116,7 +116,7 @@ export const postResultSchema = z.discriminatedUnion('status', [
 ]);
 export type PostResult = z.infer<typeof postResultSchema>;
 
-export const NOTIFICATION_TYPES = ['approval_requested', 'approval_approved', 'approval_rejected'] as const;
+export const NOTIFICATION_TYPES = ['approval_requested', 'approval_approved', 'approval_rejected', 'export_ready'] as const;
 export const notificationSchema = z.object({
   id,
   type: z.enum(NOTIFICATION_TYPES),

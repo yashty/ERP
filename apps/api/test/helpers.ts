@@ -43,7 +43,7 @@ export class Person {
     return request(app).get(`/api/v1${path}`).set('Cookie', this.cookie);
   }
 
-  send(method: 'post' | 'put' | 'delete', path: string, body?: object, key: string = randomUUID()) {
+  send(method: Method, path: string, body?: object, key: string = randomUUID()) {
     const call = request(app)[method](`/api/v1${path}`)
       .set('Cookie', this.cookie)
       .set('X-CSRF-Token', this.csrf)
@@ -99,7 +99,7 @@ export async function asTenant<T extends pg.QueryResultRow>(
   }
 }
 
-export type Method = 'post' | 'put' | 'delete';
+export type Method = 'get' | 'post' | 'put' | 'delete';
 
 /** Short calls inside one company. They fail the test when the answer is not the expected one. */
 export class Company {

@@ -21,6 +21,8 @@ export type Handlers = {
   ) => Promise<void>;
 };
 const JOB_TIMEOUT_MS = 5 * 60_000;
+/** Jobs whose many queries must all describe the same moment. */
+const ONE_MOMENT: ReadonlySet<string> = new Set<OutboxType>(['export.requested']);
 interface JobData {
   tenantId: string;
   eventId: string;
@@ -109,12 +111,12 @@ export async function processEvent(
   { tenantId, eventId }: Pick<JobData, 'tenantId' | 'eventId'>,
 ): Promise<'done' | 'skipped'> {
   // The event says who caused it. Reading it needs only the company.
-  const actorId = await withTenant(tenantId, { userId: '' }, async (tx) => {
+  const found = await withTenant(tenantId, { userId: '' }, async (tx) => {
     const event = await tx.outboxEvent.findFirst({ where: { id: eventId, completedAt: null } });
-    return event?.actorId;
+    return event;
   });
-  if (!actorId) return 'skipped';
-  const actor = { userId: actorId, requestId: `job:${eventId}` };
+  if (!found) return 'skipped';
+  const actor = { userId: found.actorId, requestId: `job:${eventId}` };
   return withTenant(tenantId, actor, async (tx) => {
     // Waits for the lock and does not skip: the dispatcher may still hold the row for a moment after
     // queueing it. A second worker with the same event waits too, then finds it completed.
@@ -133,7 +135,7 @@ export async function processEvent(
       data: { completedAt: new Date(), lastError: null },
     });
     return 'done';
-  }, { timeout: JOB_TIMEOUT_MS });
+  }, { timeout: JOB_TIMEOUT_MS, ...(ONE_MOMENT.has(found.type) ? { isolationLevel: 'RepeatableRead' } : {}) });
 }
 
 export function startWorker(handlers: Handlers, prefix = 'erp'): Worker<JobData> {

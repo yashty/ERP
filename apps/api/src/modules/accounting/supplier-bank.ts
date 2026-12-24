@@ -6,6 +6,7 @@ import { notFound } from '../../kernel/errors.ts';
 import type { Ctx } from '../../kernel/context.ts';
 
 /** Where a supplier is paid. Changing it is a common fraud, so a second person confirms each change. */
+export const accountNumberOf = (tenantId: string, encrypted: string) => decryptField(encrypted, tenantId);
 
 interface Change {
   partyId: string;
@@ -51,7 +52,7 @@ export async function getSupplierBank(ctx: Ctx, partyId: string): Promise<Suppli
     holderName: bank.holderName,
     ifsc: bank.ifsc,
     last4: bank.last4,
-    accountNumber: pays ? decryptField(bank.accountNumberEncrypted, tenantId) : null,
+    accountNumber: pays ? accountNumberOf(tenantId, bank.accountNumberEncrypted) : null,
   };
 }
 

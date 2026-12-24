@@ -80,7 +80,10 @@
     "use_credit_note": "This invoice is from an earlier month. Make a credit note instead of cancelling it.",
     "e_document_active": "This has an e-invoice or e-way bill. Cancel that first.",
     "too_late_for_gst": "It is too late to change the GST of this invoice. You can still give a discount without GST.",
-    "service_down": "This service is not connected or does not answer."
+    "service_down": "This service is not connected or does not answer.",
+    "export_running": "An export is being made already. Wait until it is ready.",
+    "export_gone": "This file is no longer here. Make a new one.",
+    "statement_too_long": "There are too many entries for one statement. Choose shorter dates."
   },
   "auth": {
     "password": "Password",
@@ -134,7 +137,9 @@
       "accounts": "Accounts",
       "approvals": "Approvals",
       "settings": "Settings",
-      "gst": "GST"
+      "gst": "GST",
+      "home": "Home",
+      "reports": "Reports"
     },
     "receipts": "Money received",
     "payments": "Money paid",
@@ -176,7 +181,12 @@
     "gstRates": "GST rates",
     "taxPayments": "Tax payments",
     "eDocuments": "E-invoices",
-    "gstr2b": "Supplier data from the GST portal (GSTR-2B)"
+    "gstr2b": "Supplier data from the GST portal (GSTR-2B)",
+    "home": "Home",
+    "reports": "Reports",
+    "exports": "Exports and Tally",
+    "profitLoss": "Profit and loss",
+    "balanceSheet": "Balance sheet"
   },
   "roles": {
     "owner": "Owner",
@@ -360,7 +370,10 @@
       "interest": "Interest (₹)",
       "reference_number": "Number from the portal",
       "problem": "Problem",
-      "cancel_reason": "Reason for cancelling"
+      "cancel_reason": "Reason for cancelling",
+      "year": "Year",
+      "finished_at": "Finished",
+      "setup_hidden": "First steps hidden"
     },
     "values": {
       "yes": "Yes",
@@ -437,7 +450,8 @@
       "input_document": "GST credit of a purchase",
       "gst_setoff": "use of GST credit",
       "tax_payment": "tax payment",
-      "e_document": "e-invoice or e-way bill"
+      "e_document": "e-invoice or e-way bill",
+      "export_job": "Export"
     },
     "system": "The system"
   },
@@ -755,7 +769,7 @@
     "noPrices": "No special prices yet. The standard price applies to every item."
   },
   "search": {
-    "label": "Find a customer, supplier or item",
+    "label": "Find a name, item or document number",
     "none": "Nothing found.",
     "customer": "Customer",
     "supplier": "Supplier",
@@ -975,7 +989,17 @@
     "cr": "{amount} Cr",
     "choose": "Choose an account, a customer or a supplier.",
     "entry": "Entry",
-    "statementOf": "Statement of {name}"
+    "statementOf": "Statement of {name}",
+    "now": "These dates",
+    "yearBefore": "A year before",
+    "asOf": "On",
+    "grossProfit": "Gross profit",
+    "grossLoss": "Gross loss",
+    "netProfit": "Net profit",
+    "netLoss": "Net loss",
+    "totalAssets": "Total: what the company has",
+    "profitThisYear": "Profit this year",
+    "totalLiabilities": "Total: where it came from"
   },
   "chart": {
     "add": "Add account",
@@ -995,7 +1019,8 @@
       "cost_of_sales": "Cost of sales",
       "direct_expense": "Direct expenses",
       "indirect_expense": "Indirect expenses"
-    }
+    },
+    "totalOf": "Total: {name}"
   },
   "opening": {
     "help": "Enter each account's balance on the day your books start here. Take it from the last trial balance of your old software.",
@@ -1142,7 +1167,8 @@
       "transfer": "Move between warehouses",
       "count": "Count and report differences",
       "adjust": "Correct stock",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "export_all": "Take a full copy of all data"
     }
   },
   "supplierBank": {
@@ -1157,7 +1183,8 @@
     "none": "No notifications yet.",
     "approval_requested": "Waiting for your approval: {what}",
     "approval_approved": "Approved: {what}",
-    "approval_rejected": "Rejected: {what}"
+    "approval_rejected": "Rejected: {what}",
+    "export_ready": "Your export is ready to download."
   },
   "errorDetails": {
     "not_enough_stock": "{name}: only {left} there",
@@ -1407,7 +1434,9 @@
     "roundTotal": "Round the total of invoices to whole rupees",
     "overdueHelp": "Leave it empty to sell whatever is overdue.",
     "printed": "Printed on every invoice.",
-    "eInvoice": "Send invoices to the e-invoice portal"
+    "eInvoice": "Send invoices to the e-invoice portal",
+    "newInvoice": "New invoice",
+    "shareStatement": "Here is your account with us: {url}"
   },
   "gst": {
     "parts": {
@@ -1521,5 +1550,153 @@
     "onlyProblems": "Only those with a problem",
     "noProblems": "No problems.",
     "empty": "Nothing was sent to the portal yet."
+  },
+  "home": {
+    "salesToday": "Sales today, with GST",
+    "salesMonth": "Sales this month, with GST",
+    "lastMonth": "Last month: ₹{amount}",
+    "receivable": "Customers owe you",
+    "overdue": "Late: ₹{amount}",
+    "payable": "You owe suppliers",
+    "dueSoon": "Due within a week: ₹{amount}",
+    "bank": "In the bank",
+    "cash": "Cash: ₹{amount}",
+    "toDo": "To do",
+    "nothing": "Nothing needs your attention.",
+    "approvals": "{count, plural, one {# approval waits for you} other {# approvals wait for you}}",
+    "failedEDocuments": "{count, plural, one {# e-invoice was refused} other {# e-invoices were refused}}",
+    "lowStock": "{count, plural, one {# item to order} other {# items to order}}"
+  },
+  "start": {
+    "title": "Get started",
+    "help": "Do these once. You can leave any step for later and come back from the home page.",
+    "progress": "{done} of {all} steps are done. Next:",
+    "done": "Done",
+    "allDone": "Everything is ready.",
+    "later": "Do this later",
+    "hide": "Hide these steps",
+    "fromExcel": "Bring from Excel",
+    "byHand": "Enter by hand",
+    "open": "Open",
+    "booksFrom": "Books start on",
+    "booksFromHelp": "The first day you will keep accounts here. You cannot change it after the first entry.",
+    "steps": {
+      "company": {
+        "name": "Your company and GST",
+        "why": "This is printed on your invoices, and decides which GST applies."
+      },
+      "items": {
+        "name": "Your items",
+        "why": "What you buy and sell, with units and prices."
+      },
+      "customers": {
+        "name": "Your customers",
+        "why": "Names, phone numbers, GSTIN and addresses. Suppliers can be brought in the same way."
+      },
+      "opening": {
+        "name": "Opening balances and unpaid bills",
+        "why": "Bank and cash balances, and bills that are not paid yet, from your old accounts."
+      },
+      "stock": {
+        "name": "Opening stock",
+        "why": "What is in your godown today, and what it cost."
+      },
+      "rates": {
+        "name": "GST rates",
+        "why": "Give every item its GST rate. Ask your CA if you are not sure."
+      },
+      "team": {
+        "name": "Your team",
+        "why": "Invite the people who work with you. Each role sees only what it needs."
+      },
+      "invoice": {
+        "name": "Your first invoice",
+        "why": "Choose a customer and items, then post. Alt+N opens a new invoice from any page."
+      }
+    }
+  },
+  "library": {
+    "title": "Reports",
+    "none": "There are no reports for your role.",
+    "choose": "Report",
+    "empty": "Nothing found for this choice.",
+    "part": "The first {shown} of {count} rows. Totals count all of them. Download Excel to see the rest.",
+    "names": {
+      "sales_register": "Sales register",
+      "sales_by_customer": "Sales by customer",
+      "sales_by_item": "Sales by item",
+      "sales_by_month": "Sales by month",
+      "purchase_register": "Purchase register",
+      "purchases_by_supplier": "Purchases by supplier",
+      "purchases_by_item": "Purchases by item",
+      "money_register": "Money received and paid",
+      "stock_value": "Stock value",
+      "stock_summary": "Stock in and out",
+      "slow_items": "Slow items"
+    },
+    "about": {
+      "sales_register": "Every invoice, credit note and debit note.",
+      "sales_by_customer": "Who bought how much, less returns.",
+      "sales_by_item": "What sold, less returns.",
+      "sales_by_month": "How sales move from month to month.",
+      "purchase_register": "Every supplier bill and return.",
+      "purchases_by_supplier": "Goods billed by each supplier, less returns.",
+      "purchases_by_item": "Goods billed, less returns.",
+      "money_register": "Every receipt and payment that was not cancelled.",
+      "stock_value": "What your stock cost, on any day.",
+      "stock_summary": "Opening stock, what came in, what went out, and what is left.",
+      "slow_items": "Items in stock that have not sold for the longest time."
+    },
+    "columns": {
+      "date": "Date",
+      "month": "Month",
+      "number": "Number",
+      "supplierNumber": "Supplier's number",
+      "party": "Name",
+      "gstin": "GSTIN",
+      "item": "Item",
+      "unit": "Unit",
+      "mode": "How",
+      "reference": "Reference",
+      "invoices": "Invoices",
+      "quantity": "Quantity",
+      "taxable": "Value before GST",
+      "gst": "GST",
+      "total": "Total",
+      "cost": "Cost",
+      "profit": "Profit",
+      "margin": "Profit %",
+      "rate": "Average cost",
+      "value": "Value",
+      "received": "Received",
+      "paid": "Paid",
+      "opening": "Opening",
+      "in": "In",
+      "out": "Out",
+      "closing": "Closing",
+      "lastSold": "Last sold",
+      "days": "Days since"
+    }
+  },
+  "exports": {
+    "title": "Exports and Tally",
+    "tally": "Tally",
+    "tallyHelp": "Ledgers and vouchers of one financial year, for your CA to import. Stock items are not included. Try it in a test company in Tally first.",
+    "tallyOf": "Tally, {year}",
+    "year": "Financial year",
+    "makeTally": "Make the file",
+    "full": "Full copy of your data",
+    "fullHelp": "Everything stored for your company, as files that open in Excel. It holds bank account numbers and personal details, so keep it safe.",
+    "makeFull": "Make a full copy",
+    "files": "Files",
+    "kept": "Files are deleted after {days} days.",
+    "none": "No files yet.",
+    "size": "{kb} KB",
+    "download": "Download",
+    "status": {
+      "working": "Being made",
+      "failed": "Failed. Try again",
+      "expired": "Deleted"
+    }
   }
 }

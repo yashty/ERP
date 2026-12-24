@@ -3,7 +3,8 @@ import { Prisma, PrismaClient } from '../generated/prisma/client.ts';
 import { config } from './config.ts';
 
 /** Types only: modules reach the database through withTenant(). */
-export type { ImportJob as ImportJobRow, Prisma } from '../generated/prisma/client.ts';
+export type { ImportJob as ImportJobRow } from '../generated/prisma/client.ts';
+export { Prisma };
 
 /**
  * The client stays private to this file. All access goes through the functions below, so
@@ -21,10 +22,16 @@ export interface Actor {
   requestId?: string | undefined;
 }
 
+interface TxOptions {
+  timeout: number;
+  /** Every query sees the data as it was at the start. */
+  isolationLevel?: 'RepeatableRead';
+}
+
 async function run<T>(
   settings: Record<string, string>,
   work: (tx: Tx) => Promise<T>,
-  options?: { timeout: number },
+  options?: TxOptions,
 ): Promise<T> {
   return client.$transaction(async (tx) => {
     // `true` limits each setting to this transaction, so a pooled connection cannot
@@ -43,7 +50,7 @@ export function withTenant<T>(
   actor: Actor,
   work: (tx: Tx) => Promise<T>,
   /** Jobs may need longer than the 15 seconds a request gets. */
-  options?: { timeout: number },
+  options?: TxOptions,
 ): Promise<T> {
   return run(
     {

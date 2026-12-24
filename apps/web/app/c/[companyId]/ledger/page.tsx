@@ -1,5 +1,5 @@
 'use client';
-import type { Account, LedgerPage as Page } from '@erp/shared';
+import type { Account, LedgerPage as Page, Party } from '@erp/shared';
 import { useTranslations } from 'next-intl';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
@@ -7,6 +7,7 @@ import { useCompany } from '../../../../components/company.tsx';
 import { DownloadButton } from '../../../../components/download.tsx';
 import { JournalDialog } from '../../../../components/journal.tsx';
 import { AccountOptions, RangePicker } from '../../../../components/pickers.tsx';
+import { ShareButtons } from '../../../../components/sales.tsx';
 import { ErrorNote, Loading } from '../../../../components/ui.tsx';
 import { presetRange, rupees, useFormat } from '../../../../lib/format.ts';
 import { useLoad, usePages } from '../../../../lib/hooks.ts';
@@ -34,7 +35,10 @@ function Ledger() {
     <>
       <div className="row between">
         <h1>{t('nav.ledger')}</h1>
+        <div className="row">
+        {partyId && can('receipts.view') ? <Statement partyId={partyId} range={range} /> : null}
         {accountId || partyId ? <DownloadButton path={`${path}/ledger/export?${query}`} /> : null}
+        </div>
       </div>
       <div className="row">
         {can('accounts.view') ? (
@@ -52,6 +56,14 @@ function Ledger() {
       {accountId || partyId ? <Entries query={`${path}/ledger?${query}`} from={range.from} to={range.to} /> : <p className="muted">{t('reports.choose')}</p>}
     </>
   );
+}
+
+/** Printing and sharing, for customers. */
+function Statement({ partyId, range }: { partyId: string; range: { from: string; to: string } }) {
+  const { path, can } = useCompany();
+  const { data } = useLoad<Party>(`${path}/parties/${partyId}`);
+  if (!data?.isCustomer) return null;
+  return <ShareButtons resource="parties" statement={range} mayShare={can('receipts.create')} document={{ id: partyId, number: null, phone: data.phone }} />;
 }
 
 function Entries({ query, from, to }: { query: string; from: string; to: string }) {

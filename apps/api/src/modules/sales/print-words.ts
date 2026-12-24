@@ -48,6 +48,18 @@ const en = {
   eInvoice: 'E-invoice number (IRN)',
   eWayBill: 'E-way bill number',
   state: 'State',
+  statement: 'Statement of account',
+  opening: 'Opening balance',
+  closing: 'Balance to pay',
+  credit: 'Balance in your favour',
+  entry: 'Entry',
+  charged: 'Billed',
+  received: 'Received',
+  balance: 'Balance',
+  receipt: 'Payment received',
+  payment: 'Payment made',
+  other: 'Adjustment',
+  bill: 'Purchase from you',
 };
 export type PrintWords = typeof en;
 const hi: PrintWords = {
@@ -96,6 +108,18 @@ const hi: PrintWords = {
   eInvoice: 'ई-इनवॉइस नंबर (IRN)',
   eWayBill: 'ई-वे बिल नंबर',
   state: 'राज्य',
+  statement: 'खाते का विवरण',
+  opening: 'शुरुआती बाकी',
+  closing: 'कुल बाकी',
+  credit: 'आपके जमा',
+  entry: 'विवरण',
+  charged: 'बिल',
+  received: 'प्राप्त',
+  balance: 'बाकी',
+  receipt: 'भुगतान मिला',
+  payment: 'भुगतान किया',
+  other: 'समायोजन',
+  bill: 'आपसे खरीद',
 };
 export const WORDS: Record<PrintLanguage, PrintWords> = { en, hi };
 

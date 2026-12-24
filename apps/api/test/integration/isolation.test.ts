@@ -1,12 +1,14 @@
 import { randomUUID } from 'node:crypto';
-import { todayInIndia } from '@erp/shared';
+import { REPORTS, todayInIndia } from '@erp/shared';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { routes } from '../../src/app.ts';
 import { withTenant } from '../../src/kernel/db.ts';
 import { issueNumber } from '../../src/kernel/numbering.ts';
 import { runImport } from '../../src/modules/masters/index.ts';
+import { makeExport } from '../../src/modules/reporting/exports.ts';
+import { fullExport } from '../../src/modules/reporting/full-export.ts';
 import { addMember, asTenant, Company, errorCode, Person, Seller } from '../helpers.ts';
-import { asBuffer, makeExcel, readSheetOrEmpty, upload } from '../excel-helpers.ts';
+import { asBuffer, makeExcel, readSheetOrEmpty, unzipAll, upload } from '../excel-helpers.ts';
 
 let alice: Person;
 let bob: Person;
@@ -50,6 +52,13 @@ const QUERIES: Record<string, string> = {
   [`get ${C}/journals`]: `?${DATES}`,
   [`get ${C}/ledger`]: `?${DATES}&partyId=${NIL}`,
   [`get ${C}/ledger/export`]: `?${DATES}&partyId=${NIL}`,
+  [`get ${C}/profit-and-loss`]: `?${DATES}`,
+  [`get ${C}/profit-and-loss/export`]: `?${DATES}`,
+  [`get ${C}/balance-sheet`]: `?asOf=${TODAY}`,
+  [`get ${C}/balance-sheet/export`]: `?asOf=${TODAY}`,
+  [`get ${C}/reports/{report}`]: `?${DATES}`,
+  [`get ${C}/reports/{report}/export`]: `?${DATES}`,
+  [`get ${C}/parties/{partyId}/statement/pdf`]: `?${DATES}`,
   [`get ${C}/trial-balance`]: `?${DATES}`,
   [`get ${C}/trial-balance/export`]: `?${DATES}`,
   [`get ${C}/dues`]: '?side=receivable',
@@ -163,6 +172,9 @@ const BODIES: Record<string, object> = {
   [`post ${C}/gst-credit/accept`]: { date: TODAY, documents: [{ documentId: NIL, lineId: null, note: 'Taken over' }] },
   [`post ${C}/gst-credit/{documentId}/undo`]: CANCEL,
   [`post ${C}/e-documents/{eDocumentId}/cancel`]: { reason: 'Taken over' },
+  [`put ${C}/setup`]: { hidden: true },
+  [`post ${C}/exports`]: { kind: 'full' },
+  [`post ${C}/parties/{partyId}/statement/link`]: { from: TODAY, to: TODAY },
   [`put ${C}/roles`]: { code: 'sales', permissions: ['audit.view'], rowVersion: 1 },
 };
 
@@ -244,6 +256,8 @@ const TABLES = [
   'gst_setoff',
   'tax_payment',
   'e_document',
+  'export_job',
+  'export_file',
 ];
 
 async function snapshot(tenantId: string, userId: string): Promise<string> {
@@ -373,6 +387,8 @@ beforeAll(async () => {
   await asTenant(companyB, bob.userId, `INSERT INTO gstr2b_line (id, tenant_id, supplier_gstin, supplier_name, document_kind, document_number, document_date, taxable, created_by)
     VALUES (gen_random_uuid(), $1, '27SECRT1234K1Z9', 'Secret', 'invoice', 'Secret', current_date, 1, $2)`, [companyB, bob.userId]);
   const count = await b.send<{ id: string }>('post', 'counts', { date: TODAY, warehouseId, groupId: null, notes: 'Secret' });
+  const exported = await b.send<{ id: string }>('post', 'exports', { kind: 'full' });
+  await withTenant(companyB, { userId: bob.userId }, (tx) => makeExport(tx, companyB, { exportId: exported.id }, { userId: bob.userId }));
   const pick = async (sql: string) => first(await asTenant<{ id: string }>(companyB, null, sql)).id;
   idsOfB = {
     accountId: accounts.bank ?? '',
@@ -403,6 +419,9 @@ beforeAll(async () => {
     transferId: transfer.id,
     adjustmentId: adjustment.id,
     countId: count.id,
+    exportId: exported.id,
+    // Not an id: every company has the same reports. What they show is tested below.
+    report: 'sales_register',
     // Not an id, but the row exists only in B's import.
     rowNumber: '2',
     warehouseId,
@@ -449,7 +468,7 @@ describe('every company endpoint keeps companies apart', () => {
       expect(await snapshot(companyB, bob.userId)).toBe(before);
     });
 
-    if (/\{(?!companyId)\w+\}/.test(route.path)) {
+    if (/\{(?!companyId|report\})\w+\}/.test(route.path)) {
       it(`${name}: ids from another company do not work inside your own`, async () => {
         const before = await snapshot(companyB, bob.userId);
         const res = await call(fill({ ...idsOfB, companyId: companyA }));
@@ -468,7 +487,7 @@ describe('every company endpoint keeps companies apart', () => {
       const path = route.path.replace('{companyId}', companyA) + query;
       const res = await alice.get(path).buffer(true).expect(200);
       if (route.download) continue; // Files are opened in the next test.
-      const ids = Object.entries(idsOfB).filter(([name]) => name !== 'rowNumber');
+      const ids = Object.entries(idsOfB).filter(([name]) => !['rowNumber', 'report'].includes(name));
       for (const [, id] of ids) expect(JSON.stringify(res.body)).not.toContain(id);
       expect(JSON.stringify(res.body)).not.toContain('Secret');
     }
@@ -493,6 +512,20 @@ describe('links and files', () => {
       expect(await download(bob, companyB, path)).toContain('Secret');
       expect(await download(alice, companyA, path)).not.toContain('Secret');
     }
+  });
+
+  it('every report, and a full copy, holds only your own company', async () => {
+    const run = async (who: Person, company: string, report: string) =>
+      JSON.stringify((await who.get(`/companies/${company}/reports/${report}?from=2020-04-01&to=${TODAY}`).expect(200)).body);
+    for (const report of REPORTS) {
+      if (report !== 'sales_by_month') expect(await run(bob, companyB, report), report).toContain('Secret');
+      expect(await run(alice, companyA, report), report).not.toContain('Secret');
+    }
+    const copy = async (company: string, userId: string) => unzipAll(await withTenant(company, { userId }, (tx) => fullExport(tx, company)));
+    expect(await copy(companyB, bob.userId)).toContain('Secret');
+    const mine = await copy(companyA, alice.userId);
+    expect(mine).toContain(companyA);
+    for (const other of ['Secret', companyB, bob.userId]) expect(mine).not.toContain(other);
   });
 
   it('refuses to link a record to something in another company', async () => {

@@ -19,3 +19,4 @@
 | [0013](0013-ledger-and-approvals.md) | Ledger, money and approvals |
 | [0014](0014-stock-and-purchases.md) | Stock and purchases |
 | [0015](0015-sales-and-tax.md) | Sales and GST |
+| [0016](0016-reports-and-exports.md) | Reports, exports and Tally |

@@ -30,7 +30,7 @@ function Companies() {
   const create = async (event: FormEvent) => {
     event.preventDefault();
     const company = await run<Session['companies'][number]>('POST', '/companies', { name });
-    if (company) router.push(`/c/${company.id}`);
+    if (company) router.push(`/c/${company.id}/start`);
   };
   return (
     <main id="main">

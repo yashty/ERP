@@ -45,24 +45,25 @@ export const patchLine = (lines: DraftItem[], key: string, part: (line: DraftIte
   lines.map((line) => (line.key === key ? { ...line, ...part(line) } : line));
 
 /** Print and WhatsApp for a document on paper. */
-export function useSharing(resource: string) {
+export function useSharing(resource: string, statement?: { from: string; to: string }) {
   const { path } = useCompany();
   const locale = useLocale();
   const t = useTranslations('sales');
   const [error, setError] = useState<ApiError>();
+  const base = (id: string) => `${path}/${resource}/${id}${statement ? '/statement' : ''}`;
   return {
     error,
-    print: (id: string) => window.open(`/api/v1${path}/${resource}/${id}/pdf?language=${locale}`, '_blank'),
+    print: (id: string) => window.open(`/api/v1${base(id)}/pdf?${new URLSearchParams({ language: locale, ...statement })}`, '_blank'),
     /** Opens WhatsApp with a message ready. The person presses send there. */
     whatsapp: (document: { id: string; number: string | null; phone: string | null }) => {
       setError(undefined);
       // Opened at once: browsers block windows that open after waiting for the server.
       const tab = window.open('', '_blank');
-      api<{ url: string }>(`${path}/${resource}/${document.id}/link`, { method: 'POST' }).then(
+      api<{ url: string }>(`${base(document.id)}/link`, { method: 'POST', ...(statement ? { body: statement } : {}) }).then(
         ({ url }) => {
           const digits = (document.phone ?? '').replaceAll(/\D/g, '');
           const to = digits.length === 10 ? `91${digits}` : digits;
-          const target = `https://wa.me/${to}?${new URLSearchParams({ text: t('shareText', { number: document.number ?? '', url }) })}`;
+          const target = `https://wa.me/${to}?${new URLSearchParams({ text: t(statement ? 'shareStatement' : 'shareText', { number: document.number ?? '', url }) })}`;
           if (tab) tab.location.href = target;
           else window.location.assign(target);
         },
@@ -74,9 +75,9 @@ export function useSharing(resource: string) {
     },
   };
 }
-export function ShareButtons(props: { resource: string; mayShare: boolean; document: { id: string; number: string | null; phone?: string | null } }) {
+export function ShareButtons(props: { resource: string; mayShare: boolean; statement?: { from: string; to: string }; document: { id: string; number: string | null; phone?: string | null } }) {
   const t = useTranslations('sales');
-  const { print, whatsapp, error } = useSharing(props.resource);
+  const { print, whatsapp, error } = useSharing(props.resource, props.statement);
   const { document } = props;
   return (
     <>

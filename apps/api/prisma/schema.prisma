@@ -82,6 +82,8 @@ model Tenant {
   gstSetoffRows GstSetoff[]
   taxPaymentRows TaxPayment[]
   eDocumentRows EDocument[]
+  exportJobRows ExportJob[]
+  exportFileRows ExportFile[]
 
   @@map("tenant")
 }
@@ -276,6 +278,7 @@ model CompanyProfile {
   city       String?
   stateCode  String?  @map("state_code")
   pincode    String?
+  setupHidden Boolean @default(false) @map("setup_hidden")
   rowVersion Int      @default(1) @map("row_version")
   createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   createdBy  String   @map("created_by") @db.Uuid
@@ -1655,6 +1658,7 @@ model SalesNote {
 
   @@unique([tenantId, id])
   @@index([tenantId, invoiceId], map: "sales_note_invoice_idx")
+  @@index([tenantId, noteDate], map: "sales_note_date_idx")
   @@map("sales_note")
 }
 
@@ -1693,6 +1697,8 @@ model ShareLink {
   tenantId     String    @map("tenant_id") @db.Uuid
   documentType String    @map("document_type")
   documentId   String    @map("document_id") @db.Uuid
+  fromDate     DateTime? @map("from_date") @db.Date
+  toDate       DateTime? @map("to_date") @db.Date
   expiresAt    DateTime  @map("expires_at") @db.Timestamptz(3)
   createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   createdBy    String    @map("created_by") @db.Uuid
@@ -1858,4 +1864,37 @@ model EDocument {
 
   @@unique([tenantId, id])
   @@map("e_document")
+}
+
+model ExportJob {
+  id         String    @id @default(uuid(7)) @db.Uuid
+  tenantId   String    @map("tenant_id") @db.Uuid
+  kind       String
+  year       Int?
+  eventId    String?   @map("event_id") @db.Uuid
+  fileName   String?   @map("file_name")
+  size       Int?
+  finishedAt DateTime? @map("finished_at") @db.Timestamptz(3)
+  expiresAt  DateTime? @map("expires_at") @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy  String    @map("created_by") @db.Uuid
+
+  tenant Tenant      @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  file   ExportFile?
+
+  @@unique([tenantId, id])
+  @@map("export_job")
+}
+
+/// The finished file. Deleted when it expires.
+model ExportFile {
+  tenantId String @map("tenant_id") @db.Uuid
+  exportId String @map("export_id") @db.Uuid
+  data     Bytes
+
+  tenant Tenant    @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  job    ExportJob @relation(fields: [tenantId, exportId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([tenantId, exportId])
+  @@map("export_file")
 }

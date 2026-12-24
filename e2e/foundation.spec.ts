@@ -19,7 +19,7 @@ test('sign up, create a company, invite a colleague, and see what each may do', 
   await expect(page).toHaveURL(/\/companies$/);
   await page.getByLabel('Company name').fill('Sharma Traders');
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('heading', { name: 'Invoices' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Get started' })).toBeVisible();
   await page.getByRole('link', { name: 'Settings' }).click();
   await page.getByRole('link', { name: 'Users' }).click();
   await expect(page.getByRole('heading', { name: 'Users' })).toBeVisible();
@@ -41,7 +41,7 @@ test('sign up, create a company, invite a colleague, and see what each may do', 
   await ravi.getByRole('link', { name: 'Create an account' }).click();
   ravi = await register(inbox, ravi, clerk, 'Ravi Kumar');
   await ravi.getByRole('button', { name: 'Join' }).click();
-  await expect(ravi.getByRole('heading', { name: 'Invoices' })).toBeVisible();
+  await expect(ravi.getByRole('heading', { name: 'Home' })).toBeVisible();
   await ravi.getByRole('link', { name: 'Settings' }).click();
   await ravi.getByRole('link', { name: 'Number series' }).click();
   await expect(ravi.getByRole('heading', { name: 'Number series' })).toBeVisible();

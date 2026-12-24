@@ -7,6 +7,7 @@ import { createContext, use } from 'react';
  * every request.
  */
 export const NAV = [
+  { section: 'home', pages: [{ key: 'home', permission: null }] },
   {
     section: 'sales',
     pages: [
@@ -53,6 +54,8 @@ export const NAV = [
       { key: 'day-book', label: 'dayBook', permission: 'accounts.view' },
       { key: 'ledger', permission: 'accounts.view' },
       { key: 'trial-balance', label: 'trialBalance', permission: 'accounts.view' },
+      { key: 'profit-loss', label: 'profitLoss', permission: 'accounts.view' },
+      { key: 'balance-sheet', label: 'balanceSheet', permission: 'accounts.view' },
       { key: 'transfers', permission: 'accounts.view' },
       { key: 'bank', permission: 'accounts.view' },
       { key: 'chart', permission: 'accounts.view' },
@@ -68,6 +71,13 @@ export const NAV = [
       { key: 'tax-payments', label: 'taxPayments', permission: 'gst.view' },
       { key: 'gst-rates', label: 'gstRates', permission: 'items.view' },
       { key: 'e-documents', label: 'eDocuments', permission: 'gst.view' },
+    ],
+  },
+  {
+    section: 'reports',
+    pages: [
+      { key: 'reports', permission: null },
+      { key: 'exports', permission: 'data.export' },
     ],
   },
   { section: 'approvals', pages: [{ key: 'approvals', permission: null }] },

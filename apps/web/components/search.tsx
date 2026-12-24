@@ -21,6 +21,7 @@ export function SuggestBox(props: {
   onEmptyEnter?: () => void;
 }) {
   const t = useTranslations('search');
+  const types = useTranslations('series');
   const { find } = props;
   const input = useRef<HTMLInputElement>(null);
   const [text, setText] = useState('');
@@ -134,7 +135,9 @@ export function SuggestBox(props: {
               <span>
                 {result.name} <span className="small muted">{result.detail}</span>
               </span>
-              <span className="tag">{t(result.kind)}</span>
+              <span className="tag">
+                {result.kind === 'customer' || result.kind === 'supplier' || result.kind === 'item' ? t(result.kind) : types(`types.${result.kind}`)}
+              </span>
             </li>
           ))}
         </ul>
@@ -143,7 +146,21 @@ export function SuggestBox(props: {
   );
 }
 
-const PAGE = { customer: 'customers', supplier: 'suppliers', item: 'items' } as const;
+const PAGE: Record<Result['kind'], string> = {
+  customer: 'customers',
+  supplier: 'suppliers',
+  item: 'items',
+  sales_invoice: 'invoices',
+  sales_order: 'sales-orders',
+  quotation: 'quotations',
+  delivery: 'deliveries',
+  credit_note: 'sales-notes',
+  debit_note: 'sales-notes',
+  purchase_order: 'purchase-orders',
+  goods_receipt: 'goods-receipts',
+  supplier_bill: 'bills',
+  purchase_return: 'purchase-returns',
+};
 
 export function GlobalSearch({ companyId }: { companyId: string }) {
   const t = useTranslations('search');

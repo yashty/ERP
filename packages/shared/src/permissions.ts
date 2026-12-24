@@ -21,6 +21,7 @@ export const PERMISSIONS = [
   'imports.view',
   'imports.manage',
   'data.export',
+  'data.export_all',
   'accounts.view',
   'accounts.manage',
   'journals.post',

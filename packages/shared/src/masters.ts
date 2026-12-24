@@ -213,9 +213,14 @@ export const partyPageSchema = page(partySchema);
 // Search ----------------------------------------------------------------------------------
 
 export const searchQuerySchema = z.object({ q: z.string().trim().min(1).max(100) });
+/** Documents that the search box finds by their number. */
+export const FOUND_DOCUMENTS = [
+  'sales_invoice', 'sales_order', 'quotation', 'delivery', 'credit_note', 'debit_note', 'purchase_order', 'goods_receipt',
+  'supplier_bill', 'purchase_return',
+] as const;
 export const searchResultSchema = z.array(
   z.object({
-    kind: z.enum(['customer', 'supplier', 'item']),
+    kind: z.enum(['customer', 'supplier', 'item', ...FOUND_DOCUMENTS]),
     id,
     name: z.string(),
     /** Something to tell similar names apart: a GSTIN, phone or code. */

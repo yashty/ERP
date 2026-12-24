@@ -25,7 +25,9 @@ export function Bell({ companyId }: { companyId: string }) {
   }, [path, reload]);
   const show = async () => {
     setOpen(true);
-    if (data?.unread && (await run('POST', `${base}/read`))) reload();
+    // Something may have come in since this page was opened.
+    await run('POST', `${base}/read`);
+    reload();
   };
   const describe = ({ type, documentType, name, amount }: Notification) => {
     const what = [
@@ -58,7 +60,7 @@ export function Bell({ companyId }: { companyId: string }) {
                   className="link"
                   onClick={() => {
                     setOpen(false);
-                    router.push(`/c/${companyId}/approvals`);
+                    router.push(`/c/${companyId}/${item.type === 'export_ready' ? 'exports' : 'approvals'}`);
                   }}
                 >
                   {describe(item)}

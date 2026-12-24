@@ -13,4 +13,5 @@ export {
   reverseJournal,
 } from './ledger.ts';
 export { openingStatus } from './journals.ts';
-export { onRecordCheck } from './reports.ts';
+export { ledger, onRecordCheck } from './reports.ts';
+export { accountNumberOf } from './supplier-bank.ts';

@@ -1,4 +1,5 @@
 import {
+  dateRangeSchema,
   cancelSchema,
   createdSchema,
   createDeliverySchema,
@@ -46,6 +47,7 @@ import {
 } from './orders.ts';
 import { createShareLink, openShareLink, printed } from './print.ts';
 import { PRINT_LANGUAGES } from './print-words.ts';
+import { printedStatement } from './statement.ts';
 import { customerTerms, getSalesSetting, salePrice, updateSalesSetting } from './terms.ts';
 
 const C = '/companies/{companyId}';
@@ -163,7 +165,7 @@ export const salesRoutes: RouteInfo[] = [
     params: z.object({ salesOrderId: z.uuid() }),
     response: shareLinkSchema,
     status: 201,
-    handler: ({ params, ...ctx }) => createShareLink(ctx, 'sales_order', params.salesOrderId),
+    handler: ({ params, ...ctx }) => createShareLink(ctx, { type: 'sales_order', id: params.salesOrderId }),
   }),
   companyRoute(loadPermissions, {
     method: 'get',
@@ -279,7 +281,7 @@ export const salesRoutes: RouteInfo[] = [
     params: z.object({ invoiceId: z.uuid() }),
     response: shareLinkSchema,
     status: 201,
-    handler: ({ params, ...ctx }) => createShareLink(ctx, 'sales_invoice', params.invoiceId),
+    handler: ({ params, ...ctx }) => createShareLink(ctx, { type: 'sales_invoice', id: params.invoiceId }),
   }),
   companyRoute(loadPermissions, {
     method: 'post',
@@ -339,7 +341,29 @@ export const salesRoutes: RouteInfo[] = [
     params: z.object({ noteId: z.uuid() }),
     response: shareLinkSchema,
     status: 201,
-    handler: ({ params, ...ctx }) => createShareLink(ctx, 'sales_note', params.noteId),
+    handler: ({ params, ...ctx }) => createShareLink(ctx, { type: 'sales_note', id: params.noteId }),
+  }),
+  companyRoute(loadPermissions, {
+    method: 'get',
+    path: `${C}/parties/{partyId}/statement/pdf`,
+    summary: "A customer's account as PDF",
+    permission: 'receipts.view',
+    params: z.object({ partyId: z.uuid() }),
+    query: printQuery.extend(dateRangeSchema.shape),
+    response: downloadSchema,
+    download: { contentType: PDF },
+    handler: ({ params, query: { language, ...range }, ...ctx }) => printedStatement(ctx, params.partyId, range, language),
+  }),
+  companyRoute(loadPermissions, {
+    method: 'post',
+    path: `${C}/parties/{partyId}/statement/link`,
+    summary: "A link to a customer's account",
+    permission: 'receipts.create',
+    params: z.object({ partyId: z.uuid() }),
+    body: dateRangeSchema,
+    response: shareLinkSchema,
+    status: 201,
+    handler: ({ params, body, ...ctx }) => createShareLink(ctx, { type: 'customer_statement', id: params.partyId, range: body }),
   }),
   linkRoute({
     path: '/shared/{token}',

@@ -67,7 +67,7 @@ export async function download(path: string): Promise<void> {
   if (!res.ok) throw errorOf(await res.json().catch(() => null));
   const link = document.createElement('a');
   link.href = URL.createObjectURL(await res.blob());
-  link.download = /filename="([^"]+)"/.exec(res.headers.get('Content-Disposition') ?? '')?.[1] ?? 'export.xlsx';
+  link.download = /filename="?([^";]+)/.exec(res.headers.get('Content-Disposition') ?? '')?.[1] ?? 'export.xlsx';
   link.click();
   URL.revokeObjectURL(link.href);
 }

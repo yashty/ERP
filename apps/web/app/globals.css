@@ -161,3 +161,15 @@ input[type="radio"] { width: 20px; height: 20px; min-height: 0; padding: 0; flex
 .break { overflow-wrap: anywhere; }
 h1:focus { outline: none; }
 textarea { font: inherit; padding: 8px 14px; border: 1px solid #8b96a3; border-radius: 6px; width: 100%; min-height: 96px; }
+.facts dt a { color: inherit; }
+.facts dd.note-line { font-size: 0.875rem; font-weight: 400; color: var(--muted); }
+.steps { margin: 0; padding: 0; list-style: none; counter-reset: step; display: grid; gap: 12px; }
+.steps > li { counter-increment: step; }
+.steps > li > button::before { content: counter(step) "."; margin-right: 6px; }
+.steps > li.done > button { font-weight: 400; }
+.steps > li > .tag { margin-left: 8px; }
+.statement .sum td { font-weight: 600; }
+.statement .strong td { border-top: 2px solid var(--ink); background: var(--page); }
+.statement tr:not(.sum) > td:first-child { padding-left: 28px; }
+.list:empty { display: none; }
+@media (max-width: 640px) { .cards td:empty { display: none; } }

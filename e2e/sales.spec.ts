@@ -134,6 +134,41 @@ test('a GST invoice in under a minute with the keyboard only, then print, return
   await page.getByLabel('Month', { exact: true }).fill(new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }).slice(0, 7));
   await expect(page.getByRole('row', { name: /^Sales, less credit notes 1,200\.00/ })).toBeVisible();
   await expect(page.getByRole('row', { name: /^CN\/.*Asha Stores.*-200\.00/ })).toBeVisible();
+
+  // The same figures everywhere else.
+  await page.getByRole('link', { name: 'Home', exact: true }).click();
+  await expect(page.locator('.facts > div', { hasText: 'Customers owe you' })).toContainText('₹1,400.00');
+  await go(page, 'Accounts', 'Profit and loss');
+  await expect(page.getByRole('row', { name: /^Gross profit 470\.00/ })).toBeVisible();
+  await go(page, 'Accounts', 'Balance sheet');
+  const sides = page.getByRole('row', { name: /^Total: (what the company has|where it came from)/ });
+  await expect(sides).toHaveCount(2);
+  const totals = await sides.allInnerTexts();
+  expect(new Set(totals.map((text) => text.split('\t')[1])).size).toBe(1);
+  await go(page, 'Reports', 'Reports');
+  await page.getByRole('link', { name: 'Sales by item' }).click();
+  await expect(page.getByRole('row', { name: /^Basmati rice.*8.*800\.00/ })).toBeVisible();
+  await page.getByRole('searchbox', { name: 'Search' }).fill('toor');
+  await expect(page.getByRole('row', { name: /^Basmati rice/ })).toHaveCount(0);
+  await page.getByLabel('Report', { exact: true }).selectOption({ label: 'Sales register' });
+  await page.getByRole('link', { name: /^INV\// }).click();
+  await expect(page.getByRole('dialog', { name: /INV\// })).toBeVisible();
+  await page.getByRole('button', { name: 'Close' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  // Find the note by its number, from any page.
+  await page.keyboard.press('/');
+  await page.keyboard.type('00001');
+  await page.getByRole('option', { name: /CN\// }).first().click();
+  await expect(page.getByRole('dialog', { name: /CN\// })).toBeVisible();
+  await page.getByRole('button', { name: 'Close' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  // The customer's statement.
+  await page.getByRole('link', { name: 'Customer dues' }).click();
+  await page.getByRole('button', { name: 'Asha Stores' }).click();
+  await page.getByRole('link', { name: 'Statement' }).click();
+  const statement = page.context().waitForEvent('response', (response) => response.url().includes('/statement/pdf'));
+  await page.getByRole('button', { name: 'Print' }).click();
+  expect((await statement).status()).toBe(200);
   expect(problems).toEqual([]);
 });
 

@@ -4,12 +4,14 @@ import './modules/inventory/index.ts';
 import './modules/sales/index.ts';
 import { sendInvitationMail } from './modules/identity/index.ts';
 import { runImport } from './modules/masters/index.ts';
+import { makeExport } from './modules/reporting/index.ts';
 import { cancelEDocumentJob, submitEDocument } from './modules/tax/index.ts';
 
 /** What the worker does for each kind of event. */
 export const handlers: Handlers = {
   'invitation.created': sendInvitationMail,
   'import.confirmed': runImport,
+  'export.requested': makeExport,
   'e_document.submit': submitEDocument,
   'e_document.cancel': cancelEDocumentJob,
 };
