@@ -31,6 +31,7 @@ export default defineConfig({
   webServer: [
     { command: 'node apps/api/test/fake-razorpay.ts', wait: { stdout: /Fake Razorpay started/ }, cwd: root },
     { command: 'node apps/api/dist/server.js', url: 'http://localhost:4000/health/ready', cwd: root, reuseExistingServer, env: billing },
+    { command: 'node apps/api/dist/admin.js', url: 'http://localhost:4100/health/ready', cwd: root, reuseExistingServer, env: billing },
     { command: 'node apps/api/dist/worker.js', wait: { stdout: /Worker started/ }, cwd: root, env: billing },
     { command: 'npm run start -w @erp/web', url: 'http://localhost:3000', cwd: root, reuseExistingServer },
   ],

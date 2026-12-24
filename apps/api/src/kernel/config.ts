@@ -3,6 +3,7 @@ import { z } from 'zod';
 /** Defaults suit local development only. Production refuses to start with them. */
 const DEV = {
   DATABASE_URL: 'postgresql://erp_app:dev-only-app@localhost:5432/erp',
+  ADMIN_DATABASE_URL: 'postgresql://erp_admin:dev-only-admin@localhost:5432/erp',
   DISPATCHER_DATABASE_URL: 'postgresql://erp_dispatcher:dev-only-dispatcher@localhost:5432/erp',
   REDIS_URL: 'redis://localhost:6379',
   WEB_ORIGIN: 'http://localhost:3000',
@@ -11,6 +12,7 @@ const DEV = {
   SMTP_URL: 'smtp://localhost:1025',
   MAIL_FROM: 'ERP <no-reply@localhost>',
   E_DOCUMENT_PROVIDER: 'test',
+  LEAKED_PASSWORD_CHECK: 'off',
 };
 
 const schema = z.object({
@@ -32,6 +34,12 @@ const schema = z.object({
   MAIL_FROM: z.string(),
   /** Who files e-invoices. `test` makes up answers; no real provider is connected yet. */
   E_DOCUMENT_PROVIDER: z.enum(['none', 'test']).default('none'),
+  /** Only for the staff console (admin.ts). Connects as erp_admin. */
+  ADMIN_DATABASE_URL: z.string().default(''),
+  ADMIN_PORT: z.coerce.number().int().default(4100),
+  ADMIN_ORIGIN: z.url().default('http://localhost:4100'),
+  /** Ask Have I Been Pwned about new passwords. It gets 5 characters of a hash, never the password. */
+  LEAKED_PASSWORD_CHECK: z.enum(['on', 'off']).default('on'),
   /** `none`: the service is free, and nobody becomes read-only. */
   BILLING_PROVIDER: z.enum(['none', 'razorpay']).default('none'),
   RAZORPAY_KEY_ID: z.string().default(''),

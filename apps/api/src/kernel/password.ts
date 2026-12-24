@@ -1,5 +1,7 @@
-import { randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
-import { AppError } from '../../kernel/errors.ts';
+import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
+import { config } from './config.ts';
+import { AppError } from './errors.ts';
+import { logger } from './logger.ts';
 
 /**
  * scrypt at an OWASP-recommended setting (N=2^15, r=8, p=3), about 32 MB for each check. The
@@ -34,6 +36,35 @@ export async function checkPassword(password: string, stored: string | undefined
   const actual = await derive(password, Buffer.from(salt, 'base64url'), settings);
   return timingSafeEqual(actual, Buffer.from(hash, 'base64url')) && stored !== undefined;
 }
+
+/**
+ * Asks Have I Been Pwned whether a password is on a list of leaked ones. Only the first 5 characters of
+ * its SHA-1 hash leave us, which hundreds of other passwords share. If the service does not answer, the
+ * password is accepted: a problem there must not stop people from signing up.
+ */
+export async function assertNotLeaked(password: string): Promise<void> {
+  if (config.LEAKED_PASSWORD_CHECK === 'off') return;
+  const hash = createHash('sha1').update(password).digest('hex').toUpperCase();
+  let list: string;
+  try {
+    const res = await fetch(`https://api.pwnedpasswords.com/range/${hash.slice(0, 5)}`, {
+      // Padding hides from an onlooker how long the list is. Padded lines have the count 0.
+      headers: { 'Add-Padding': 'true', 'User-Agent': 'erp' },
+      signal: AbortSignal.timeout(2000),
+    });
+    if (!res.ok) throw new Error(`Status ${res.status}`);
+    list = await res.text();
+  } catch (error) {
+    logger.warn({ err: error }, 'The list of leaked passwords does not answer');
+    return;
+  }
+  if (isListed(hash.slice(5), list)) throw new AppError('password_leaked', 'This password was leaked somewhere');
+}
+export const isListed = (rest: string, list: string) =>
+  list.split('\n').some((line) => {
+    const [suffix, count] = line.trim().split(':');
+    return suffix === rest && Number(count) > 0;
+  });
 
 const OBVIOUS = ['password', 'qwertyuiop', '1234567890', 'iloveyou', 'letmein', 'welcome', 'admin'];
 

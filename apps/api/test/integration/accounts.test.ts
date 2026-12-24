@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { config } from '../../src/kernel/config.ts';
+import { readSession } from '../../src/kernel/session.ts';
+import { codeAt, stepAt } from '../../src/kernel/totp.ts';
 import { app, asTenant, errorCode } from '../helpers.ts';
 import { MailServer } from '../mail-server.ts';
 
@@ -154,5 +156,58 @@ describe('abuse', () => {
     expect(errorCode(await from())).toBe('csrf_failed');
     const res = await post('sign-up', { ...common, email: newEmail(), name: 'Asha', returnTo: '//evil.test' });
     expect(errorCode(res)).toBe('validation_failed');
+  });
+});
+
+describe('two-step login', () => {
+  async function withSecondStep() {
+    const { email, cookie } = await register();
+    const csrf = (await readSession(cookie.split('=')[1] ?? ''))?.csrfToken ?? '';
+    const send = (path: string, body: object) =>
+      request(app).post(`/api/v1/account/second-step/${path}`).set('Cookie', cookie).set('X-CSRF-Token', csrf).set('Idempotency-Key', randomUUID()).send(body);
+    expect(errorCode(await send('start', { password: 'not the password' }))).toBe('password_wrong');
+    const { secret, qr } = (await send('start', { password: PASSWORD }).expect(200)).body as { secret: string; qr: string[] };
+    expect(qr.every((row) => row.length === qr.length && /^[01]+$/.test(row))).toBe(true);
+    // Not on until the phone has shown one right code.
+    await signIn(email).expect(200);
+    expect(errorCode(await send('confirm', { code: '000000' }))).toBe('code_wrong');
+    const code = (step: number) => codeAt(secret, stepAt(new Date()) + step);
+    const { recoveryCodes } = (await send('confirm', { code: code(-1) }).expect(200)).body as { recoveryCodes: string[] };
+    return { email, send, code, secret, recoveryCodes };
+  }
+  const withCode = (email: string, code: string) => post('sign-in', { email, password: PASSWORD, code });
+
+  it('asks for a code after the right password only, and takes each code once', async () => {
+    const { email, code, secret, recoveryCodes } = await withSecondStep();
+    expect(errorCode(await signIn(email))).toBe('code_required');
+    expect(errorCode(await signIn(email, 'not the password'))).toBe('sign_in_failed');
+    expect(errorCode(await withCode(email, '000000'))).toBe('code_wrong');
+    const now = code(0);
+    const both = await Promise.all([withCode(email, now), withCode(email, now)]);
+    expect(both.map((r) => r.status).sort()).toEqual([200, 401]);
+    // A recovery code, for a lost phone, also works once.
+    expect((await withCode(email, recoveryCodes[0] ?? '')).status).toBe(200);
+    expect(errorCode(await withCode(email, recoveryCodes[0] ?? ''))).toBe('code_wrong');
+    // The secret is not readable in the database, and no other person can reach it.
+    const rows = await asTenant<{ secret: string }>(null, randomUUID(), 'SELECT secret FROM user_second_step');
+    expect(rows).toEqual([]);
+    expect(secret).toHaveLength(32);
+  });
+
+  it('a new password by email does not get around it', async () => {
+    const { email } = await withSecondStep();
+    await forgot(email).expect(200);
+    const res = await setPassword(lastToken(email), 'another lantern 8 monsoon').expect(200);
+    expect(res.body).toEqual({ returnTo: '/companies', signedIn: false });
+    expect(res.headers['set-cookie']).toBeUndefined();
+    expect(errorCode(await signIn(email, 'another lantern 8 monsoon'))).toBe('code_required');
+  });
+
+  it('turning it off needs the password and a code, and sends an email', async () => {
+    const { email, send, recoveryCodes } = await withSecondStep();
+    expect(errorCode(await send('stop', { password: PASSWORD, code: '000000' }))).toBe('code_wrong');
+    await send('stop', { password: PASSWORD, code: recoveryCodes[1] }).expect(200);
+    await signIn(email).expect(200);
+    expect(mailsTo(email).filter((m) => /Two-step login is (on|off)/.test(m))).toHaveLength(2);
   });
 });

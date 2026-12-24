@@ -2,32 +2,60 @@ import {
   acceptInvitationSchema,
   companySchema,
   companySummarySchema,
+  allowSupportSchema,
+  confirmSecondStepSchema,
   createCompanySchema,
   createInvitationSchema,
   forgotPasswordSchema,
   invitationSchema,
   type Locale,
   memberSchema,
+  recoveryCodesSchema,
   returnPathSchema,
+  secondStepSchema,
+  secondStepSetupSchema,
   sessionSchema,
   setPasswordSchema,
   signInSchema,
   signUpSchema,
+  startSecondStepSchema,
+  stopSecondStepSchema,
+  supportAccessSchema,
   updateCompanySchema,
   updateMemberSchema,
   updateProfileSchema,
 } from '@erp/shared';
 import { z } from 'zod';
-import { withUser } from '../../kernel/db.ts';
+import { withTenant, withUser } from '../../kernel/db.ts';
+import { AppError } from '../../kernel/errors.ts';
 import { companyRoute, publicRoute, type RouteInfo, userRoute } from '../../kernel/http.ts';
 import { limitRate } from '../../kernel/rate-limit.ts';
+import type { SessionData } from '../../kernel/session.ts';
+import { activeAccess } from '../../kernel/support.ts';
 import { forgotPassword, setPassword, signIn, signOut, signUp } from './accounts.ts';
 import { createCompany, getCompany, renameCompany } from './companies.ts';
 import { acceptInvitation, cancelInvitation, invite, listInvitations } from './invitations.ts';
 import { changeRoles, listMembers, loadPermissions, removeMember } from './members.ts';
+import { confirmSecondStep, secondStepStatus, startSecondStep, stopSecondStep } from './second-step.ts';
+import { allowSupport, listSupportAccess, openSupportSession, withdrawSupport } from './support.ts';
 
 const done = z.object({ ok: z.literal(true) });
 const OK = { ok: true } as const;
+const accessId = z.object({ accessId: z.uuid() });
+
+function supportSession(support: NonNullable<SessionData['support']>, staffId: string, csrfToken: string) {
+  return withTenant(support.tenantId, { userId: staffId }, async (tx) => {
+    const access = await activeAccess(tx, support.tenantId, support.accessId);
+    if (!access) throw new AppError('not_signed_in', 'The permission has ended');
+    const company = await tx.tenant.findUniqueOrThrow({ where: { id: support.tenantId } });
+    return {
+      user: { id: staffId, name: support.staffName, email: '', locale: 'en' as const },
+      csrfToken,
+      companies: [{ id: company.id, name: company.name }],
+      support: { until: access.expiresAt.toISOString() },
+    };
+  });
+}
 const memberId = z.object({ memberId: z.uuid() });
 const invitationId = z.object({ invitationId: z.uuid() });
 
@@ -59,7 +87,11 @@ export const identityRoutes: RouteInfo[] = [
     path: '/auth/set-password',
     summary: 'Use an emailed link: set the password and sign in',
     body: setPasswordSchema,
-    response: z.object({ returnTo: returnPathSchema }),
+    response: z.object({
+      returnTo: returnPathSchema,
+      /** False when two-step login is on: the person must sign in as usual. */
+      signedIn: z.boolean(),
+    }),
     handler: ({ body, req, res }) => setPassword(req, res, body),
   }),
   publicRoute({
@@ -73,10 +105,19 @@ export const identityRoutes: RouteInfo[] = [
       return OK;
     },
   }),
+  publicRoute({
+    method: 'post',
+    path: '/auth/support',
+    summary: 'Swap a pass from the staff console for a session that can only look',
+    body: z.strictObject({ token: z.string().min(1).max(100) }),
+    response: z.object({ companyId: z.uuid() }),
+    handler: ({ body, req, res }) => openSupportSession(req, res, body.token),
+  }),
   userRoute({
     method: 'post',
     path: '/auth/sign-out',
     summary: 'Sign out of this browser',
+    forSupport: true,
     response: done,
     handler: async ({ req, res }) => {
       await signOut(req, res);
@@ -87,9 +128,12 @@ export const identityRoutes: RouteInfo[] = [
     method: 'get',
     path: '/session',
     summary: 'The signed-in person and their companies',
+    forSupport: true,
     response: sessionSchema,
-    handler: ({ actor, session }) =>
-      withUser(actor, async (tx) => {
+    handler: ({ actor, session }) => {
+      const { support, csrfToken } = session;
+      if (support) return supportSession(support, session.userId, csrfToken);
+      return withUser(actor, async (tx) => {
         const user = await tx.appUser.findUniqueOrThrow({ where: { id: actor.userId } });
         const companies = await tx.tenant.findMany({ orderBy: { name: 'asc' } });
         return {
@@ -101,8 +145,44 @@ export const identityRoutes: RouteInfo[] = [
           },
           csrfToken: session.csrfToken,
           companies: companies.map(({ id, name }) => ({ id, name })),
+          support: null,
         };
-      }),
+      });
+    },
+  }),
+  userRoute({
+    method: 'get',
+    path: '/account/second-step',
+    summary: 'Whether two-step login is on',
+    response: secondStepSchema,
+    handler: ({ actor }) => secondStepStatus(actor),
+  }),
+  userRoute({
+    method: 'post',
+    path: '/account/second-step/start',
+    summary: 'Get a secret for an authenticator app. It counts only after one code from it',
+    body: startSecondStepSchema,
+    response: secondStepSetupSchema,
+    handler: ({ actor, body }) => startSecondStep(actor, body.password),
+  }),
+  userRoute({
+    method: 'post',
+    path: '/account/second-step/confirm',
+    summary: 'Turn two-step login on. The recovery codes are shown only here',
+    body: confirmSecondStepSchema,
+    response: recoveryCodesSchema,
+    handler: ({ actor, body }) => confirmSecondStep(actor, body.code),
+  }),
+  userRoute({
+    method: 'post',
+    path: '/account/second-step/stop',
+    summary: 'Turn two-step login off',
+    body: stopSecondStepSchema,
+    response: done,
+    handler: async ({ actor, body }) => {
+      await stopSecondStep(actor, body);
+      return OK;
+    },
   }),
   userRoute({
     method: 'put',
@@ -222,6 +302,41 @@ export const identityRoutes: RouteInfo[] = [
     response: done,
     handler: async ({ tx, tenantId, params }) => {
       await cancelInvitation(tx, tenantId, params.invitationId);
+      return OK;
+    },
+  }),
+  companyRoute(loadPermissions, {
+    method: 'get',
+    path: '/companies/{companyId}/support-access',
+    summary: 'When support could look at this company, and who did',
+    permission: 'support.view',
+    response: z.array(supportAccessSchema),
+    handler: ({ tx, tenantId }) => listSupportAccess(tx, tenantId),
+  }),
+  companyRoute(loadPermissions, {
+    method: 'post',
+    path: '/companies/{companyId}/support-access',
+    summary: 'Let support look, for a time. They can change nothing and take no files',
+    permission: 'support.manage',
+    whenUnpaid: true,
+    body: allowSupportSchema,
+    response: done,
+    status: 201,
+    handler: async ({ tx, tenantId, actor, body }) => {
+      await allowSupport(tx, tenantId, actor, body);
+      return OK;
+    },
+  }),
+  companyRoute(loadPermissions, {
+    method: 'delete',
+    path: '/companies/{companyId}/support-access/{accessId}',
+    summary: 'Take the permission back at once',
+    permission: 'support.manage',
+    whenUnpaid: true,
+    params: accessId,
+    response: done,
+    handler: async ({ tx, tenantId, params }) => {
+      await withdrawSupport(tx, tenantId, params.accessId);
       return OK;
     },
   }),

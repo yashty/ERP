@@ -10,6 +10,7 @@ import { AppError, notFound } from './errors.ts';
 import { hashRequest, once } from './idempotency.ts';
 import { logger } from './logger.ts';
 import { limitRate } from './rate-limit.ts';
+import { supportPermissions } from './support.ts';
 import { readCookie, readSession, SESSION_COOKIE, type SessionData } from './session.ts';
 
 /**
@@ -129,6 +130,7 @@ export async function requireSession(req: Request): Promise<SessionData> {
     }
   }
   await limitRate(`user:${session.userId}`, 600, 60);
+  if (req.res) req.res.locals.support = session.support !== undefined;
   return session;
 }
 
@@ -222,7 +224,11 @@ export function userRoute<
   B extends Shape = z.ZodUndefined,
   R extends Shape = Shape,
 >(
-  spec: Common<P, Q, B, R> & { handler: (ctx: UserContext<P, Q, B>) => Promise<z.input<R>> },
+  spec: Common<P, Q, B, R> & {
+    /** Also for a support employee, who is not a user. */
+    forSupport?: boolean;
+    handler: (ctx: UserContext<P, Q, B>) => Promise<z.input<R>>;
+  },
 ): RouteInfo {
   const status = spec.status ?? 200;
   return {
@@ -232,6 +238,7 @@ export function userRoute<
     handle: async (req, res) => {
       const session = await requireSession(req);
       res.locals.userId = session.userId;
+      if (session.support && !spec.forSupport) throw new AppError('support_read_only', 'Support can only look');
       const result = await spec.handler({
         req,
         res,
@@ -282,6 +289,9 @@ export function companyRoute<
     status,
     handle: async (req, res) => {
       const session = await requireSession(req);
+      if (session.support && (isWrite(spec.method) || spec.download)) {
+        throw new AppError('support_read_only', 'Support can only look');
+      }
       const { companyId: tenantId } = parse(
         z.object({ companyId: z.uuid() }),
         { companyId: req.params.companyId },
@@ -299,7 +309,9 @@ export function companyRoute<
       const actor = { userId: session.userId, requestId: requestIdOf(res) };
 
       const result = await withTenant(tenantId, actor, async (tx) => {
-        const permissions = await loadPermissions(tx, session.userId);
+        const permissions = session.support
+          ? await supportPermissions(tx, tenantId, session.support)
+          : await loadPermissions(tx, session.userId);
         // Same answer whether the company does not exist or is someone else's.
         if (!permissions) throw notFound();
         if (!hasAny(permissions, spec.permission)) {
@@ -371,6 +383,7 @@ export function requestContext(req: Request, res: Response, next: NextFunction):
         requestId,
         tenantId: res.locals.tenantId as string | undefined,
         userId: res.locals.userId as string | undefined,
+        ...(res.locals.support ? { support: true } : {}),
         method: req.method,
         // Path only: query strings can hold login codes.
         path: req.originalUrl.split('?')[0],

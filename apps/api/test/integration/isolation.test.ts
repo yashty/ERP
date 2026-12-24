@@ -174,6 +174,7 @@ const BODIES: Record<string, object> = {
   [`post ${C}/e-documents/{eDocumentId}/cancel`]: { reason: 'Taken over' },
   [`post ${C}/billing/subscribe`]: { planCode: 'test-basic', users: 1 },
   [`put ${C}/billing/plan`]: { planCode: 'test-basic', users: 1, rowVersion: 1 },
+  [`post ${C}/support-access`]: { reason: 'Secret', hours: 4 },
   [`put ${C}/setup`]: { hidden: true },
   [`post ${C}/exports`]: { kind: 'full' },
   [`post ${C}/parties/{partyId}/statement/link`]: { from: TODAY, to: TODAY },
@@ -262,6 +263,8 @@ const TABLES = [
   'export_file',
   'subscription',
   'billing_event',
+  'support_access',
+  'support_visit',
 ];
 
 async function snapshot(tenantId: string, userId: string): Promise<string> {
@@ -392,11 +395,15 @@ beforeAll(async () => {
     VALUES (gen_random_uuid(), $1, '27SECRT1234K1Z9', 'Secret', 'invoice', 'Secret', current_date, 1, $2)`, [companyB, bob.userId]);
   await asTenant(companyB, bob.userId, `INSERT INTO billing_event (id, tenant_id, provider_event_id, type, provider_id, occurred_at, created_by)
     VALUES (gen_random_uuid(), $1, 'Secret', 'subscription.charged', 'Secret', now(), $2)`, [companyB, bob.userId]);
+  await b.send('post', 'support-access', { reason: 'Secret', hours: 4 });
+  await asTenant(companyB, bob.userId, `INSERT INTO support_visit (id, tenant_id, access_id, staff_name, created_by)
+    SELECT gen_random_uuid(), $1, id, 'Secret', $2 FROM support_access`, [companyB, bob.userId]);
   const count = await b.send<{ id: string }>('post', 'counts', { date: TODAY, warehouseId, groupId: null, notes: 'Secret' });
   const exported = await b.send<{ id: string }>('post', 'exports', { kind: 'full' });
   await withTenant(companyB, { userId: bob.userId }, (tx) => makeExport(tx, companyB, { exportId: exported.id }, { userId: bob.userId }));
   const pick = async (sql: string) => first(await asTenant<{ id: string }>(companyB, null, sql)).id;
   idsOfB = {
+    accessId: await pick('SELECT id FROM support_access'),
     accountId: accounts.bank ?? '',
     journalId: await pick(`SELECT id FROM journal WHERE source_type = 'receipt'`),
     approvalId: waiting.approvalId,

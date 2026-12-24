@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { type FormEvent, useEffect, useState } from 'react';
 import { AuthPage, PasswordField } from '../../components/auth.tsx';
 import { ErrorNote, Loading } from '../../components/ui.tsx';
+import { authUrl } from '../../lib/api.ts';
 import { useChange } from '../../lib/hooks.ts';
 
 export default function SetPasswordPage() {
@@ -23,8 +24,8 @@ export default function SetPasswordPage() {
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    const result = await run<{ returnTo: string }>('POST', '/auth/set-password', { token, password });
-    if (result) window.location.assign(result.returnTo);
+    const result = await run<{ returnTo: string; signedIn: boolean }>('POST', '/auth/set-password', { token, password });
+    if (result) window.location.assign(result.signedIn ? result.returnTo : authUrl('sign-in', result.returnTo));
   };
   return (
     <AuthPage title={t('auth.choosePassword')}>

@@ -6,6 +6,9 @@ const NOT_TENANT_OWNED: Record<string, string> = {
   tenant: 'is the company itself; its policy uses id',
   app_user: 'a person can belong to several companies',
   user_credential: 'belongs to a person; only that person can reach it',
+  user_second_step: 'belongs to a person; only that person can reach it',
+  platform_staff: 'our own people; the app has no access',
+  staff_action: 'what our people did; the app has no access',
   tax_rule_set: 'the GST rules, the same for every company; the app can only read them',
   plan: 'loaded by an operator, the same for every company',
   _prisma_migrations: 'migration history; the app has no access',
@@ -14,6 +17,11 @@ const NOT_TENANT_OWNED: Record<string, string> = {
 const NOT_AUDITED = new Set([
   'app_user',
   'user_credential',
+  // Who signs in how. The person gets an email about each change.
+  'user_second_step',
+  // Our own people, added by an operator; and the log of what they did.
+  'platform_staff',
+  'staff_action',
   '_prisma_migrations',
   'audit_event',
   'outbox_event',
@@ -120,12 +128,12 @@ describe('database rules that every table must follow', () => {
 
   it('the app roles cannot bypass security, own tables, truncate, or rewrite history', async () => {
     const roles = await ownerDb.query(`SELECT rolname FROM pg_roles
-      WHERE rolname IN ('erp_app', 'erp_dispatcher')
+      WHERE rolname IN ('erp_app', 'erp_dispatcher', 'erp_admin')
         AND (rolsuper OR rolbypassrls OR rolcreaterole OR rolcreatedb)`);
     expect(roles.rows).toEqual([]);
     expect(
       await names(`SELECT relname AS name FROM pg_class
-        WHERE relowner IN (SELECT oid FROM pg_roles WHERE rolname IN ('erp_app', 'erp_dispatcher'))`),
+        WHERE relowner IN (SELECT oid FROM pg_roles WHERE rolname IN ('erp_app', 'erp_dispatcher', 'erp_admin'))`),
     ).toEqual([]);
     const grants = await names(`SELECT DISTINCT table_name || ' ' || privilege_type AS name
       FROM information_schema.role_table_grants
@@ -143,10 +151,43 @@ describe('database rules that every table must follow', () => {
       'party_address DELETE',
       'price_list_line DELETE',
       'reorder_rule DELETE',
+      'user_second_step DELETE',
     ]);
     expect(
       await names(`SELECT DISTINCT table_name AS name FROM information_schema.column_privileges
         WHERE grantee = 'erp_dispatcher'`),
     ).toEqual(['outbox_event']);
+    // The staff console: no customer, item, document, ledger or person, and not what a job is about.
+    expect(
+      await names(`SELECT DISTINCT table_name || ' ' || privilege_type || CASE WHEN table_name IN ('tenant', 'membership', 'outbox_event')
+          THEN ' ' || column_name ELSE '' END AS name
+        FROM information_schema.column_privileges WHERE grantee = 'erp_admin'`),
+    ).toMatchInlineSnapshot(`
+      [
+        "billing_event SELECT",
+        "membership SELECT status",
+        "membership SELECT tenant_id",
+        "outbox_event SELECT completed_at",
+        "outbox_event SELECT created_at",
+        "outbox_event SELECT failed_at",
+        "outbox_event SELECT id",
+        "outbox_event SELECT published_at",
+        "outbox_event SELECT tenant_id",
+        "outbox_event SELECT type",
+        "outbox_event UPDATE failed_at",
+        "outbox_event UPDATE published_at",
+        "plan SELECT",
+        "platform_staff SELECT",
+        "platform_staff UPDATE",
+        "staff_action INSERT",
+        "staff_action SELECT",
+        "subscription SELECT",
+        "subscription UPDATE",
+        "support_access SELECT",
+        "tenant SELECT created_at",
+        "tenant SELECT id",
+        "tenant SELECT name",
+      ]
+    `);
   });
 });

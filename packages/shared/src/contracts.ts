@@ -29,6 +29,11 @@ export const ERROR_CODES = [
   'sign_in_failed',
   'link_invalid',
   'password_weak',
+  'password_leaked',
+  'password_wrong',
+  'code_required',
+  'code_wrong',
+  'support_read_only',
   'series_prefix_taken',
   'series_in_use',
   'series_needs_default',
@@ -111,6 +116,8 @@ export const sessionSchema = z.object({
   }),
   csrfToken: z.string(),
   companies: z.array(companySummarySchema),
+  /** Set when a support employee is looking, with the owner's permission. */
+  support: z.object({ until: timestamp }).nullable(),
 });
 export type Session = z.infer<typeof sessionSchema>;
 
@@ -154,7 +161,9 @@ export const returnPathSchema = z
   .string()
   .max(300)
   .regex(/^\/(?![/\\])[\w/?=&.-]*$/);
-export const signInSchema = z.strictObject({ email: emailSchema, password: z.string().max(1000) });
+/** Six digits from an authenticator app, or a recovery code. */
+const codeSchema = z.string().trim().min(6).max(20);
+export const signInSchema = z.strictObject({ email: emailSchema, password: z.string().max(1000), code: codeSchema.optional() });
 export const signUpSchema = z.strictObject({
   email: emailSchema,
   name: z.string().trim().min(2).max(100),
@@ -170,6 +179,36 @@ export const setPasswordSchema = z.strictObject({
   token: z.string().min(1).max(100),
   password: passwordSchema,
 });
+export const secondStepSchema = z.object({ on: z.boolean(), recoveryCodesLeft: z.number().int() });
+export type SecondStep = z.infer<typeof secondStepSchema>;
+export const startSecondStepSchema = z.strictObject({ password: z.string().max(1000) });
+export const secondStepSetupSchema = z.object({
+  /** To type in, when the picture cannot be scanned. */
+  secret: z.string(),
+  /** The picture, as rows of black and white squares. */
+  qr: z.array(z.string()),
+});
+export type SecondStepSetup = z.infer<typeof secondStepSetupSchema>;
+export const confirmSecondStepSchema = z.strictObject({ code: codeSchema });
+export const recoveryCodesSchema = z.object({ recoveryCodes: z.array(z.string()) });
+export const stopSecondStepSchema = z.strictObject({ password: z.string().max(1000), code: codeSchema });
+
+export const SUPPORT_HOURS = [4, 24, 72] as const;
+export const allowSupportSchema = z.strictObject({
+  reason: z.string().trim().min(3).max(300),
+  hours: z.literal(SUPPORT_HOURS),
+});
+export const supportAccessSchema = z.object({
+  id,
+  reason: z.string(),
+  allowedBy: z.string().nullable(),
+  createdAt: timestamp,
+  expiresAt: timestamp,
+  active: z.boolean(),
+  visits: z.array(z.object({ staffName: z.string(), at: timestamp })),
+});
+export type SupportAccess = z.infer<typeof supportAccessSchema>;
+
 export const createInvitationSchema = z.strictObject({ email: emailSchema, roles: rolesSchema });
 export const invitationSchema = z.object({
   id,
@@ -224,6 +263,8 @@ export const AUDITED_TABLES = [
   'gst_registration',
   'export_job',
   'subscription',
+  'support_access',
+  'support_visit',
   'warehouse',
   'unit',
   'item_group',

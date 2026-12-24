@@ -13,5 +13,9 @@ BEGIN
     -- Moves outbox rows to the job queue. Can reach no other table.
     CREATE ROLE erp_dispatcher LOGIN PASSWORD 'dev-only-dispatcher' NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE;
   END IF;
+  IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'erp_admin') THEN
+    -- The staff console. Sees companies, plans and job health, and no business data.
+    CREATE ROLE erp_admin LOGIN PASSWORD 'dev-only-admin' NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE;
+  END IF;
 END
 $$;

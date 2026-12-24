@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useParams, usePathname, useRouter } from 'next/navigation';
 import { type ReactNode, useEffect } from 'react';
 import { Account } from '../../../components/account.tsx';
-import { AccountNote } from '../../../components/account-note.tsx';
+import { AccountNote, SupportNote } from '../../../components/account-note.tsx';
 import { Bell } from '../../../components/bell.tsx';
 import { CompanyContext, NAV } from '../../../components/company.tsx';
 import { GlobalSearch } from '../../../components/search.tsx';
@@ -93,6 +93,7 @@ function Shell({ children }: { children: ReactNode }) {
       <main id="main">
         {company ? (
           <CompanyContext value={{ company, can, path: `/companies/${companyId}` }}>
+            <SupportNote />
             <AccountNote />
             {children}
           </CompanyContext>

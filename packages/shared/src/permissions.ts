@@ -74,6 +74,8 @@ export const PERMISSIONS = [
   'gst.manage',
   'billing.view',
   'billing.manage',
+  'support.view',
+  'support.manage',
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 

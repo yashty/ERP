@@ -182,6 +182,7 @@ describe('without payment', () => {
   const ALLOWED = [
     'delete /companies/{companyId}/invitations/{invitationId}',
     'delete /companies/{companyId}/members/{memberId}',
+    'delete /companies/{companyId}/support-access/{accessId}',
     'post /companies/{companyId}/billing/cancel',
     'post /companies/{companyId}/billing/refresh',
     'post /companies/{companyId}/billing/subscribe',
@@ -193,6 +194,7 @@ describe('without payment', () => {
     'post /companies/{companyId}/parties/{partyId}/statement/link',
     'post /companies/{companyId}/sales-notes/{noteId}/link',
     'post /companies/{companyId}/sales-orders/{salesOrderId}/link',
+    'post /companies/{companyId}/support-access',
     'put /companies/{companyId}/billing/plan',
     'put /companies/{companyId}/setup',
   ];

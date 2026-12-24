@@ -19,11 +19,14 @@ function SignIn() {
   const { busy, error, run } = useChange();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [code, setCode] = useState('');
+  const [asksCode, setAsksCode] = useState(false);
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     // A full page load, so nothing from an earlier session stays in memory.
-    if (await run('POST', '/auth/sign-in', { email, password })) window.location.assign(returnTo);
+    if (await run('POST', '/auth/sign-in', { email, password, ...(code ? { code } : {}) })) window.location.assign(returnTo);
   };
+  if (error?.code === 'code_required' && !asksCode) setAsksCode(true);
   return (
     <AuthPage title={t('app.signIn')}>
       <form className="panel stack" onSubmit={(event) => void submit(event)}>
@@ -44,7 +47,20 @@ function SignIn() {
           value={password}
           onChange={setPassword}
         />
-        <ErrorNote error={error} />
+        {asksCode ? (
+          <label className="field">
+            {t('auth.code')}
+            <input
+              required
+              autoFocus
+              autoComplete="one-time-code"
+              value={code}
+              onChange={(event) => setCode(event.target.value)}
+            />
+            <span className="small muted">{t('auth.codeHint')}</span>
+          </label>
+        ) : null}
+        {error?.code === 'code_required' ? null : <ErrorNote error={error} />}
         <button type="submit" className="primary" disabled={busy}>
           {t('app.signIn')}
         </button>

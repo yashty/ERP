@@ -8,7 +8,7 @@ test.beforeAll(() => inbox.start());
 test.afterAll(() => inbox.stop());
 
 const PAGES = [
-  'home', 'start', 'billing', 'reports', 'reports?report=sales_register', 'reports?report=stock_value', 'exports', 'profit-loss', 'balance-sheet',
+  'home', 'start', 'billing', 'support', 'reports', 'reports?report=sales_register', 'reports?report=stock_value', 'exports', 'profit-loss', 'balance-sheet',
   'invoices', 'invoices/new', 'sales-orders', 'quotations', 'deliveries', 'sales-notes', 'sales-settings', 'gst-month', 'gst-credit',
   'gst-rates', 'tax-payments', 'e-documents', 'customers', 'receipts', 'customer-dues', 'suppliers', 'payments', 'supplier-dues', 'items', 'price-lists', 'warehouses',
   'units', 'stock', 'stock-transfers', 'adjustments', 'counts', 'expiring', 'reorder', 'purchase-orders', 'goods-receipts',

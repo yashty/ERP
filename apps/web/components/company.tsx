@@ -92,6 +92,7 @@ export const NAV = [
       { key: 'sales-settings', label: 'salesSettings', permission: 'company.view' },
       { key: 'series', permission: 'series.view' },
       { key: 'import', permission: 'imports.view' },
+      { key: 'support', permission: 'support.view' },
       { key: 'audit', permission: 'audit.view' },
     ],
   },

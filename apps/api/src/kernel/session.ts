@@ -18,17 +18,20 @@ export interface SessionData {
   userId: string;
   csrfToken: string;
   startedAt: number;
+  /** A support employee who may look at one company, as long as its owner allows. */
+  support?: { tenantId: string; accessId: string; staffName: string };
 }
 
 const revokedKey = (userId: string) => `sessions-revoked:${userId}`;
 const keyOf = (id: string) => `session:${createHash('sha256').update(id).digest('hex')}`;
 
-export async function createSession(userId: string): Promise<string> {
+export async function createSession(userId: string, support?: SessionData['support']): Promise<string> {
   const id = randomBytes(32).toString('base64url');
   const data: SessionData = {
     userId,
     csrfToken: randomBytes(32).toString('base64url'),
     startedAt: Date.now(),
+    ...(support ? { support } : {}),
   };
   await redis.set(keyOf(id), JSON.stringify(data), 'EX', IDLE_SECONDS);
   return id;

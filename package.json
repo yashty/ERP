@@ -14,6 +14,7 @@
     "db:migrate": "npm run db:migrate -w @erp/api",
     "tax:load": "tsx apps/api/src/load-tax-rules.ts",
     "plans:load": "tsx apps/api/src/load-plans.ts",
+    "operator": "tsx apps/api/src/operator.ts",
     "generate": "npm run generate -w @erp/api",
     "dev": "concurrently -k -n api,worker,web \"npm run dev -w @erp/api\" \"npm run dev:worker -w @erp/api\" \"npm run dev -w @erp/web\"",
     "build": "npm run build -w @erp/api && npm run build -w @erp/web",

@@ -25,6 +25,12 @@ export async function listAuditEvents(
     where: { id: { in: [...new Set(page.map((row) => row.actorId))] } },
   });
   const names = new Map(actors.map((actor) => [actor.id, actor.name]));
+  // Someone who is not a user of ours is one of our staff.
+  for (const id of new Set(page.map((row) => row.actorId))) {
+    if (id === SYSTEM || names.has(id)) continue;
+    const [staff] = await tx.$queryRaw<{ name: string | null }[]>`SELECT staff_name(${id}::uuid) AS name`;
+    if (staff?.name) names.set(id, `${staff.name} (ERP)`);
+  }
 
   const data = (row: (typeof page)[number]) => (row.after ?? row.before) as Record<string, string>;
   const idsOf = (column: string) =>
@@ -98,6 +104,8 @@ export async function listAuditEvents(
         return { name: value.file_name ?? null, role: null };
       case 'inventory_setting':
       case 'sales_setting':
+      case 'subscription':
+      case 'support_access':
       case 'share_link':
       case 'stock_transfer':
       case 'stock_count':
@@ -105,6 +113,8 @@ export async function listAuditEvents(
       case 'company_profile':
       case 'gst_registration':
         return { name: null, role: null };
+      case 'support_visit':
+        return { name: value.staff_name ?? null, role: null };
       default:
         return { name: value.name ?? null, role: null };
     }

@@ -22,6 +22,7 @@ export default defineConfig({
             RAZORPAY_KEY_SECRET: 'test-key-secret',
             RAZORPAY_WEBHOOK_SECRET: 'test-webhook-secret',
             RAZORPAY_API_URL: 'http://127.0.0.1:4511',
+            ADMIN_DATABASE_URL: 'postgresql://erp_admin:dev-only-admin@localhost:5432/erp_test',
             REDIS_URL: process.env.TEST_REDIS_URL ?? 'redis://localhost:6379/15',
           },
           testTimeout: 30_000,

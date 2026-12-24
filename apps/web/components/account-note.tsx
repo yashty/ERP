@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { useFormat } from '../lib/format.ts';
 import { useCompany } from './company.tsx';
+import { useSession } from './session.tsx';
 
 const SOON_MS = 5 * 24 * 60 * 60 * 1000;
 
@@ -20,6 +21,19 @@ export function AccountNote() {
     <div className={state === 'trial' ? 'note' : 'note strong'} role="status">
       {t(`notes.${state}`, { date: until ? format.day(until) : '' })}{' '}
       {can('billing.manage') ? <Link href={`/c/${company.id}/billing`}>{t('choose')}</Link> : t('askOwner')}
+    </div>
+  );
+}
+
+/** Reminds a support employee where they are. */
+export function SupportNote() {
+  const t = useTranslations('support');
+  const format = useFormat();
+  const { support } = useSession();
+  if (!support) return null;
+  return (
+    <div className="note strong" role="status">
+      {t('looking', { until: format.moment(support.until) })}
     </div>
   );
 }

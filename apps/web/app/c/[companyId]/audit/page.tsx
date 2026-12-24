@@ -95,6 +95,8 @@ function AuditList({ table }: { table: string }) {
 /** Fields worth showing. Ids, versions and creation stamps add nothing for a reader. */
 const FIELDS = [
   'plan_code',
+  'withdrawn_at',
+  'staff_name',
   'users',
   'paid_until',
   'trial_ends_at',
@@ -237,7 +239,7 @@ function useShow() {
     if (raw === null || raw === undefined) return '–';
     const value = raw as string | number | boolean | string[];
     if (typeof value === 'boolean') return t(value ? 'audit.values.yes' : 'audit.values.no');
-    if (field === 'expires_at' || field === 'finished_at' || field === 'paid_until' || field === 'trial_ends_at') return format.day(value as string);
+    if (field === 'expires_at' || field === 'finished_at' || field === 'paid_until' || field === 'withdrawn_at' || field === 'trial_ends_at') return format.day(value as string);
     if (table === 'share_link' && field === 'document_type') return t(`audit.tables.${value as 'sales_order'}`);
     if (field === 'kind' && table === 'export_job') return t(`exports.${value as 'full'}`);
     if (field === 'kind' && table === 'sales_order') return t(`audit.values.${value as 'order'}`);

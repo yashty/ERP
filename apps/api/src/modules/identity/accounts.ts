@@ -7,6 +7,7 @@ import { withLoginEmail, withUser } from '../../kernel/db.ts';
 import { AppError } from '../../kernel/errors.ts';
 import { logger } from '../../kernel/logger.ts';
 import { sendMail } from '../../kernel/mail.ts';
+import { assertNotLeaked, assertStrong, checkPassword, hashPassword } from '../../kernel/password.ts';
 import { limitRate } from '../../kernel/rate-limit.ts';
 import { redis } from '../../kernel/redis.ts';
 import {
@@ -16,9 +17,10 @@ import {
   readCookie,
   revokeSessions,
   SESSION_COOKIE,
+  type SessionData,
   setSessionCookie,
 } from '../../kernel/session.ts';
-import { assertStrong, checkPassword, hashPassword } from './password.ts';
+import { checkSecondStep, hasSecondStep } from './second-step.ts';
 
 /**
  * An account is created only when someone opens the link sent to its address, so every account
@@ -79,13 +81,14 @@ export async function setPassword(
   req: Request,
   res: Response,
   input: { token: string; password: string },
-): Promise<{ returnTo: string }> {
+): Promise<{ returnTo: string; signedIn: boolean }> {
   const key = linkKey(input.token);
   const invalid = () => new AppError('link_invalid', 'This link has expired or was already used');
   const raw = await redis.get(key);
   if (!raw) throw invalid();
   const link = linkSchema.parse(JSON.parse(raw));
   assertStrong(input.password, { email: link.email, name: link.name ?? '' });
+  await assertNotLeaked(input.password);
   // The link is used up only once the password is acceptable, and only by one request.
   if ((await redis.del(key)) === 0) throw invalid();
 
@@ -93,8 +96,10 @@ export async function setPassword(
   if (!userId) throw invalid();
   await revokeSessions(userId);
   logger.info({ userId }, 'password set');
+  // An email alone must not replace the second step.
+  if (await hasSecondStep(userId)) return { returnTo: link.returnTo, signedIn: false };
   await startSession(req, res, userId);
-  return { returnTo: link.returnTo };
+  return { returnTo: link.returnTo, signedIn: true };
 }
 
 /** Creates the account if the link was for a new one, and sets its password. */
@@ -123,7 +128,7 @@ export async function saveAccount(
 export async function signIn(
   req: Request,
   res: Response,
-  { email, password }: { email: string; password: string },
+  { email, password, code }: { email: string; password: string; code?: string | undefined },
 ): Promise<void> {
   // The first limit slows one attacker without locking the owner out from elsewhere. The
   // second caps guessing that is spread over many addresses.
@@ -140,14 +145,15 @@ export async function signIn(
     logger.warn({ userId: user?.id, ip: req.ip }, 'sign-in refused');
     throw new AppError('sign_in_failed', 'Email or password is not right');
   }
+  await checkSecondStep(user.id, code);
   await startSession(req, res, user.id);
 }
 
-async function startSession(req: Request, res: Response, userId: string): Promise<void> {
+export async function startSession(req: Request, res: Response, userId: string, support?: SessionData['support']): Promise<void> {
   // Always a new id, so an id planted in the browser before sign-in is worthless.
   const previous = readCookie(req, SESSION_COOKIE);
   if (previous) await destroySession(previous);
-  setSessionCookie(res, await createSession(userId));
+  setSessionCookie(res, await createSession(userId, support));
 }
 
 export async function signOut(req: Request, res: Response): Promise<void> {

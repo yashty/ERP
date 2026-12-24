@@ -88,7 +88,12 @@
     "feature_not_in_plan": "Your plan does not include this. An owner can change the plan under Settings.",
     "no_free_seat": "Your plan has no free place for another person. An owner can add users under Settings.",
     "billing_refused": "The payment service refused this. Cancel the subscription and choose a plan again, or ask us for help.",
-    "subscription_active": "There is a subscription already. Change it instead."
+    "subscription_active": "There is a subscription already. Change it instead.",
+    "password_leaked": "This password was found in a list of leaked passwords. Choose another one.",
+    "password_wrong": "The password is not right.",
+    "code_required": "Enter the code from your phone.",
+    "code_wrong": "This code is not right, or was used already. Wait for the next one.",
+    "support_read_only": "Support can only look."
   },
   "auth": {
     "password": "Password",
@@ -103,7 +108,9 @@
     "choosePassword": "Choose a password",
     "passwordHint": "At least {count} characters. A few unrelated words work well.",
     "saveAndSignIn": "Save and sign in",
-    "newLink": "Get a new link"
+    "newLink": "Get a new link",
+    "code": "Code from your phone",
+    "codeHint": "Open your authenticator app. If the phone is lost, use one of your recovery codes."
   },
   "companies": {
     "title": "Your companies",
@@ -192,7 +199,8 @@
     "exports": "Exports and Tally",
     "profitLoss": "Profit and loss",
     "balanceSheet": "Balance sheet",
-    "billing": "Plan and payment"
+    "billing": "Plan and payment",
+    "support": "Support access"
   },
   "roles": {
     "owner": "Owner",
@@ -278,7 +286,7 @@
       "status": "Status",
       "role_codes": "Roles",
       "permissions": "Permissions",
-      "expires_at": "Valid until",
+      "expires_at": "Until",
       "document_type": "Document",
       "prefix": "Prefix",
       "pad_width": "Digits",
@@ -385,7 +393,9 @@
       "paid_until": "Paid until",
       "trial_ends_at": "Trial ends",
       "ends_at_period_end": "Ends with this month",
-      "change_pending": "Changes next month"
+      "change_pending": "Changes next month",
+      "withdrawn_at": "Withdrawn",
+      "staff_name": "Employee"
     },
     "values": {
       "yes": "Yes",
@@ -464,7 +474,9 @@
       "tax_payment": "tax payment",
       "e_document": "e-invoice or e-way bill",
       "export_job": "Export",
-      "subscription": "Subscription"
+      "subscription": "Subscription",
+      "support_access": "Support access",
+      "support_visit": "Visit by support"
     },
     "system": "The system"
   },
@@ -1168,7 +1180,8 @@
       "invoices": "Sales invoices",
       "credit_notes": "Credit and debit notes",
       "gst": "GST",
-      "billing": "Plan and payment"
+      "billing": "Plan and payment",
+      "support": "Support access"
     },
     "actions": {
       "view": "See",
@@ -1777,5 +1790,38 @@
     "toPayment": "Go to payment",
     "change": "Change",
     "saved": "Saved."
+  },
+  "account": {
+    "back": "Companies",
+    "title": "Your account",
+    "password": "Your password",
+    "code": "Code from your phone",
+    "twoSteps": "Two-step login",
+    "about": "Protect your account with a code from your phone, in addition to the password. You need an authenticator app, such as Google Authenticator or Microsoft Authenticator.",
+    "setUp": "Set it up",
+    "scan": "Scan this picture with the authenticator app, then enter the code that it shows.",
+    "qr": "Picture to scan",
+    "typeIn": "Or type this into the app:",
+    "turnOn": "Turn it on",
+    "on": "It is on. {count, plural, =0 {No recovery codes are left. Turn it off and on to get new ones.} one {# recovery code is left.} other {# recovery codes are left.}}",
+    "off": "Turn it off",
+    "codesTitle": "It is on. Save these recovery codes.",
+    "codesHelp": "If you lose your phone, each of them lets you in once. Print them or write them down. They are not shown again.",
+    "codesSaved": "I have saved them"
+  },
+  "support": {
+    "title": "Support",
+    "looking": "You are looking as support. You can change nothing. This ends on {until}.",
+    "heading": "Support access",
+    "about": "Our support staff cannot see your data unless you allow it here. They can then look, but not change anything or download files.",
+    "reason": "What should they look at?",
+    "for": "For how long?",
+    "hours": "{count, plural, other {# hours}}",
+    "allow": "Allow support to look",
+    "none": "Support has never been allowed to look.",
+    "until": "Allowed by {by}, until {date}",
+    "ended": "Allowed by {by}, ended",
+    "visit": "{name} looked on {date}",
+    "withdraw": "Withdraw"
   }
 }

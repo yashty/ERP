@@ -21,3 +21,4 @@
 | [0015](0015-sales-and-tax.md) | Sales and GST |
 | [0016](0016-reports-and-exports.md) | Reports, exports and Tally |
 | [0017](0017-billing.md) | Plans, payment and unpaid accounts |
+| [0018](0018-staff-and-support.md) | Two-step login, support access and the staff console |
