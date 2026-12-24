@@ -65,7 +65,11 @@ export interface Sheet {
 }
 
 /** Reads the first sheet that has data. The first row with two or more filled cells is the header. */
-export async function readSheet(file: Buffer): Promise<Sheet> {
+export async function readSheet(
+  file: Buffer,
+  /** Finds the title row when there may be other text above it, as in bank statements. */
+  isHeader?: (cells: string[]) => boolean,
+): Promise<Sheet> {
   assertUnpacksSafely(file);
   const book = new ExcelJS.Workbook();
   try {
@@ -86,7 +90,9 @@ export async function readSheet(file: Buffer): Promise<Sheet> {
       const filled = cells.filter(Boolean).length;
       if (!headers) {
         // A list of names alone has one column, so accept that when nothing wider exists.
-        if (filled >= 2 || (filled === 1 && sheet.actualColumnCount === 1)) headers = cells;
+        if (isHeader) {
+          if (isHeader(cells)) headers = cells;
+        } else if (filled >= 2 || (filled === 1 && sheet.actualColumnCount === 1)) headers = cells;
       } else if (filled > 0) rows.push({ rowNumber, cells });
     });
     if (rows.length > MAX_IMPORT_ROWS) {

@@ -12,11 +12,12 @@ import {
   type Party,
   type PartyInput,
   partyInputSchema,
+  type Permission,
   REQUIRED_COLUMNS,
   stateOfGstin,
 } from '@erp/shared';
 import type { z } from 'zod';
-import type { Tx } from '../../kernel/db.ts';
+import type { Actor, Tx } from '../../kernel/db.ts';
 import {
   readAmount,
   readGstTreatment,
@@ -43,7 +44,8 @@ export interface SourceRow {
 }
 export type Write =
   | { kind: 'item'; input: ItemInput; newGroup: string | null; existing: Item | null }
-  | { kind: 'party'; input: PartyInput; existing: Party | null };
+  | { kind: 'party'; input: PartyInput; existing: Party | null }
+  | { kind: 'other'; input: unknown; existing: null };
 export interface PlannedRow {
   rowNumber: number;
   status: 'ok' | 'error';
@@ -73,7 +75,7 @@ function columnOf(path: PropertyKey[]): ImportColumn {
 }
 
 /** Collects problems for one row, at most one for each column. */
-class Row {
+export class Row {
   readonly problems: Problem[] = [];
   constructor(private readonly values: Values) {}
 
@@ -105,7 +107,7 @@ class Row {
 const same = (text: string) => text;
 const key = (text: string) => text.trim().toLowerCase();
 /** Marks every row after the first that repeats a value which must be unique. */
-class Seen {
+export class Seen {
   private readonly values = new Set<string>();
   repeated(value: string | null): boolean {
     if (!value) return false;
@@ -123,7 +125,9 @@ export async function planRows(
   const read =
     options.kind === 'items'
       ? await itemReader(tx, options.tenantId, sources)
-      : await partyReader(tx, options, options.kind, sources);
+      : options.kind === 'customers' || options.kind === 'suppliers'
+        ? await partyReader(tx, options, options.kind, sources)
+        : await extensionFor(options.kind).reader(tx, options.tenantId, options.permissions, sources);
   return sources.map(({ rowNumber, values }) => {
     const row = new Row(values);
     for (const column of REQUIRED_COLUMNS[options.kind]) {
@@ -142,7 +146,23 @@ export async function planRows(
   });
 }
 
-type Reader = (row: Row) => { write: Write | null; existing: ImportColumn | null };
+export type Reader = (row: Row) => { write: Write | null; existing: ImportColumn | null };
+
+/** Imports of data that another module owns, such as opening dues. */
+export interface ImportExtension {
+  manage: Permission;
+  reader: (tx: Tx, tenantId: string, permissions: Permissions, sources: SourceRow[]) => Promise<Reader>;
+  /** Writes every row, in one go. */
+  write: (tx: Tx, tenantId: string, actor: Actor, permissions: Permissions, inputs: unknown[]) => Promise<void>;
+}
+type ExtraKind = Exclude<ImportKind, 'customers' | 'suppliers' | 'items'>;
+const extensions = new Map<ImportKind, ImportExtension>();
+export const registerImport = (kind: ExtraKind, extension: ImportExtension) => extensions.set(kind, extension);
+export function extensionFor(kind: ImportKind): ImportExtension {
+  const extension = extensions.get(kind);
+  if (!extension) throw new Error(`No import for ${kind}`);
+  return extension;
+}
 
 async function itemReader(tx: Tx, tenantId: string, sources: SourceRow[]): Promise<Reader> {
   const wanted = (column: ImportColumn) => sources.map((s) => key(s.values[column] ?? '')).filter(Boolean);

@@ -2,7 +2,7 @@
 import type { SearchResult } from '@erp/shared';
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { api } from '../lib/api.ts';
 
 type Result = SearchResult[number];
@@ -13,6 +13,8 @@ export function SuggestBox(props: {
   hint?: string;
   /** Pressing `/` anywhere jumps here. */
   shortcut?: boolean;
+  /** Lets a label point at the box. */
+  inputId?: string;
   find: (text: string) => Promise<Result[]>;
   onPick: (result: Result) => void;
 }) {
@@ -70,14 +72,15 @@ export function SuggestBox(props: {
     setOpen(false);
     props.onPick(result);
   };
-  const id = shortcut ? 'global-search' : 'pick-search';
+  const id = useId();
   return (
     <div className="search">
       <input
         ref={input}
+        id={props.inputId}
         type="search"
         role="combobox"
-        aria-label={props.label}
+        aria-label={props.inputId ? undefined : props.label}
         aria-expanded={show}
         aria-controls={`${id}-list`}
         aria-activedescendant={show && results[at] ? `${id}-${at}` : undefined}

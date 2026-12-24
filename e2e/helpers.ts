@@ -29,3 +29,14 @@ export function failOnBrowserErrors(page: Page): string[] {
   });
   return problems;
 }
+
+/** Signs up someone new and creates their company. */
+export async function newCompany(inbox: Inbox, page: Page, name: string): Promise<Page> {
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Create an account' }).click();
+  const tab = await register(inbox, page, newEmail('meena'), 'Meena Gupta');
+  await tab.getByLabel('Company name').fill(name);
+  await tab.keyboard.press('Enter');
+  await expect(tab.getByRole('heading', { name: 'Customers' })).toBeVisible();
+  return tab;
+}

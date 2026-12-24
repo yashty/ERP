@@ -20,6 +20,14 @@ const NOT_AUDITED = new Set([
   'document_number',
   // A working copy of an uploaded file, deleted when the import ends. The job itself is audited.
   'import_row',
+  // Written once with their journal, which is audited, and never changed.
+  'journal_line',
+  'open_item',
+  'settlement',
+  // Lines of an uploaded file. The upload is audited.
+  'bank_statement_line',
+  // Messages to one person, not business data.
+  'notification',
 ]);
 
 const names = async (sql: string) =>
@@ -95,6 +103,7 @@ describe('database rules that every table must follow', () => {
         OR table_name LIKE 'audit_event%' OR table_name = 'document_number')`);
     expect(grants).toEqual([
       'audit_event SELECT',
+      'bank_match DELETE',
       'document_number INSERT',
       'document_number SELECT',
       'import_row DELETE',

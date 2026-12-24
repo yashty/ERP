@@ -11,11 +11,13 @@ import {
   stateOfGstin,
 } from '@erp/shared';
 import { useTranslations } from 'next-intl';
+import Link from 'next/link';
 import { type FormEvent, Suspense, useState } from 'react';
 import { useChange, useLoad } from '../lib/hooks.ts';
 import { useCompany } from './company.tsx';
 import { CheckField, SelectField, StateField, TextField, useForm } from './form.tsx';
 import { MasterList, useOpenRecord } from './master-list.tsx';
+import { SupplierBankPanel } from './supplier-bank.tsx';
 import { Dialog, ErrorNote, Loading } from './ui.tsx';
 
 export function PartyPage({ kind }: { kind: PartyKind }) {
@@ -92,7 +94,8 @@ function PartyDialog({ id, ...props }: DialogProps & { id: string | undefined })
 
 function LoadedParty({ id, ...props }: DialogProps & { id: string }) {
   const t = useTranslations('app');
-  const { path } = useCompany();
+  const parties = useTranslations('dues');
+  const { path, company, can } = useCompany();
   const { data, error, reload } = useLoad<Party>(`${path}/parties/${id}`);
   // The dialog opens once the record is here, so its first field can take the focus.
   if (!data) {
@@ -104,7 +107,13 @@ function LoadedParty({ id, ...props }: DialogProps & { id: string }) {
   }
   return (
     <Dialog wide key="loaded" title={data.name} onClose={props.onClose}>
-      <PartyForm {...props} party={data} />
+      <div className="stack">
+        <PartyForm {...props} party={data} />
+        {data.isSupplier && can('supplier_bank.view') ? <SupplierBankPanel partyId={id} /> : null}
+        {can('receipts.view') || can('payments.view') ? (
+          <Link href={`/c/${company.id}/ledger?partyId=${id}`}>{parties('statement')}</Link>
+        ) : null}
+      </div>
     </Dialog>
   );
 }

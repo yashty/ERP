@@ -7,6 +7,7 @@ const DEV = {
   REDIS_URL: 'redis://localhost:6379',
   WEB_ORIGIN: 'http://localhost:3000',
   APP_SECRET: 'dev-only-app-secret-please-change-me',
+  DATA_KEY: 'ZGV2LW9ubHktZGF0YS1rZXktcGxlYXNlLWNoYW5nZSE=',
   SMTP_URL: 'smtp://localhost:1025',
   MAIL_FROM: 'ERP <no-reply@localhost>',
 };
@@ -22,6 +23,8 @@ const schema = z.object({
   REDIS_URL: z.string(),
   WEB_ORIGIN: z.url(),
   APP_SECRET: z.string().min(32),
+  /** 32 random bytes in base64. Encrypts bank account numbers; losing it loses them. */
+  DATA_KEY: z.string().refine((key) => Buffer.from(key, 'base64').length === 32, 'Must be 32 bytes in base64'),
   SMTP_URL: z.string(),
   MAIL_FROM: z.string(),
 });
@@ -33,6 +36,7 @@ export function loadConfig(env: NodeJS.ProcessEnv): Config {
   const bad = Object.entries(config)
     .filter(([, value]) => String(value).includes('dev-only'))
     .map(([key]) => key);
+  if (config.DATA_KEY === DEV.DATA_KEY) bad.push('DATA_KEY');
   if (bad.length > 0) throw new Error(`Development secrets used in production: ${bad.join(', ')}`);
   if (!config.WEB_ORIGIN.startsWith('https://')) {
     throw new Error('WEB_ORIGIN must use https in production');

@@ -1,5 +1,6 @@
 import {
   IMPORT_COLUMNS,
+  isCalendarDate,
   type ImportColumn,
   type ImportKind,
   type ImportMapping,
@@ -10,6 +11,11 @@ import {
 
 /** Column titles in our templates and exports. */
 export const TITLES: Record<ImportColumn, string> = {
+  partyName: 'Customer or supplier',
+  billNumber: 'Bill number',
+  billDate: 'Bill date',
+  dueDate: 'Due date',
+  dueAmount: 'Amount due',
   name: 'Name',
   gstin: 'GSTIN',
   gstTreatment: 'GST type',
@@ -40,6 +46,11 @@ export const TITLES: Record<ImportColumn, string> = {
 
 /** Other titles people and Tally use, without spaces or punctuation. */
 const ALSO: Partial<Record<ImportColumn, string[]>> = {
+  partyName: ['partyname', 'name', 'party', 'customer', 'supplier', 'customername', 'suppliername', 'ledgername', 'नाम'],
+  billNumber: ['billno', 'invoiceno', 'invoicenumber', 'refno', 'reference', 'voucherno', 'bill', 'बिलनंबर'],
+  billDate: ['date', 'invoicedate', 'refdate', 'तारीख'],
+  dueDate: ['dueon', 'duedt'],
+  dueAmount: ['amount', 'balance', 'pending', 'pendingamount', 'outstanding', 'closingbalance', 'due', 'बकाया'],
   name: ['partyname', 'customername', 'suppliername', 'ledgername', 'itemname', 'stockitem', 'productname', 'product', 'item', 'party', 'customer', 'supplier', 'description', 'particulars', 'नाम'],
   gstin: ['gstno', 'gstnumber', 'gst', 'gstinuin', 'partygstin'],
   gstTreatment: ['registrationtype', 'gstregistrationtype', 'gsttreatment'],
@@ -97,6 +108,20 @@ const NO = ['no', 'n', 'false', '0', 'नहीं'];
 export function readYesNo(text: string): boolean | undefined {
   const value = text.trim().toLowerCase();
   return YES.includes(value) ? true : NO.includes(value) ? false : undefined;
+}
+
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+/** Understands Excel dates, 31/03/2026, 31-3-26 and 31-Mar-2026. The day always comes first. */
+export function readDate(text: string): string | undefined {
+  const value = text.trim().split(/[ T]\d{1,2}:/)[0]?.trim() ?? '';
+  const iso = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(value);
+  const local = /^(\d{1,2})[-/. ]([a-z]{3,9}|\d{1,2})[-/. ,]+(\d{2}|\d{4})$/i.exec(value);
+  const [year, month, day] = iso ? iso.slice(1) : local ? [local[3], local[2], local[1]] : [];
+  if (!year || !month || !day) return undefined;
+  const number = /^\d/.test(month) ? Number(month) : MONTHS.indexOf(month.slice(0, 3).toLowerCase()) + 1;
+  const two = (n: string | number) => String(n).padStart(2, '0');
+  const date = `${year.length === 2 ? `20${year}` : year}-${two(number)}-${two(day)}`;
+  return isCalendarDate(date) ? date : undefined;
 }
 
 export const readAmount = (text: string) => text.replace(/^(₹|rs\.?|inr)\s*/i, '').replaceAll(/[,\s]/g, '');

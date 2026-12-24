@@ -9,7 +9,7 @@ import {
   type Permission,
   REQUIRED_COLUMNS,
 } from '@erp/shared';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { type FormEvent, Suspense, useEffect, useState } from 'react';
 import { useCompany } from '../../../../components/company.tsx';
@@ -17,12 +17,15 @@ import { CheckField, Field, TextField } from '../../../../components/form.tsx';
 import { useOpenRecord } from '../../../../components/master-list.tsx';
 import { Dialog, Done, ErrorNote, Loading } from '../../../../components/ui.tsx';
 import { type ApiError, download, toApiError } from '../../../../lib/api.ts';
+import { useFormat } from '../../../../lib/format.ts';
 import { useChange, useLoad, usePages } from '../../../../lib/hooks.ts';
 
 const MANAGE: Record<ImportKind, Permission> = {
   customers: 'customers.manage',
   suppliers: 'suppliers.manage',
   items: 'items.manage',
+  customer_dues: 'accounts.manage',
+  supplier_dues: 'accounts.manage',
 };
 
 export default function ImportPage() {
@@ -40,7 +43,7 @@ function Import() {
 
 function Start({ onOpen }: { onOpen: (id: string) => void }) {
   const t = useTranslations();
-  const format = useFormatter();
+  const format = useFormat();
   const { path, can } = useCompany();
   const recent = useLoad<ImportSummary[]>(`${path}/imports`);
   const { busy, error, run } = useChange();
@@ -106,7 +109,7 @@ function Start({ onOpen }: { onOpen: (id: string) => void }) {
                   </button>{' '}
                   <span className="small muted">
                     {t(`nav.${job.kind}`)},{' '}
-                    {format.dateTime(new Date(job.createdAt), { dateStyle: 'medium', timeStyle: 'short' })}
+                    {format.moment(job.createdAt)}
                   </span>
                 </span>
                 <span className="tag">{t(`imports.statuses.${job.status}`)}</span>

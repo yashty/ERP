@@ -5,7 +5,8 @@ import Link from 'next/link';
 import { useParams, usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { Account } from '../../../components/account.tsx';
-import { CompanyContext, NAV, SETTINGS_NAV } from '../../../components/company.tsx';
+import { Bell } from '../../../components/bell.tsx';
+import { CompanyContext, NAV } from '../../../components/company.tsx';
 import { GlobalSearch } from '../../../components/search.tsx';
 import { SessionGate } from '../../../components/session.tsx';
 import { ErrorNote, Loading } from '../../../components/ui.tsx';
@@ -24,9 +25,12 @@ function Shell({ children }: { children: ReactNode }) {
   const { companyId } = useParams<{ companyId: string }>();
   const path = usePathname();
   const { data: company, error, reload } = useLoad<Company>(`/companies/${companyId}`);
-  const settings = SETTINGS_NAV.filter((item) => company?.permissions.includes(item.permission));
-  const inSettings = settings.some((item) => path === `/c/${companyId}/${item.key}`);
   const can = (permission: Permission) => company?.permissions.includes(permission) ?? false;
+  const sections = NAV.map(({ section, pages }) => ({
+    section,
+    pages: pages.filter((page) => company && (page.permission === null || can(page.permission))),
+  })).filter(({ pages }) => pages.length > 0);
+  const current = sections.find(({ pages }) => pages.some((page) => path === `/c/${companyId}/${page.key}`));
   return (
     <>
       <header className="top">
@@ -38,30 +42,29 @@ function Shell({ children }: { children: ReactNode }) {
             </Link>
           </div>
           {company ? <GlobalSearch companyId={companyId} /> : null}
-          <Account />
+          <div className="row">
+            {company ? <Bell companyId={companyId} /> : null}
+            <Account />
+          </div>
         </div>
-        <nav>
-          {NAV.filter((item) => can(item.permission)).map((item) => {
-            const href = `/c/${companyId}/${item.key}`;
-            return (
-              <Link key={item.key} href={href} aria-current={path === href ? 'page' : undefined}>
-                {t(`nav.${item.key}`)}
-              </Link>
-            );
-          })}
-          {settings[0] ? (
-            <Link href={`/c/${companyId}/${settings[0].key}`} aria-current={inSettings ? 'true' : undefined}>
-              {t('nav.settings')}
+        <nav aria-label={t('nav.menu')}>
+          {sections.map(({ section, pages }) => (
+            <Link
+              key={section}
+              href={`/c/${companyId}/${pages[0]?.key}`}
+              aria-current={current?.section === section ? 'true' : undefined}
+            >
+              {t(`nav.sections.${section}`)}
             </Link>
-          ) : null}
+          ))}
         </nav>
-        {inSettings ? (
-          <nav className="second" aria-label={t('nav.settings')}>
-            {settings.map((item) => {
-              const href = `/c/${companyId}/${item.key}`;
+        {current && current.pages.length > 1 ? (
+          <nav className="second" aria-label={t(`nav.sections.${current.section}`)}>
+            {current.pages.map((page) => {
+              const href = `/c/${companyId}/${page.key}`;
               return (
-                <Link key={item.key} href={href} aria-current={path === href ? 'page' : undefined}>
-                  {t(`nav.${'label' in item ? item.label : item.key}`)}
+                <Link key={page.key} href={href} aria-current={path === href ? 'page' : undefined}>
+                  {t(`nav.${'label' in page ? page.label : page.key}`)}
                 </Link>
               );
             })}

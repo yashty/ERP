@@ -39,6 +39,14 @@ export const DEFAULT_PREFIXES: Record<DocumentType, string> = {
   stock_adjustment: 'SA',
 };
 
+/** Within a series these may not go back in time. Other entries may be added late. */
+export const DATE_ORDERED_TYPES: readonly DocumentType[] = [
+  'delivery',
+  'sales_invoice',
+  'credit_note',
+  'debit_note',
+];
+
 /** GST limit on document numbers: CGST Rule 46(b), rule T12 in docs/tax-rules.md. */
 export const MAX_DOCUMENT_NUMBER_LENGTH = 16;
 export const SERIES_PREFIX_PATTERN = /^[A-Z][A-Z0-9-]*$/;

@@ -1,5 +1,8 @@
 'use client';
 import {
+  type AccountCategory,
+  type ApprovalTrigger,
+  type ApprovalType,
   type AuditEvent,
   AUDITED_TABLES,
   type DocumentType,
@@ -9,12 +12,14 @@ import {
   type Party,
   type RoleCode,
   type StateCode,
+  type VoucherKind,
 } from '@erp/shared';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useCompany } from '../../../../components/company.tsx';
 import { ErrorNote, Loading } from '../../../../components/ui.tsx';
 import { api, type ApiError, toApiError } from '../../../../lib/api.ts';
+import { useFormat } from '../../../../lib/format.ts';
 import { useLoad } from '../../../../lib/hooks.ts';
 
 interface Page {
@@ -128,6 +133,23 @@ const FIELDS = [
   'quantity',
   'price',
   'decimals',
+  'trigger',
+  'type',
+  'enabled',
+  'threshold',
+  'note',
+  'category',
+  'books_from',
+  'posting_date',
+  'voucher_date',
+  'narration',
+  'reference',
+  'amount',
+  'discount',
+  'tds',
+  'holder_name',
+  'ifsc',
+  'last4',
 ] as const;
 type Field = (typeof FIELDS)[number];
 type Status =
@@ -139,16 +161,23 @@ type Status =
   | 'mapping'
   | 'review'
   | 'importing'
-  | 'done';
+  | 'done'
+  | 'open'
+  | 'soft_closed'
+  | 'closed'
+  | 'waiting'
+  | 'approved'
+  | 'rejected'
+  | 'withdrawn';
 
 function useShow() {
   const t = useTranslations();
-  const format = useFormatter();
+  const format = useFormat();
   return (table: AuditEvent['table'], field: Field, raw: unknown): string => {
     if (raw === null || raw === undefined) return '–';
     const value = raw as string | number | boolean | string[];
     if (typeof value === 'boolean') return t(value ? 'audit.values.yes' : 'audit.values.no');
-    if (field === 'expires_at') return format.dateTime(new Date(value as string), { dateStyle: 'medium' });
+    if (field === 'expires_at') return format.day(value as string);
     if (field === 'document_type') return t(`series.types.${value as DocumentType}`);
     if (field === 'status') return t(`audit.values.${value as Status}`);
     if (field === 'code' && table === 'role') return t(`roles.${value as RoleCode}`);
@@ -156,7 +185,11 @@ function useShow() {
     if (field === 'gst_treatment') return t(`gstTypes.${value as Party['gstTreatment']}`);
     if (field === 'scheme') return t(`gstSchemes.${value as (typeof GST_SCHEMES)[number]}`);
     if (field === 'kind' && table === 'item') return t(`items.${value as Item['kind']}`);
-    if (field === 'kind') return t(`nav.${value as ImportKind}`);
+    if (field === 'kind' && table === 'import_job') return t(`nav.${value as ImportKind}`);
+    if (field === 'kind' && table === 'money_voucher') return t(`approvals.types.${value as VoucherKind}`);
+    if (field === 'trigger') return t(`limits.names.${value as ApprovalTrigger}`);
+    if (field === 'type') return t(`approvals.types.${value as ApprovalType}`);
+    if (field === 'category') return t(`chart.categories.${value as AccountCategory}`);
     if (field === 'role_codes') return (value as RoleCode[]).map((r) => t(`roles.${r}`)).join(', ');
     return Array.isArray(value) ? value.join(', ') : String(value);
   };
@@ -164,10 +197,12 @@ function useShow() {
 
 function Entry({ event }: { event: AuditEvent }) {
   const t = useTranslations();
-  const format = useFormatter();
+  const format = useFormat();
   const show = useShow();
   const fields = FIELDS.filter(
-    (field) => JSON.stringify(event.before?.[field]) !== JSON.stringify(event.after?.[field]),
+    (field) =>
+      !(field === 'kind' && event.table === 'journal') &&
+      JSON.stringify(event.before?.[field]) !== JSON.stringify(event.after?.[field]),
   );
   const { name, role } = event.subject;
   const subject = [name, role ? t(`roles.${role}`) : null].filter(Boolean).join(', ');
@@ -179,7 +214,7 @@ function Entry({ event }: { event: AuditEvent }) {
         what: `${t(`audit.tables.${event.table}`)}${subject ? ` (${subject})` : ''}`,
       })}{' '}
       <span className="muted small">
-        {format.dateTime(new Date(event.occurredAt), { dateStyle: 'medium', timeStyle: 'medium' })}
+        {format.moment(event.occurredAt)}
       </span>
     </>
   );

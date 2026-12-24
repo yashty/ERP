@@ -33,13 +33,11 @@ export async function listAuditEvents(
     ...idsOf('membership_id'),
     ...page.filter((row) => row.tableName === 'membership').map((row) => data(row).id ?? ''),
   ];
-  const [memberships, roles] = await Promise.all([
-    tx.membership.findMany({
-      where: { tenantId, id: { in: membershipIds } },
-      include: { user: true },
-    }),
-    tx.role.findMany({ where: { tenantId, id: { in: idsOf('role_id') } } }),
-  ]);
+  const memberships = await tx.membership.findMany({
+    where: { tenantId, id: { in: membershipIds } },
+    include: { user: true },
+  });
+  const roles = await tx.role.findMany({ where: { tenantId, id: { in: idsOf('role_id') } } });
   const people = new Map(memberships.map((m) => [m.id, m.user.name]));
   const roleCodes = new Map(roles.map((r) => [r.id, r.code as RoleCode]));
   const idsIn = (column: string) => page.map((row) => data(row)[column]).filter((id) => id !== undefined);
@@ -69,8 +67,13 @@ export async function listAuditEvents(
       case 'item_pack':
       case 'price_list_line':
         return { name: named.get(value.item_id ?? '') ?? null, role: null };
+      case 'party_bank':
+      case 'money_voucher':
       case 'party_address':
         return { name: named.get(value.party_id ?? '') ?? null, role: null };
+      case 'accounting_period':
+        return { name: value.starts_on ?? null, role: null };
+      case 'bank_statement':
       case 'import_job':
         return { name: value.file_name ?? null, role: null };
       case 'company_profile':

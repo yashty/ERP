@@ -1,5 +1,6 @@
 import {
   type CalendarDate,
+  DATE_ORDERED_TYPES,
   type DocumentType,
   financialYearOf,
   formatDocumentNumber,
@@ -48,8 +49,8 @@ export async function issueNumber(
       (tenant_id, series_id, financial_year, last_number, last_document_date)
     VALUES (${tenantId}::uuid, ${series.id}::uuid, ${financialYear}, 1, ${document.date}::date)
     ON CONFLICT (tenant_id, series_id, financial_year) DO UPDATE
-      SET last_number = c.last_number + 1, last_document_date = excluded.last_document_date
-      WHERE c.last_document_date <= excluded.last_document_date
+      SET last_number = c.last_number + 1, last_document_date = greatest(c.last_document_date, excluded.last_document_date)
+      WHERE c.last_document_date <= excluded.last_document_date OR ${!DATE_ORDERED_TYPES.includes(document.type)}
     RETURNING last_number`;
   const number = rows[0]?.last_number;
   if (number === undefined) {

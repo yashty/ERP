@@ -6,11 +6,12 @@ import { notFound } from './kernel/errors.ts';
 import { handleError, mountRoutes, requestContext, type RouteInfo } from './kernel/http.ts';
 import { buildOpenApi } from './kernel/openapi.ts';
 import { redis } from './kernel/redis.ts';
+import { accountingRoutes } from './modules/accounting/index.ts';
 import { identityRoutes } from './modules/identity/index.ts';
 import { mastersRoutes } from './modules/masters/index.ts';
 import { settingsRoutes } from './modules/settings/index.ts';
 
-export const routes: RouteInfo[] = [...identityRoutes, ...mastersRoutes, ...settingsRoutes];
+export const routes: RouteInfo[] = [...identityRoutes, ...mastersRoutes, ...accountingRoutes, ...settingsRoutes];
 
 export function createApp(): Express {
   const app = express();

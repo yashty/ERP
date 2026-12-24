@@ -21,18 +21,17 @@ import { type Permissions, requirePermission } from './common.ts';
 import { readSheet, writeSheet } from './excel.ts';
 import { updateItem } from './items.ts';
 import { creditData, updateParty } from './parties.ts';
-import { type PlannedRow, planRows, type Values, valuesOf } from './plan.ts';
+import { extensionFor, type PlannedRow, planRows, type Values, valuesOf } from './plan.ts';
 
 /**
  * Upload, match columns, fix rows, confirm. Nothing reaches the real tables until the person
  * confirms, and then all rows are written in one transaction, or none.
  */
 
-const MANAGE: Record<ImportKind, Permission> = {
-  customers: 'customers.manage',
-  suppliers: 'suppliers.manage',
-  items: 'items.manage',
-};
+function manageRight(kind: ImportKind): Permission {
+  if (kind === 'customers' || kind === 'suppliers' || kind === 'items') return `${kind}.manage`;
+  return extensionFor(kind).manage;
+}
 const SAMPLE_ROWS = 3;
 const PAGE = 50;
 const CHUNK = 500;
@@ -51,7 +50,7 @@ export async function uploadImport(
   permissions: Permissions,
   input: { kind: ImportKind; fileName: string; file: Buffer },
 ): Promise<ImportJob> {
-  requirePermission(permissions, MANAGE[input.kind]);
+  requirePermission(permissions, manageRight(input.kind));
   await limitRate(`import:${tenantId}`, 30, 3600);
   const { headers, rows } = await readSheet(input.file);
   const guess = guessMapping(input.kind, headers);
@@ -97,7 +96,7 @@ async function findJob(tx: Tx, tenantId: string, id: string): Promise<JobRow> {
 async function lockOpenJob(tx: Tx, tenantId: string, permissions: Permissions, id: string): Promise<JobRow> {
   await tx.$queryRaw`SELECT 1 FROM import_job WHERE tenant_id = ${tenantId}::uuid AND id = ${id}::uuid FOR UPDATE`;
   const job = await findJob(tx, tenantId, id);
-  requirePermission(permissions, MANAGE[job.kind as ImportKind]);
+  requirePermission(permissions, manageRight(job.kind as ImportKind));
   if (!['mapping', 'review', 'failed'].includes(await statusOf(tx, job))) {
     throw new AppError('import_closed', 'This import is finished');
   }
@@ -322,12 +321,14 @@ export async function runImport(
   // Someone removed from the company after confirming may do nothing, so every row is refused.
   const permissions = (await loadPermissions(tx, actor.userId)) ?? new Set<Permission>();
   const planned = await replan(tx, tenantId, permissions, id);
-  if (!permissions.has(MANAGE[job.kind as ImportKind]) || planned.some((row) => row.status === 'error')) {
+  if (!permissions.has(manageRight(job.kind as ImportKind)) || planned.some((row) => row.status === 'error')) {
     // Something changed since the person confirmed. Hand it back to them.
     await tx.importJob.update({ where, data: { status: 'review', eventId: null } });
     return;
   }
   const { counts } = await getImport(tx, tenantId, permissions, id);
+  const others = planned.flatMap((row) => (row.write?.kind === 'other' ? [row.write.input] : []));
+  if (others.length > 0) await extensionFor(job.kind as ImportKind).write(tx, tenantId, actor, permissions, others);
   await writeRows(tx, tenantId, actor, permissions, planned);
   await tx.importRow.deleteMany({ where: { tenantId, jobId: id } });
   await tx.importJob.update({ where, data: { status: 'done', result: counts } });
@@ -373,7 +374,7 @@ async function writeRows(
       ),
     });
     for (const write of chunk) {
-      if (!write.existing) continue;
+      if (write.kind === 'other' || !write.existing) continue;
       const { id, rowVersion } = write.existing;
       if (write.kind === 'item') await updateItem(tx, tenantId, id, { ...write.input, rowVersion });
       else await updateParty(tx, tenantId, permissions, id, { ...write.input, rowVersion });

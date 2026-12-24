@@ -1,10 +1,11 @@
 import { randomUUID } from 'node:crypto';
+import { todayInIndia } from '@erp/shared';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { routes } from '../../src/app.ts';
 import { withTenant } from '../../src/kernel/db.ts';
 import { issueNumber } from '../../src/kernel/numbering.ts';
 import { runImport } from '../../src/modules/masters/index.ts';
-import { addMember, asTenant, errorCode, Person } from '../helpers.ts';
+import { addMember, asTenant, Company, errorCode, Person } from '../helpers.ts';
 import { asBuffer, makeExcel, readSheetOrEmpty, upload } from '../excel-helpers.ts';
 
 let alice: Person;
@@ -35,6 +36,9 @@ const WAREHOUSE = { name: 'Taken over', ...PLACE, isDefault: false, isActive: tr
 const UNIT = { code: 'EVIL', name: 'Evil', decimals: 0, isActive: true };
 const DETAILS = { legalName: 'Taken over', gstScheme: null, gstin: null, phone: null, email: null, ...PLACE, line2: null };
 const C = '/companies/{companyId}';
+const TODAY = todayInIndia();
+const DATES = `from=${TODAY.slice(0, 8)}01&to=${TODAY}`;
+const SETTLE = [{ openItemId: NIL, amount: '1' }];
 /** Query values for the endpoints that need them. */
 const QUERIES: Record<string, string> = {
   [`get ${C}/parties`]: '?kind=customer&status=all',
@@ -42,6 +46,18 @@ const QUERIES: Record<string, string> = {
   [`get ${C}/search`]: '?q=secret',
   [`get ${C}/imports/template`]: '?kind=items',
   [`post ${C}/imports`]: '?kind=items&fileName=a.xlsx',
+  [`get ${C}/journals`]: `?${DATES}`,
+  [`get ${C}/ledger`]: `?${DATES}&partyId=${NIL}`,
+  [`get ${C}/ledger/export`]: `?${DATES}&partyId=${NIL}`,
+  [`get ${C}/trial-balance`]: `?${DATES}`,
+  [`get ${C}/trial-balance/export`]: `?${DATES}`,
+  [`get ${C}/dues`]: '?side=receivable',
+  [`get ${C}/dues/export`]: '?side=receivable',
+  [`get ${C}/vouchers`]: '?kind=receipt',
+};
+
+const UPLOADS: Record<string, string | undefined> = {
+  [`post ${C}/bank-statements`]: `bank-statements?accountId=${NIL}&fileName=a.xlsx`,
 };
 
 /** Valid bodies, so a request fails because of isolation and not validation. */
@@ -78,6 +94,24 @@ const BODIES: Record<string, object> = {
   [`put ${C}/parties/{partyId}`]: { ...PARTY, rowVersion: 1 },
   [`put ${C}/imports/{importId}/mapping`]: { mapping: { name: 0, unit: 1 }, updateExisting: true },
   [`put ${C}/imports/{importId}/rows/{rowNumber}`]: { values: { name: 'Taken over' }, skip: false },
+  [`post ${C}/accounts`]: { name: 'Taken over', category: 'indirect_expense', moneyKind: null },
+  [`put ${C}/accounts/{accountId}`]: { name: 'Taken over', category: 'cash_bank', moneyKind: 'bank', isActive: true, rowVersion: 1 },
+  [`post ${C}/journals`]: { date: TODAY, narration: null, lines: [{ accountId: NIL, debit: '1' }, { accountId: NIL, credit: '1' }] },
+  [`post ${C}/journals/{journalId}/cancel`]: { date: TODAY, reason: 'Taken over' },
+  [`post ${C}/vouchers`]: {
+    kind: 'receipt', date: TODAY, moneyAccountId: NIL, partyId: NIL, accountId: null, mode: 'cash', reference: null,
+    amount: '1', narration: null,
+  },
+  [`post ${C}/advances/allocate`]: { date: TODAY, advanceId: NIL, settlements: SETTLE },
+  [`post ${C}/write-offs`]: { date: TODAY, partyId: NIL, settlements: SETTLE, reason: 'Taken over' },
+  [`put ${C}/opening/start`]: { booksFrom: '2020-04-01', rowVersion: 1 },
+  [`post ${C}/opening`]: { lines: [{ accountId: NIL, debit: '1' }], bills: [] },
+  [`put ${C}/parties/{partyId}/bank`]: { holderName: 'Taken over', ifsc: 'EVIL0000001', accountNumber: '123456789' },
+  [`put ${C}/periods/{periodId}`]: { status: 'soft_closed', reason: null, rowVersion: 1 },
+  [`post ${C}/bank-matches`]: { statementLineId: NIL, journalLineIds: [NIL] },
+  [`post ${C}/approvals/{approvalId}/decision`]: { decision: 'approve', note: null },
+  [`put ${C}/approval-limits`]: { trigger: 'payment_amount', enabled: false, threshold: '1', rowVersion: 0 },
+  [`put ${C}/roles`]: { code: 'sales', permissions: ['audit.view'], rowVersion: 1 },
 };
 
 const TABLES = [
@@ -105,6 +139,22 @@ const TABLES = [
   'party_address',
   'import_job',
   'import_row',
+  'approval_limit',
+  'approval_request',
+  'notification',
+  'account',
+  'account_role',
+  'accounting_setting',
+  'accounting_period',
+  'journal',
+  'journal_line',
+  'open_item',
+  'settlement',
+  'money_voucher',
+  'party_bank',
+  'bank_statement',
+  'bank_statement_line',
+  'bank_match',
 ];
 
 async function snapshot(tenantId: string, userId: string): Promise<string> {
@@ -128,7 +178,7 @@ beforeAll(async () => {
     .send('post', `/companies/${companyB}/invitations`, { email: 'c@example.test', roles: ['sales'] })
     .expect(201);
   await withTenant(companyB, { userId: bob.userId }, (tx) =>
-    issueNumber(tx, companyB, { type: 'journal', id: randomUUID(), date: '2026-12-24' }),
+    issueNumber(tx, companyB, { type: 'journal', id: randomUUID(), date: TODAY }),
   );
   const made = async (path: string, body: object) =>
     ((await bob.send('post', `/companies/${companyB}/${path}`, body).expect(201)).body as { id: string }).id;
@@ -148,7 +198,43 @@ beforeAll(async () => {
     .expect(200);
   excel = await makeExcel([['Name', 'Unit'], ['Secret import', 'PCS']]);
   const importId = ((await upload(bob, companyB, 'items', excel).expect(201)).body as { id: string }).id;
+  const b = new Company(companyB, bob);
+  const accounts = await b.accounts();
+  const receipt = {
+    kind: 'receipt', date: TODAY, moneyAccountId: accounts.bank, partyId, accountId: null, mode: 'cash',
+    reference: 'Secret', amount: '25', narration: null,
+  };
+  await b.send('post', 'vouchers', receipt);
+  const before = await b.get<{ booksFrom: string }>('opening');
+  const billDate = `${Number(before.booksFrom.slice(0, 4)) - 1}-12-01`;
+  await b.send('post', 'opening', {
+    lines: [], bills: [{ partyId, side: 'receivable', reference: 'Secret bill', date: billDate, dueDate: billDate, amount: '40' }],
+  });
+  const open = await b.get<{ id: string; side: string }[]>(`parties/${partyId}/open-items`);
+  await b.send('post', 'advances/allocate', {
+    date: TODAY,
+    advanceId: open.find((i) => i.side === 'customer_advance')?.id,
+    settlements: [{ openItemId: open.find((i) => i.side === 'receivable')?.id, amount: '5' }],
+  });
+  await b.send('put', 'approval-limits', { trigger: 'journal_amount', enabled: true, threshold: '1', rowVersion: 0 });
+  await addMember(bob, companyB, ['owner']);
+  const supplierId = await b.party('Secret supplier', 'supplier');
+  // Alone Bob would post this at once, so B has a bank account and a waiting request.
+  await b.send('put', 'approval-limits', { trigger: 'supplier_bank', enabled: false, threshold: null, rowVersion: 0 });
+  await b.send('put', `parties/${supplierId}/bank`, { holderName: 'Secret', ifsc: 'HDFC0001234', accountNumber: '123456789' });
+  const waiting = await b.send<{ approvalId: string }>('post', 'journals', {
+    date: TODAY, narration: 'Secret journal',
+    lines: [{ accountId: accounts.Rent, debit: '9' }, { accountId: accounts.cash, credit: '9' }],
+  });
+  await upload(bob, companyB, 'items', await makeExcel([['Date', 'Description', 'Amount'], [TODAY, 'Secret line', '25']]), undefined,
+    `bank-statements?accountId=${accounts.bank}&fileName=secret.xlsx`).expect(201);
+  const pick = async (sql: string) => first(await asTenant<{ id: string }>(companyB, null, sql)).id;
   idsOfB = {
+    accountId: accounts.bank ?? '',
+    journalId: await pick(`SELECT id FROM journal WHERE source_type = 'receipt'`),
+    approvalId: waiting.approvalId,
+    periodId: await pick('SELECT id FROM accounting_period LIMIT 1'),
+    statementLineId: await pick('SELECT id FROM bank_statement_line'),
     unitId,
     groupId,
     itemId,
@@ -185,7 +271,7 @@ describe('every company endpoint keeps companies apart', () => {
       route.method === 'get'
         ? alice.get(path + (QUERIES[name] ?? ''))
         : route.upload
-          ? upload(alice, companyB, 'items', excel)
+          ? upload(alice, companyB, 'items', excel, undefined, UPLOADS[name])
           : alice.send(route.method, path, BODIES[name]);
     const fill = (ids: Record<string, string>) =>
       route.path.replaceAll(/\{(\w+)\}/g, (_match, key: string) => {
@@ -212,8 +298,10 @@ describe('every company endpoint keeps companies apart', () => {
   }
 
   it('answers contain nothing from another company', async () => {
+    const ownParty = await new Company(companyA, alice).party('Mine');
     for (const route of companyRoutes.filter((r) => r.method === 'get' && !/\{(?!companyId)/.test(r.path))) {
-      const path = route.path.replace('{companyId}', companyA) + (QUERIES[`get ${route.path}`] ?? '');
+      const query = (QUERIES[`get ${route.path}`] ?? '').replace(NIL, ownParty);
+      const path = route.path.replace('{companyId}', companyA) + query;
       const res = await alice.get(path).buffer(true).expect(200);
       if (route.download) continue; // Files are opened in the next test.
       const ids = Object.entries(idsOfB).filter(([name]) => name !== 'rowNumber');
@@ -231,7 +319,11 @@ describe('links and files', () => {
       const res = await who.get(`/companies/${company}/${path}`).buffer(true).parse(asBuffer).expect(200);
       return JSON.stringify((await readSheetOrEmpty(res.body as Buffer)).rows);
     };
-    for (const path of ['items/export?status=all', 'parties/export?kind=customer&status=all']) {
+    for (const path of [
+      'items/export?status=all',
+      'parties/export?kind=customer&status=all',
+      'dues/export?side=receivable',
+    ]) {
       expect(await download(bob, companyB, path)).toContain('Secret');
       expect(await download(alice, companyA, path)).not.toContain('Secret');
     }
@@ -285,7 +377,7 @@ describe('the database refuses even if the code is wrong', () => {
 
   it('shows colleagues by name, but never their password hash', async () => {
     const colleagues = await asTenant(companyB, bob.userId, 'SELECT 1 FROM app_user');
-    expect(colleagues).toHaveLength(2);
+    expect(colleagues).toHaveLength(3);
     const credentials = await asTenant<{ user_id: string }>(
       companyB,
       bob.userId,

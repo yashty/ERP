@@ -5,3 +5,4 @@ export * from './permissions.ts';
 export * from './contracts.ts';
 export * from './gst.ts';
 export * from './masters.ts';
+export * from './accounting.ts';

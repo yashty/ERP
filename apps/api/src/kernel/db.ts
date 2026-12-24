@@ -78,6 +78,11 @@ export function isUniqueViolation(error: unknown): boolean {
   return error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002';
 }
 
+/** The code of a rule that a database trigger enforces, such as `period_closed`. */
+export function brokenRule(error: unknown): string | undefined {
+  return error instanceof Error ? /RULE:(\w+)/.exec(error.message)?.[1] : undefined;
+}
+
 /** A foreign key points at nothing, or at another company's row, which is the same to us. */
 export function isBrokenReference(error: unknown): boolean {
   return error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2003';

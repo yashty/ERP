@@ -43,6 +43,7 @@ describe('audit log', () => {
 
   it('pages without repeats', async () => {
     const all = (await audit('?limit=100')).items.map((e) => e.seq);
+    expect(all).toHaveLength(100);
     const seen: string[] = [];
     let cursor: string | null = null;
     do {
@@ -52,8 +53,8 @@ describe('audit log', () => {
       seen.push(...page.items.map((e) => e.seq));
       cursor = page.nextBefore;
     } while (cursor);
-    expect(seen).toEqual(all);
-    expect(seen.length).toBeGreaterThan(20);
+    expect(seen.slice(0, 100)).toEqual(all);
+    expect(new Set(seen).size).toBe(seen.length);
   });
 
   it('cannot be changed, deleted or forged by the app', async () => {

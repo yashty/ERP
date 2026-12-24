@@ -2,3 +2,4 @@
 export { identityRoutes } from './routes.ts';
 export { loadPermissions } from './members.ts';
 export { sendInvitationMail } from './invitations.ts';
+export { listRoles, updateRole } from './roles.ts';

@@ -98,3 +98,61 @@ export async function asTenant<T extends pg.QueryResultRow>(
     db.release();
   }
 }
+
+export type Method = 'post' | 'put' | 'delete';
+
+/** Short calls inside one company. They fail the test when the answer is not the expected one. */
+export class Company {
+  constructor(
+    readonly id: string,
+    readonly owner: Person,
+  ) {}
+  static async create(owner?: Person): Promise<Company> {
+    const person = owner ?? (await Person.create());
+    return new Company(await person.createCompany(), person);
+  }
+  async get<T>(path: string, who = this.owner): Promise<T> {
+    const res = await who.get(`/companies/${this.id}/${path}`);
+    if (res.status !== 200) throw new Error(`GET ${path}: ${res.status} ${JSON.stringify(res.body)}`);
+    return res.body as T;
+  }
+  async send<T>(method: Method, path: string, body?: object, who = this.owner): Promise<T> {
+    const res = await who.send(method, `/companies/${this.id}/${path}`, body);
+    if (res.status >= 300) throw new Error(`${method} ${path}: ${res.status} ${JSON.stringify(res.body)}`);
+    return res.body as T;
+  }
+  /** The error code, or "ok". */
+  async try(method: Method, path: string, body?: object, who = this.owner): Promise<string> {
+    const res = await who.send(method, `/companies/${this.id}/${path}`, body);
+    return res.status < 300 ? 'ok' : (errorCode(res) ?? String(res.status));
+  }
+  async party(name: string, kind: 'customer' | 'supplier' | 'both' = 'customer', more: object = {}): Promise<string> {
+    const { id } = await this.send<{ id: string }>('post', 'parties', {
+      name,
+      isCustomer: kind !== 'supplier',
+      isSupplier: kind !== 'customer',
+      gstTreatment: 'unregistered',
+      gstin: null,
+      contactName: null,
+      phone: null,
+      email: null,
+      priceListId: null,
+      addresses: [],
+      isActive: true,
+      ...more,
+    });
+    return id;
+  }
+  /** Account ids by role, or by name for accounts without one. */
+  async accounts(): Promise<Record<string, string>> {
+    const rows = await this.get<{ id: string; name: string; role: string | null }[]>('accounts');
+    return Object.fromEntries(rows.map((row) => [row.role ?? row.name, row.id]));
+  }
+  /** Closing balances by account name, without zero accounts. */
+  async balances(from: string, to: string): Promise<Record<string, string>> {
+    const { rows } = await this.get<{ rows: { account: string; closing: string }[] }>(
+      `trial-balance?from=${from}&to=${to}`,
+    );
+    return Object.fromEntries(rows.filter((r) => r.closing !== '0.00').map((r) => [r.account, r.closing]));
+  }
+}

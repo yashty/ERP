@@ -297,7 +297,6 @@ any difference; it never silently corrects one.
 
 ```mermaid
 erDiagram
-  ACCOUNT ||--o{ ACCOUNT : parent
   ACCOUNT ||--o{ JOURNAL_LINE : posted
   JOURNAL ||--|{ JOURNAL_LINE : has
   JOURNAL ||--o| JOURNAL : reverses
@@ -308,14 +307,16 @@ erDiagram
   JOURNAL_LINE ||--o| OPEN_ITEM : creates
   OPEN_ITEM ||--o{ ALLOCATION : "settled by"
   MONEY_VOUCHER ||--o{ ALLOCATION : allocates
-  BANK_ACCOUNT ||--o{ MONEY_VOUCHER : through
-  BANK_ACCOUNT ||--o{ BANK_STATEMENT : has
+  ACCOUNT ||--o{ MONEY_VOUCHER : through
+  ACCOUNT ||--o{ BANK_STATEMENT : has
+  PARTY ||--o| PARTY_BANK : "is paid at"
+  APPROVAL_REQUEST }o--|| APPROVAL_LIMIT : "asked by"
   BANK_STATEMENT ||--|{ BANK_STATEMENT_LINE : has
   BANK_STATEMENT_LINE ||--o{ BANK_MATCH : matched
   JOURNAL_LINE ||--o{ BANK_MATCH : matched
   ACCOUNT {
     string name
-    string type "asset liability equity income expense"
+    string category "sales, direct expense, cash and bank..."
     boolean is_control "manual posting blocked"
   }
   ACCOUNT_ROLE {

@@ -1,21 +1,17 @@
 import { expect, type Page, test } from '@playwright/test';
 import ExcelJS from 'exceljs';
-import { failOnBrowserErrors, newEmail, register } from './helpers.ts';
+import { failOnBrowserErrors, newCompany } from './helpers.ts';
 import { Inbox } from './inbox.ts';
 
 const inbox = new Inbox();
 test.beforeAll(() => inbox.start());
 test.afterAll(() => inbox.stop());
 
-async function newCompany(page: Page, name: string): Promise<Page> {
-  await page.goto('/');
-  await page.getByRole('link', { name: 'Create an account' }).click();
-  const tab = await register(inbox, page, newEmail('meena'), 'Meena Gupta');
-  await tab.getByLabel('Company name').fill(name);
-  await tab.keyboard.press('Enter');
-  await expect(tab.getByRole('heading', { name: 'Customers' })).toBeVisible();
-  return tab;
-}
+const PAGES = [
+  'customers', 'receipts', 'customer-dues', 'suppliers', 'payments', 'supplier-dues', 'items', 'price-lists', 'warehouses',
+  'units', 'day-book', 'ledger', 'trial-balance', 'transfers', 'bank', 'chart', 'opening', 'periods', 'approvals', 'company',
+  'users', 'roles', 'limits', 'series', 'import', 'audit',
+];
 
 async function expectFits(page: Page) {
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
@@ -24,7 +20,7 @@ async function expectFits(page: Page) {
 
 test('add a customer and an item by keyboard, find them, and give a special price', async ({ page: start }) => {
   const problems = failOnBrowserErrors(start);
-  const page = await newCompany(start, 'Gupta Agencies');
+  const page = await newCompany(inbox, start, 'Gupta Agencies');
 
   await page.getByRole('button', { name: 'Add customer' }).press('Enter');
   await expect(page.getByLabel('Name', { exact: true })).toBeFocused();
@@ -47,7 +43,7 @@ test('add a customer and an item by keyboard, find them, and give a special pric
   await expect(page.getByText('Asha Stores saved.')).toBeVisible();
   await expect(page.getByRole('cell', { name: 'Pune' })).toBeVisible();
 
-  await page.getByRole('link', { name: 'Items', exact: true }).click();
+  await page.getByRole('link', { name: 'Stock', exact: true }).click();
   await page.getByRole('button', { name: 'Add item' }).press('Enter');
   await expect(page.getByLabel('Name', { exact: true })).toBeFocused();
   await page.keyboard.type('Assam Tea 250g');
@@ -77,7 +73,7 @@ test('add a customer and an item by keyboard, find them, and give a special pric
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
 
-  await page.getByRole('link', { name: 'Settings' }).click();
+  await page.getByRole('link', { name: 'Stock', exact: true }).click();
   await page.getByRole('link', { name: 'Price lists' }).click();
   await page.getByRole('button', { name: 'Add price list' }).click();
   await page.getByLabel('Name', { exact: true }).fill('Wholesale');
@@ -92,7 +88,7 @@ test('add a customer and an item by keyboard, find them, and give a special pric
   await page.keyboard.press('Escape');
 
   // GST details of the company itself, then the trail of it all.
-  await page.getByRole('link', { name: 'Company', exact: true }).click();
+  await page.getByRole('link', { name: 'Settings' }).click();
   await page.getByLabel('GST registration').selectOption({ label: 'Regular' });
   await page.getByLabel('GSTIN').fill('27AAPFU0939F1ZV');
   await page.getByRole('button', { name: 'Save' }).click();
@@ -104,7 +100,7 @@ test('add a customer and an item by keyboard, find them, and give a special pric
 
 test('import items from Excel on a phone: match columns, fix a row, finish, and export', async ({ page: start }) => {
   const problems = failOnBrowserErrors(start);
-  const page = await newCompany(start, 'Shree Distributors');
+  const page = await newCompany(inbox, start, 'Shree Distributors');
   await page.setViewportSize({ width: 390, height: 844 });
 
   const book = new ExcelJS.Workbook();
@@ -114,6 +110,7 @@ test('import items from Excel on a phone: match columns, fix a row, finish, and 
     ['Shampoo', 'Barrel', 99, 3305],
     ['Brush', 'PCS', 5, ''],
   ]);
+  await page.getByRole('link', { name: 'Settings' }).click();
   await page.getByRole('link', { name: 'Excel import' }).click();
   await page.getByLabel('What is in the file?').selectOption({ label: 'Items' });
   await page.getByLabel('Excel file (.xlsx)').setInputFiles({
@@ -150,11 +147,12 @@ test('import items from Excel on a phone: match columns, fix a row, finish, and 
   expect(exported.worksheets[0]?.getColumn(1).values.slice(1)).toEqual(['Name', 'Brush', 'Shampoo', 'Soap']);
 
   // Every page fits a phone, in both languages.
+  test.setTimeout(180_000);
   const base = page.url().replace(/\/items.*/, '');
   for (const language of ['en', 'hi']) {
     await page.locator('select').filter({ hasText: 'हिन्दी' }).selectOption(language);
     await expect(page.locator('html')).toHaveAttribute('lang', language);
-    for (const name of ['customers', 'suppliers', 'items', 'import', 'company', 'warehouses', 'units', 'price-lists', 'users', 'series', 'audit']) {
+    for (const name of PAGES) {
       await page.goto(`${base}/${name}`);
       await expect(page.locator('h1')).toBeVisible();
       await page.waitForLoadState('networkidle');

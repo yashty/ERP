@@ -2,6 +2,7 @@
 const allowed = {
   identity: [],
   masters: ['identity'],
+  accounting: ['identity', 'masters'],
   settings: ['identity'],
 };
 const modules = Object.keys(allowed);

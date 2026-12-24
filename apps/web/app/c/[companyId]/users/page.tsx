@@ -1,9 +1,10 @@
 'use client';
 import { type Invitation, type Member, ROLE_CODES, type RoleCode } from '@erp/shared';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { type FormEvent, useState } from 'react';
 import { useCompany } from '../../../../components/company.tsx';
 import { Dialog, Done, ErrorNote, Loading } from '../../../../components/ui.tsx';
+import { useFormat } from '../../../../lib/format.ts';
 import { useChange, useLoad } from '../../../../lib/hooks.ts';
 
 function RolePicker({ value, onChange }: { value: RoleCode[]; onChange: (roles: RoleCode[]) => void }) {
@@ -29,7 +30,7 @@ function RolePicker({ value, onChange }: { value: RoleCode[]; onChange: (roles: 
 
 export default function UsersPage() {
   const t = useTranslations();
-  const format = useFormatter();
+  const format = useFormat();
   const { path, can } = useCompany();
   const members = useLoad<Member[]>(`${path}/members`);
   const invitations = useLoad<Invitation[]>(`${path}/invitations`);
@@ -121,7 +122,7 @@ export default function UsersPage() {
                     {invitation.expired
                       ? t('users.expired')
                       : t('users.expires', {
-                          date: format.dateTime(new Date(invitation.expiresAt), { dateStyle: 'medium' }),
+                          date: format.day(invitation.expiresAt),
                         })}
                   </div>
                 </div>

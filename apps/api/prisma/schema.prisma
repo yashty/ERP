@@ -18,17 +18,33 @@ model Tenant {
   createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   createdBy  String   @map("created_by") @db.Uuid
 
-  memberships     Membership[]
-  roles           Role[]
-  profile         CompanyProfile?
-  gstRegistration GstRegistration?
-  warehouses      Warehouse[]
-  units           Unit[]
-  itemGroups      ItemGroup[]
-  items           Item[]
-  priceLists      PriceList[]
-  parties         Party[]
-  importJobs      ImportJob[]
+  memberships           Membership[]
+  roles                 Role[]
+  profile               CompanyProfile?
+  gstRegistration       GstRegistration?
+  warehouses            Warehouse[]
+  units                 Unit[]
+  itemGroups            ItemGroup[]
+  items                 Item[]
+  priceLists            PriceList[]
+  parties               Party[]
+  importJobs            ImportJob[]
+  approvalLimitRows     ApprovalLimit[]
+  approvalRequestRows   ApprovalRequest[]
+  notificationRows      Notification[]
+  accountRows           Account[]
+  accountRoleRows       AccountRole[]
+  accountingSettingRows AccountingSetting[]
+  accountingPeriodRows  AccountingPeriod[]
+  journalRows           Journal[]
+  journalLineRows       JournalLine[]
+  openItemRows          OpenItem[]
+  settlementRows        Settlement[]
+  moneyVoucherRows      MoneyVoucher[]
+  partyBankRows         PartyBank[]
+  bankStatementRows     BankStatement[]
+  bankStatementLineRows BankStatementLine[]
+  bankMatchRows         BankMatch[]
 
   @@map("tenant")
 }
@@ -65,6 +81,7 @@ model Role {
 
   tenant      Tenant           @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   memberships MembershipRole[]
+  rowVersion  Int              @default(1) @map("row_version")
 
   @@unique([tenantId, id])
   @@unique([tenantId, code])
@@ -399,9 +416,13 @@ model Party {
   createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   createdBy    String   @map("created_by") @db.Uuid
 
-  tenant    Tenant         @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  priceList PriceList?     @relation(fields: [tenantId, priceListId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
-  addresses PartyAddress[]
+  tenant             Tenant         @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  priceList          PriceList?     @relation(fields: [tenantId, priceListId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  addresses          PartyAddress[]
+  journalLine_party  JournalLine[]  @relation("journal_line_party_id")
+  openItem_party     OpenItem[]     @relation("open_item_party_id")
+  moneyVoucher_party MoneyVoucher[] @relation("money_voucher_party_id")
+  partyBank_party    PartyBank[]    @relation("party_bank_party_id")
 
   @@unique([tenantId, id])
   @@map("party")
@@ -461,4 +482,321 @@ model ImportRow {
 
   @@id([tenantId, jobId, rowNumber])
   @@map("import_row")
+}
+
+model ApprovalLimit {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  tenantId   String   @map("tenant_id") @db.Uuid
+  trigger    String
+  enabled    Boolean
+  threshold  Decimal? @db.Decimal(18, 2)
+  rowVersion Int      @default(1) @map("row_version")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy  String   @map("created_by") @db.Uuid
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, trigger])
+  @@map("approval_limit")
+}
+
+model ApprovalRequest {
+  id         String    @id @default(uuid(7)) @db.Uuid
+  tenantId   String    @map("tenant_id") @db.Uuid
+  type       String
+  payload    Json
+  summary    Json
+  reasons    String[]
+  permission String
+  status     String    @default("waiting")
+  decidedBy  String?   @map("decided_by") @db.Uuid
+  decidedAt  DateTime? @map("decided_at") @db.Timestamptz(3)
+  note       String?
+  documentId String?   @map("document_id") @db.Uuid
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy  String    @map("created_by") @db.Uuid
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, id])
+  @@index([tenantId, status, createdAt], map: "approval_request_status_idx")
+  @@map("approval_request")
+}
+
+model Notification {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  tenantId  String    @map("tenant_id") @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  type      String
+  data      Json
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  readAt    DateTime? @map("read_at") @db.Timestamptz(3)
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, id])
+  @@index([tenantId, userId, createdAt], map: "notification_user_idx")
+  @@map("notification")
+}
+
+model Account {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  tenantId   String   @map("tenant_id") @db.Uuid
+  name       String
+  category   String
+  moneyKind  String?  @map("money_kind")
+  isControl  Boolean  @default(false) @map("is_control")
+  needsParty Boolean  @default(false) @map("needs_party")
+  isActive   Boolean  @default(true) @map("is_active")
+  rowVersion Int      @default(1) @map("row_version")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy  String   @map("created_by") @db.Uuid
+
+  tenant                    Tenant              @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  accountRole_account       AccountRole[]       @relation("account_role_account_id")
+  journalLine_account       JournalLine[]       @relation("journal_line_account_id")
+  moneyVoucher_moneyAccount MoneyVoucher[]      @relation("money_voucher_money_account_id")
+  moneyVoucher_otherAccount MoneyVoucher[]      @relation("money_voucher_other_account_id")
+  bankStatement_account     BankStatement[]     @relation("bank_statement_account_id")
+  bankStatementLine_account BankStatementLine[] @relation("bank_statement_line_account_id")
+
+  @@unique([tenantId, id])
+  @@map("account")
+}
+
+model AccountRole {
+  tenantId  String @map("tenant_id") @db.Uuid
+  role      String
+  accountId String @map("account_id") @db.Uuid
+
+  tenant  Tenant  @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  account Account @relation("account_role_account_id", fields: [tenantId, accountId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([tenantId, role])
+  @@map("account_role")
+}
+
+model AccountingSetting {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  tenantId   String   @map("tenant_id") @db.Uuid
+  booksFrom  DateTime @map("books_from") @db.Date
+  rowVersion Int      @default(1) @map("row_version")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy  String   @map("created_by") @db.Uuid
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, id])
+  @@unique([tenantId])
+  @@map("accounting_setting")
+}
+
+model AccountingPeriod {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  tenantId   String   @map("tenant_id") @db.Uuid
+  startsOn   DateTime @map("starts_on") @db.Date
+  endsOn     DateTime @map("ends_on") @db.Date
+  status     String   @default("open")
+  rowVersion Int      @default(1) @map("row_version")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy  String   @map("created_by") @db.Uuid
+
+  tenant         Tenant    @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  journal_period Journal[] @relation("journal_period_id")
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, startsOn])
+  @@map("accounting_period")
+}
+
+model Journal {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  tenantId    String   @map("tenant_id") @db.Uuid
+  periodId    String   @map("period_id") @db.Uuid
+  postingDate DateTime @map("posting_date") @db.Date
+  kind        String
+  sourceType  String   @map("source_type")
+  sourceId    String   @map("source_id") @db.Uuid
+  narration   String?
+  reversesId  String?  @map("reverses_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy   String   @map("created_by") @db.Uuid
+
+  tenant              Tenant           @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  period              AccountingPeriod @relation("journal_period_id", fields: [tenantId, periodId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  reverses            Journal?         @relation("journal_reverses_id", fields: [tenantId, reversesId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  journal_reverses    Journal[]        @relation("journal_reverses_id")
+  journalLine_journal JournalLine[]    @relation("journal_line_journal_id")
+  openItem_journal    OpenItem[]       @relation("open_item_journal_id")
+  settlement_journal  Settlement[]     @relation("settlement_journal_id")
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, reversesId])
+  @@index([tenantId, postingDate], map: "journal_posting_date_idx")
+  @@map("journal")
+}
+
+model JournalLine {
+  id        String  @id @default(uuid(7)) @db.Uuid
+  tenantId  String  @map("tenant_id") @db.Uuid
+  journalId String  @map("journal_id") @db.Uuid
+  lineNo    Int     @map("line_no")
+  accountId String  @map("account_id") @db.Uuid
+  partyId   String? @map("party_id") @db.Uuid
+  debit     Decimal @db.Decimal(18, 2)
+  credit    Decimal @db.Decimal(18, 2)
+  memo      String?
+
+  tenant                Tenant      @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  journal               Journal     @relation("journal_line_journal_id", fields: [tenantId, journalId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  account               Account     @relation("journal_line_account_id", fields: [tenantId, accountId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  party                 Party?      @relation("journal_line_party_id", fields: [tenantId, partyId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  bankMatch_journalLine BankMatch[] @relation("bank_match_journal_line_id")
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, journalId, lineNo])
+  @@index([tenantId, accountId], map: "journal_line_account_idx")
+  @@index([tenantId, partyId], map: "journal_line_party_idx")
+  @@map("journal_line")
+}
+
+model OpenItem {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  tenantId  String   @map("tenant_id") @db.Uuid
+  journalId String   @map("journal_id") @db.Uuid
+  partyId   String   @map("party_id") @db.Uuid
+  side      String
+  reference String?
+  itemDate  DateTime @map("item_date") @db.Date
+  dueDate   DateTime @map("due_date") @db.Date
+  amount    Decimal  @db.Decimal(18, 2)
+
+  tenant              Tenant       @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  journal             Journal      @relation("open_item_journal_id", fields: [tenantId, journalId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  party               Party        @relation("open_item_party_id", fields: [tenantId, partyId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  settlement_openItem Settlement[] @relation("settlement_open_item_id")
+
+  @@unique([tenantId, id])
+  @@index([tenantId, partyId, side], map: "open_item_party_idx")
+  @@map("open_item")
+}
+
+model Settlement {
+  id         String  @id @default(uuid(7)) @db.Uuid
+  tenantId   String  @map("tenant_id") @db.Uuid
+  openItemId String  @map("open_item_id") @db.Uuid
+  journalId  String  @map("journal_id") @db.Uuid
+  amount     Decimal @db.Decimal(18, 2)
+
+  tenant   Tenant   @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  openItem OpenItem @relation("settlement_open_item_id", fields: [tenantId, openItemId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  journal  Journal  @relation("settlement_journal_id", fields: [tenantId, journalId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, id])
+  @@index([tenantId, openItemId], map: "settlement_open_item_idx")
+  @@index([tenantId, journalId], map: "settlement_journal_idx")
+  @@map("settlement")
+}
+
+model MoneyVoucher {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  tenantId       String   @map("tenant_id") @db.Uuid
+  kind           String
+  voucherDate    DateTime @map("voucher_date") @db.Date
+  moneyAccountId String   @map("money_account_id") @db.Uuid
+  otherAccountId String?  @map("other_account_id") @db.Uuid
+  partyId        String?  @map("party_id") @db.Uuid
+  mode           String
+  reference      String?
+  amount         Decimal  @db.Decimal(18, 2)
+  discount       Decimal  @default(0) @db.Decimal(18, 2)
+  tds            Decimal  @default(0) @db.Decimal(18, 2)
+  narration      String?
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy      String   @map("created_by") @db.Uuid
+
+  tenant       Tenant   @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  moneyAccount Account  @relation("money_voucher_money_account_id", fields: [tenantId, moneyAccountId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  otherAccount Account? @relation("money_voucher_other_account_id", fields: [tenantId, otherAccountId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  party        Party?   @relation("money_voucher_party_id", fields: [tenantId, partyId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, id])
+  @@index([tenantId, kind, voucherDate], map: "money_voucher_date_idx")
+  @@map("money_voucher")
+}
+
+model PartyBank {
+  id                     String   @id @default(uuid(7)) @db.Uuid
+  tenantId               String   @map("tenant_id") @db.Uuid
+  partyId                String   @map("party_id") @db.Uuid
+  holderName             String   @map("holder_name")
+  ifsc                   String
+  accountNumberEncrypted String   @map("account_number_encrypted")
+  last4                  String
+  isActive               Boolean  @default(true) @map("is_active")
+  createdAt              DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy              String   @map("created_by") @db.Uuid
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  party  Party  @relation("party_bank_party_id", fields: [tenantId, partyId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, id])
+  @@map("party_bank")
+}
+
+model BankStatement {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  tenantId  String   @map("tenant_id") @db.Uuid
+  accountId String   @map("account_id") @db.Uuid
+  fileName  String   @map("file_name")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy String   @map("created_by") @db.Uuid
+
+  tenant                      Tenant              @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  account                     Account             @relation("bank_statement_account_id", fields: [tenantId, accountId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  bankStatementLine_statement BankStatementLine[] @relation("bank_statement_line_statement_id")
+
+  @@unique([tenantId, id])
+  @@map("bank_statement")
+}
+
+model BankStatementLine {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  tenantId    String   @map("tenant_id") @db.Uuid
+  statementId String   @map("statement_id") @db.Uuid
+  accountId   String   @map("account_id") @db.Uuid
+  lineDate    DateTime @map("line_date") @db.Date
+  description String
+  reference   String?
+  amount      Decimal  @db.Decimal(18, 2)
+  fingerprint String
+
+  tenant                  Tenant        @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  statement               BankStatement @relation("bank_statement_line_statement_id", fields: [tenantId, statementId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  account                 Account       @relation("bank_statement_line_account_id", fields: [tenantId, accountId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  bankMatch_statementLine BankMatch[]   @relation("bank_match_statement_line_id")
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, accountId, fingerprint])
+  @@index([tenantId, accountId, lineDate], map: "bank_statement_line_date_idx")
+  @@map("bank_statement_line")
+}
+
+model BankMatch {
+  id              String   @id @default(uuid(7)) @db.Uuid
+  tenantId        String   @map("tenant_id") @db.Uuid
+  statementLineId String   @map("statement_line_id") @db.Uuid
+  journalLineId   String   @map("journal_line_id") @db.Uuid
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy       String   @map("created_by") @db.Uuid
+
+  tenant        Tenant            @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  statementLine BankStatementLine @relation("bank_match_statement_line_id", fields: [tenantId, statementLineId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  journalLine   JournalLine       @relation("bank_match_journal_line_id", fields: [tenantId, journalLineId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, journalLineId])
+  @@index([tenantId, statementLineId], map: "bank_match_statement_line_idx")
+  @@map("bank_match")
 }

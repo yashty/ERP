@@ -3,7 +3,7 @@ import { ERROR_CODES, type Permission } from '@erp/shared';
 import express, { type Express, type NextFunction, type Request, type Response } from 'express';
 import { z } from 'zod';
 import { config } from './config.ts';
-import { type Actor, isBrokenReference, isUniqueViolation, type Tx, withTenant } from './db.ts';
+import { type Actor, brokenRule, isBrokenReference, isUniqueViolation, type Tx, withTenant } from './db.ts';
 import { AppError, notFound } from './errors.ts';
 import { hashRequest, once } from './idempotency.ts';
 import { logger } from './logger.ts';
@@ -322,7 +322,9 @@ export function handleError(
   }
   const requestId = requestIdOf(res);
   let known: AppError;
+  const rule = ERROR_CODES.find((code) => code === brokenRule(error));
   if (error instanceof AppError) known = error;
+  else if (rule) known = new AppError(rule, 'The database refused this');
   else if (isUniqueViolation(error)) known = new AppError('conflict', 'Someone changed this first');
   else if (isBrokenReference(error)) {
     known = new AppError('validation_failed', 'Something this refers to does not exist');
