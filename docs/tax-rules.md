@@ -1,0 +1,87 @@
+# Tax rules and sources
+
+For CA review. Checked on 24 December 2026. **No rule here may be coded until its
+status is "Confirmed".**
+
+The official sites could not be opened from the build environment, so nothing has
+been checked against a full official document yet. Status shows what was seen:
+
+- **Excerpt**: a search result quoted or summarised the official page. Open the page to confirm.
+- **Secondary**: only articles or law-firm notes were seen.
+- **Unchecked**: from general knowledge; no source seen.
+- **Confirmed**: full official text read, and signed off by the CA. *None yet.*
+
+## Rates and value
+
+| # | Rule | How the system uses it | Source | Status |
+|---|---|---|---|---|
+| T1 | From 22 Sep 2025 most goods are at 5%, 18% or 40%, with special rates of 3%, 1.5% and 0.25% | Rate data with dates | Notification 9/2025-Central Tax (Rate); [Council press release](https://gstcouncil.gov.in/sites/default/files/2025-09/press_release_press_information_bureau_0.pdf) | Secondary |
+| T2 | From 1 Feb 2026 the 28% schedule is removed; most tobacco goods and pan masala move to 40%, biris to 18%; retail-price valuation for these; compensation cess withdrawn on them | Rate data; `valuation_basis` | Notification 19/2025-Central Tax (Rate); [article](https://taxguru.in/goods-and-service-tax/gst-rates-restructured-tobacco-pan-masala-1st-february-2026.html) | Secondary |
+| T3 | Another rate notification applies from 1 Nov 2026. Contents not seen | Must be read before loading rates | Notification 03/2026-Central Tax (Rate), 27 Oct 2026, [Gazette](https://egazette.gov.in/) | Excerpt |
+| T4 | Tax amounts are rounded to the nearest rupee, 50 paise and above up | CA to confirm that this applies to tax payable and not to each invoice line | [CGST s.170](https://taxinformation.cbic.gov.in/content/html/tax_repository/gst/acts/2017_CGST_act/active/chapter21/section170_v1.00.html) | Excerpt |
+| T5 | Taxable value includes freight and packing charged by the supplier, and excludes discounts shown on the invoice | Tax calculation | [CGST s.15](https://taxinformation.cbic.gov.in/content/html/tax_repository/gst/acts/2017_CGST_act/active/chapter4/section15_v1.00.html) | Unchecked |
+| T6 | Rate to use when the rate changes between supply, invoice and payment | Picks the rate date | CGST s.14 | Unchecked |
+
+## Place of supply
+
+| # | Rule | How the system uses it | Source | Status |
+|---|---|---|---|---|
+| T7 | Same state: CGST + SGST. Different state: IGST | Compares supplier state with place of supply | IGST s.7 and s.8 | Unchecked |
+| T8 | Goods that move: the place where the movement ends | Default is the ship-to state | [IGST s.10(1)(a)](https://taxinformation.cbic.gov.in/content/html/tax_repository/gst/acts/2017_IGST_Act/active/chapterv/section10_v1.00.html) | Excerpt |
+| T9 | Delivered to someone else on the buyer's instruction: the buyer's principal place of business | Bill-to/ship-to sales use the bill-to state | IGST s.10(1)(b), same page | Excerpt |
+| T10 | Unregistered buyer: the address on the invoice, else the supplier's location. If billing and delivery addresses differ, the delivery address | Address required on such invoices | IGST s.10(1)(ca); [Circular 209/3/2024](https://gstcouncil.gov.in/sites/default/files/2024-09/circular-no-209-03-2024.pdf) | Excerpt |
+| T11 | Supplies to SEZ are inter-state | Party treatment "SEZ" | IGST s.7(5) | Unchecked |
+
+T9 and T10 can pull in different directions when an unregistered buyer has goods
+sent to a third person. CA to decide.
+
+## Invoices and credit notes
+
+| # | Rule | How the system uses it | Source | Status |
+|---|---|---|---|---|
+| T12 | Invoice number: consecutive, one or more series, at most 16 characters, letters, digits, `-` and `/`, unique in a financial year | Series format is validated on setup | [CGST Rule 46(b)](https://taxinformation.cbic.gov.in/content/html/tax_repository/gst/rules/cgst_rules/active/chapter6/rule46_v1.00.html) | Excerpt |
+| T13 | Invoice for goods is due at or before removal; a challan alone only in listed cases | Dispatch creates the invoice | CGST s.31, Rule 55 | Unchecked |
+| T14 | From 1 Nov 2026 a discount after sale reduces GST if a credit note is issued and the buyer reverses the credit; a prior agreement is no longer needed | Credit note reason, evidence field, rule version | CGST s.15(3)(b) and s.34 as changed by Finance Act 2026 s.153-154; [article](https://taxguru.in/goods-and-service-tax/post-sale-discounts-credit-notes-section-15-3-november-2026-gst-amendments.html) | Date: Excerpt. Wording: Secondary |
+| T15 | GST credit notes have a cut-off: 30 November after the financial year, or the annual return if earlier | Blocks or converts to a commercial credit note | CGST s.34(2) | Secondary |
+| T16 | HSN: 4 digits up to ₹5 crore turnover, 6 above it; separate B2B and B2C tables in GSTR-1 | HSN length check; report layout | [GSTN advisory](https://www.mahagst.gov.in/public/uploads/gstnadvisory/1760596735_345%20Reporting%20of%20HSN%20codes%20in%20Table%2012%20and%20list%20of%20documents%20in%20table%2013%20of%20GSTR%201%201A.pdf) | Secondary |
+| T17 | No GST on advances for goods (regular taxpayers) | Advance receipts post no tax | Notification 66/2017-Central Tax | Unchecked |
+
+## Input credit
+
+| # | Rule | How the system uses it | Source | Status |
+|---|---|---|---|---|
+| T18 | Credit needs the invoice, receipt of goods and the supplier's reporting | "Awaiting 2B" account | CGST s.16(2) | Unchecked |
+| T19 | Supplier not paid within 180 days of invoice: reverse the credit, claim again on payment | Alert and a proposed journal | [CGST Rule 37](https://cbic-gst.gov.in/pdf/amended-01012022-CGST-Rules-2017-Part-A.pdf) | Excerpt |
+| T20 | IGST credit is used first, then CGST and SGST; CGST and SGST credit cannot pay each other | Monthly set-off | CGST Rule 88A, same document | Excerpt |
+| T21 | No credit on certain purchases, or on goods lost, destroyed, written off or given free | Bill line flag; write-off journal | CGST s.17(5) | Unchecked |
+| T22 | Buyers accept, reject or keep pending each supplier record in the Invoice Management System; silence counts as acceptance. Since Oct 2025 credit notes can be kept pending and the reversal amount stated | 2B reconciliation actions | [GSTN advisory](https://tutorial.gst.gov.in/downloads/news/revised_advisory_on_ims.pdf) | Secondary |
+
+## Returns
+
+| # | Rule | How the system uses it | Source | Status |
+|---|---|---|---|---|
+| T23 | Sales figures filled into GSTR-3B from GSTR-1 cannot be edited (from Jul 2025; Table 3.2 from Nov 2025, though one source says April). Corrections go through GSTR-1A | 3B is built from the same data as GSTR-1; a late change is flagged for GSTR-1A | [Article](https://a2ztaxcorp.net/gstns-important-advisory-on-reporting-values-in-table-3-2-of-gstr-3b-2/) | Secondary |
+| T24 | Keep records for 72 months from the due date of the annual return | Retention setting | [CGST s.36](https://taxinformation.cbic.gov.in/content/html/tax_repository/gst/acts/2017_CGST_act/active/chapter8/section36_v1.00.html) | Excerpt |
+
+## E-invoice and e-way bill
+
+| # | Rule | How the system uses it | Source | Status |
+|---|---|---|---|---|
+| T25 | E-invoice applies at turnover above ₹5 crore (sources vary between "above" and "at or above") | Per-tenant setting | Notification 10/2023-Central Tax; [GST portal notice, Oct 2026](https://www.gst.gov.in/newsandupdates/read/678) | Excerpt |
+| T26 | Turnover of ₹10 crore or more: report within 30 days of the invoice date (from 1 Apr 2025) | Per-tenant setting; early warnings | [IRP notice](https://einvoice6.gst.gov.in/content/revised-time-limit-for-e-invoice-reporting-for-businesses-with-aato-of-%E2%82%B910-crores-above/) | Excerpt |
+| T27 | An IRN can be cancelled only within 24 hours, not while its e-way bill is active, and the number cannot be reused | Cancel button, then credit note | [IRP FAQ](https://einvoice1.gst.gov.in/Others/Faqs) | Excerpt |
+| T28 | **Recommended, not yet law:** e-invoicing for reverse-charge purchases from unregistered suppliers and for imported services, at ₹5 crore | `E_DOCUMENT` is not tied to sales only; watch for the notification | [57th Council press release](https://www.gstcouncil.gov.in/sites/default/files/2026-10/press_release.pdf) | Excerpt |
+| T29 | E-way bill needed above ₹50,000 consignment value; states may set other limits within the state | Per-tenant setting | [CGST Rule 138](https://taxinformation.cbic.gov.in/content/html/tax_repository/gst/rules/cgst_rules/active/chapter16/rule138_v1.00.html) | Excerpt; state limits Secondary |
+| T30 | Validity: one day per 200 km or part of it | Expiry reminder | Rule 138(10), same page | Excerpt |
+| T31 | Document must be at most 180 days old; extensions up to 360 days | Setting | [Article](https://cleartax.in/s/time-limit-for-e-way-bill-generation) | Secondary |
+| T32 | Compulsory ship-to GSTIN and e-way bill closure were **put on hold** on 29 Jul 2026 | Field stored but optional | [Article on advisory 668](https://www.lookuptax.com/tax-changes/india/gstn-advisory-668-eway-einvoice-on-hold) | Secondary |
+
+## Other law that shapes the design
+
+| # | Rule | How the system uses it | Source | Status |
+|---|---|---|---|---|
+| L1 | Companies must use accounting software with an audit trail that cannot be switched off (from 1 Apr 2023) | Audit has no off switch | Companies (Accounts) Rules, r.3(1); [Deloitte note](https://www2.deloitte.com/content/dam/Deloitte/in/Documents/risk/in-ra-mandatory-accounting-audit-trail-feature.pdf) | Secondary |
+| L2 | Daily backup of company books on a server in India | Hosting region and backups | Same rules, r.3(5); [article](https://taxguru.in/company-law/audit-trail-compliance-rule-3-1-rule-11-practitioners-guide.html) | Secondary |
+| L3 | TDS of 0.1% on goods bought from one seller above ₹50 lakh a year; now in s.393 of the Income-tax Act 2025. Whether the ₹10 crore buyer turnover test continues is unclear | Setting; posting rule P15 | [Income Tax Department](https://www.incometaxindia.gov.in/w/section-393-6) | Secondary |
+| L4 | TCS on sale of goods ended on 1 Apr 2025 | Not built | [Comparison](https://taxguru.in/income-tax/comparative-analysis-old-vs-new-tds-tcs-framework-1961-vs-2025-act.html) | Secondary |
+| L5 | Main DPDP duties (notice, consent, security, breach notice within 72 hours, retention) start around 13 May 2027 | Built before then; lawyer to confirm | [Khaitan note](https://www.khaitanco.com/sites/default/files/2025-11/ERGO%20-%20Digital%20Personal%20%20Data%20Protection%20Rules%20-%2015%20November%202025.pdf) | Secondary |
