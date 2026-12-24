@@ -7,6 +7,7 @@ const NOT_TENANT_OWNED: Record<string, string> = {
   app_user: 'a person can belong to several companies',
   user_credential: 'belongs to a person; only that person can reach it',
   tax_rule_set: 'the GST rules, the same for every company; the app can only read them',
+  plan: 'loaded by an operator, the same for every company',
   _prisma_migrations: 'migration history; the app has no access',
 };
 /** Business tables must be audited. These hold plumbing, or are logs themselves. */
@@ -27,6 +28,10 @@ const NOT_AUDITED = new Set([
   'settlement',
   // The finished file, deleted after a week. The job is audited.
   'export_file',
+  // Messages from the payment provider, kept as they came. The subscription is audited.
+  'billing_event',
+  // Loaded by an operator, not by a company.
+  'plan',
   // Lines of an uploaded file. The upload is audited.
   'bank_statement_line',
   // Written once with their document, which is audited, and never changed.

@@ -8,7 +8,7 @@ test.beforeAll(() => inbox.start());
 test.afterAll(() => inbox.stop());
 
 const PAGES = [
-  'home', 'start', 'reports', 'reports?report=sales_register', 'reports?report=stock_value', 'exports', 'profit-loss', 'balance-sheet',
+  'home', 'start', 'billing', 'reports', 'reports?report=sales_register', 'reports?report=stock_value', 'exports', 'profit-loss', 'balance-sheet',
   'invoices', 'invoices/new', 'sales-orders', 'quotations', 'deliveries', 'sales-notes', 'sales-settings', 'gst-month', 'gst-credit',
   'gst-rates', 'tax-payments', 'e-documents', 'customers', 'receipts', 'customer-dues', 'suppliers', 'payments', 'supplier-dues', 'items', 'price-lists', 'warehouses',
   'units', 'stock', 'stock-transfers', 'adjustments', 'counts', 'expiring', 'reorder', 'purchase-orders', 'goods-receipts',
@@ -103,8 +103,6 @@ test('add a customer and an item by keyboard, find them, and give a special pric
 });
 
 test('import items from Excel on a phone: match columns, fix a row, finish, and export', async ({ page: start }) => {
-  // It opens every page at three widths.
-  test.setTimeout(240_000);
   const problems = failOnBrowserErrors(start);
   const page = await newCompany(inbox, start, 'Shree Distributors');
   await page.setViewportSize({ width: 390, height: 844 });

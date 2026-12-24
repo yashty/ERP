@@ -72,6 +72,8 @@ export const PERMISSIONS = [
   'credit_notes.approve',
   'gst.view',
   'gst.manage',
+  'billing.view',
+  'billing.manage',
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 

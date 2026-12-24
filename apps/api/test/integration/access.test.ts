@@ -31,6 +31,8 @@ describe('signing in', () => {
       '/auth/sign-in',
       // The link itself is the secret; see sales.test.ts.
       '/shared/{token}',
+      // Signed by Razorpay; see billing.test.ts.
+      '/webhooks/razorpay',
     ]);
     for (const route of routes.filter((r) => r.scope !== 'public')) {
       const path = `/api/v1${route.path.replaceAll(/\{\w+\}/g, randomUUID())}`;

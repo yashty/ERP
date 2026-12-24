@@ -1,9 +1,11 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { ERROR_CODES, type Permission } from '@erp/shared';
+import type { IncomingMessage } from 'node:http';
+import { ERROR_CODES, type Feature, type Permission } from '@erp/shared';
 import express, { type Express, type NextFunction, type Request, type Response } from 'express';
 import { z } from 'zod';
 import { config } from './config.ts';
 import { type Actor, brokenRule, isBrokenReference, isUniqueViolation, type Tx, withTenant } from './db.ts';
+import { assertPaid } from './entitlements.ts';
 import { AppError, notFound } from './errors.ts';
 import { hashRequest, once } from './idempotency.ts';
 import { logger } from './logger.ts';
@@ -79,6 +81,10 @@ export interface RouteInfo {
   permission?: Permission | readonly Permission[] | null;
   upload?: FileType;
   download?: { contentType: string };
+  /** A change that also works when the company has not paid. */
+  whenUnpaid?: boolean;
+  calculates?: boolean;
+  feature?: Feature;
   params?: Shape | undefined;
   query?: Shape | undefined;
   body?: Shape | undefined;
@@ -184,6 +190,32 @@ export function linkRoute(spec: {
   };
 }
 
+/** A message from another service. It must prove itself with a signature over the exact bytes it sent. */
+export function webhookRoute(spec: {
+  path: `/webhooks/${string}`;
+  summary: string;
+  handler: (body: Buffer, req: Request) => Promise<void>;
+}): RouteInfo {
+  return {
+    ...spec,
+    method: 'post',
+    scope: 'public',
+    response: z.object({ ok: z.literal(true) }),
+    status: 200,
+    handle: async (req, res) => {
+      await limitRate(`webhook:${req.ip}`, 600, 60);
+      const { rawBody } = req as { rawBody?: Buffer };
+      await spec.handler(rawBody ?? Buffer.alloc(0), req);
+      res.json({ ok: true });
+    },
+  };
+}
+
+/** For `express.json`: keeps the bytes of a webhook, which its signature covers. */
+export function keepRawBody(req: IncomingMessage, _res: unknown, body: Buffer): void {
+  if (req.url?.startsWith('/api/v1/webhooks/')) (req as { rawBody?: Buffer }).rawBody = body;
+}
+
 export function userRoute<
   P extends Shape = z.ZodUndefined,
   Q extends Shape = z.ZodUndefined,
@@ -232,6 +264,10 @@ export function companyRoute<
     permission: Permission | readonly Permission[] | null;
     /** A calculation that saves nothing, sent as POST because its input is long. */
     calculates?: boolean;
+    /** A change that also works when the company has not paid, such as taking data out. */
+    whenUnpaid?: boolean;
+    /** Refused when the company's plan leaves this out. */
+    feature?: Feature;
     /** The request body is a file of this type. */
     upload?: FileType;
     /** The answer is a file; use `downloadSchema` as the response. */
@@ -269,6 +305,7 @@ export function companyRoute<
         if (!hasAny(permissions, spec.permission)) {
           throw new AppError('forbidden', 'Your role does not allow this');
         }
+        if (isWrite(spec.method) && !spec.calculates && !spec.whenUnpaid) await assertPaid(tx, tenantId, spec.feature);
         const work = async () => ({
           status,
           body: spec.response.parse(

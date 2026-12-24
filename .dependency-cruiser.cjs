@@ -8,6 +8,7 @@ const allowed = {
   procurement: ['identity', 'masters', 'accounting', 'inventory', 'tax'],
   sales: ['identity', 'masters', 'accounting', 'inventory', 'tax'],
   reporting: ['identity', 'masters', 'accounting', 'inventory', 'procurement', 'sales', 'tax'],
+  billing: ['identity'],
   settings: ['identity'],
 };
 const modules = Object.keys(allowed);

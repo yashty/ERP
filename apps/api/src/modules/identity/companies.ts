@@ -8,6 +8,7 @@ import {
 import { v5 as uuidv5, v7 as uuidv7 } from 'uuid';
 import { runCompanyHooks } from '../../kernel/company-hooks.ts';
 import { type Actor, type Tx, withTenant } from '../../kernel/db.ts';
+import { entitlement } from '../../kernel/entitlements.ts';
 import { AppError, notFound } from '../../kernel/errors.ts';
 import { hashRequest, once } from '../../kernel/idempotency.ts';
 
@@ -62,11 +63,13 @@ export async function createCompany(
 export async function getCompany(tx: Tx, tenantId: string, permissions: ReadonlySet<Permission>) {
   const tenant = await tx.tenant.findUnique({ where: { id: tenantId } });
   if (!tenant) throw notFound();
+  const { state, until, features } = await entitlement(tx, tenantId);
   return {
     id: tenant.id,
     name: tenant.name,
     rowVersion: tenant.rowVersion,
     permissions: [...permissions],
+    account: { state, until: until?.toISOString() ?? null, features },
   };
 }
 

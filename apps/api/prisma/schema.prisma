@@ -57,6 +57,8 @@ model Tenant {
   stockAdjustmentRows StockAdjustment[]
   stockAdjustmentLineRows StockAdjustmentLine[]
   reorderRuleRows ReorderRule[]
+  subscription Subscription?
+  billingEventRows BillingEvent[]
   purchaseOrderRows PurchaseOrder[]
   purchaseOrderLineRows PurchaseOrderLine[]
   goodsReceiptRows GoodsReceipt[]
@@ -1897,4 +1899,65 @@ model ExportFile {
 
   @@id([tenantId, exportId])
   @@map("export_file")
+}
+
+/// Loaded by an operator, the same for every company.
+model Plan {
+  code           String   @id
+  name           String
+  nameHi         String   @map("name_hi")
+  pricePerUser   Decimal  @map("price_per_user") @db.Decimal(18, 2)
+  minUsers       Int      @map("min_users")
+  maxUsers       Int      @map("max_users")
+  features       String[]
+  razorpayPlanId String   @unique @map("razorpay_plan_id")
+  isActive       Boolean  @map("is_active")
+  loadedAt       DateTime @default(now()) @map("loaded_at") @db.Timestamptz(3)
+
+  subscriptions Subscription[]
+
+  @@map("plan")
+}
+
+model Subscription {
+  id              String    @id @default(uuid(7)) @db.Uuid
+  tenantId        String    @map("tenant_id") @db.Uuid
+  trialEndsAt     DateTime  @map("trial_ends_at") @db.Timestamptz(3)
+  paidUntil       DateTime? @map("paid_until") @db.Timestamptz(3)
+  planCode        String?   @map("plan_code")
+  users           Int?
+  providerId      String?   @unique @map("provider_id")
+  status          String    @default("none")
+  payUrl          String?   @map("pay_url")
+  endsAtPeriodEnd Boolean   @default(false) @map("ends_at_period_end")
+  changePending   Boolean   @default(false) @map("change_pending")
+  rowVersion      Int       @default(1) @map("row_version")
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy       String    @map("created_by") @db.Uuid
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  plan   Plan?  @relation(fields: [planCode], references: [code], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, id])
+  @@unique([tenantId])
+  @@map("subscription")
+}
+
+model BillingEvent {
+  id              String   @id @default(uuid(7)) @db.Uuid
+  tenantId        String   @map("tenant_id") @db.Uuid
+  providerEventId String   @map("provider_event_id")
+  type            String
+  providerId      String   @map("provider_id")
+  paymentId       String?  @map("payment_id")
+  amount          Decimal? @db.Decimal(18, 2)
+  occurredAt      DateTime @map("occurred_at") @db.Timestamptz(3)
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy       String   @map("created_by") @db.Uuid
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, providerEventId])
+  @@map("billing_event")
 }

@@ -22,9 +22,11 @@ export default async function setup(): Promise<void> {
     env: { ...process.env, MIGRATION_DATABASE_URL: OWNER_URL },
     stdio: 'pipe',
   });
-  execFileSync('npx', ['tsx', 'src/load-tax-rules.ts', 'test/fixtures/fictional-rules.json'], {
-    cwd: fileURLToPath(new URL('..', import.meta.url)),
-    env: { ...process.env, MIGRATION_DATABASE_URL: OWNER_URL },
-    stdio: 'pipe',
-  });
+  for (const [program, file] of [['load-tax-rules', 'fictional-rules'], ['load-plans', 'fictional-plans']]) {
+    execFileSync('npx', ['tsx', `src/${program}.ts`, `test/fixtures/${file}.json`], {
+      cwd: fileURLToPath(new URL('..', import.meta.url)),
+      env: { ...process.env, MIGRATION_DATABASE_URL: OWNER_URL },
+      stdio: 'pipe',
+    });
+  }
 }

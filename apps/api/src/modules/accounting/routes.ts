@@ -355,6 +355,7 @@ export const accountingRoutes: RouteInfo[] = [
     method: 'post',
     path: `${C}/bank-statements`,
     summary: 'Add lines from a bank statement in Excel',
+    feature: 'bank_matching',
     permission: 'accounts.manage',
     query: statementUploadSchema,
     response: statementResultSchema,

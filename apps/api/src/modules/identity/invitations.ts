@@ -3,6 +3,7 @@ import type { RoleCode } from '@erp/shared';
 import { validate as isUuid } from 'uuid';
 import { config } from '../../kernel/config.ts';
 import { type Actor, type Tx, withTenant, withUser } from '../../kernel/db.ts';
+import { assertPaid, assertSeats } from '../../kernel/entitlements.ts';
 import { AppError, notFound } from '../../kernel/errors.ts';
 import { sendMail } from '../../kernel/mail.ts';
 import { emit } from '../../kernel/outbox.ts';
@@ -77,6 +78,7 @@ export async function invite(
       createdBy: actor.userId,
     },
   });
+  await assertSeats(tx, tenantId);
   await emit(tx, { tenantId, actorId: actor.userId }, 'invitation.created', { invitationId: row.id });
   return {
     id: row.id,
@@ -127,6 +129,8 @@ export async function acceptInvitation(actor: Actor, token: string) {
       where: { tenantId_id: { tenantId, id: invitationId } },
       data: { status: 'accepted' },
     });
+    await assertPaid(tx, tenantId);
+    await assertSeats(tx, tenantId);
     return summary;
   });
 }

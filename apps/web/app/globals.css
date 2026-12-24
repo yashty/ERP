@@ -173,3 +173,5 @@ textarea { font: inherit; padding: 8px 14px; border: 1px solid #8b96a3; border-r
 .statement tr:not(.sum) > td:first-child { padding-left: 28px; }
 .list:empty { display: none; }
 @media (max-width: 640px) { .cards td:empty { display: none; } }
+.note.strong { background: var(--error-bg); }
+.note { border: 1px solid var(--line); }

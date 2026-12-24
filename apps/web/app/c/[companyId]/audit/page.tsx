@@ -94,6 +94,12 @@ function AuditList({ table }: { table: string }) {
 
 /** Fields worth showing. Ids, versions and creation stamps add nothing for a reader. */
 const FIELDS = [
+  'plan_code',
+  'users',
+  'paid_until',
+  'trial_ends_at',
+  'ends_at_period_end',
+  'change_pending',
   'year',
   'finished_at',
   'setup_hidden',
@@ -231,7 +237,7 @@ function useShow() {
     if (raw === null || raw === undefined) return '–';
     const value = raw as string | number | boolean | string[];
     if (typeof value === 'boolean') return t(value ? 'audit.values.yes' : 'audit.values.no');
-    if (field === 'expires_at' || field === 'finished_at') return format.day(value as string);
+    if (field === 'expires_at' || field === 'finished_at' || field === 'paid_until' || field === 'trial_ends_at') return format.day(value as string);
     if (table === 'share_link' && field === 'document_type') return t(`audit.tables.${value as 'sales_order'}`);
     if (field === 'kind' && table === 'export_job') return t(`exports.${value as 'full'}`);
     if (field === 'kind' && table === 'sales_order') return t(`audit.values.${value as 'order'}`);
@@ -240,6 +246,7 @@ function useShow() {
     if (field === 'kind' && table === 'e_document') return t(`eDocuments.kinds.${value as 'e_invoice'}`);
     if (field === 'treatment') return t(`gst.treatments.${value as 'nil'}`);
     if (field === 'document_type') return t(`series.types.${value as DocumentType}`);
+    if (field === 'status' && table === 'subscription') return t(`billing.statuses.${value as 'active'}`);
     if (field === 'status') return t(`audit.values.${value as Status}`);
     if (field === 'code' && table === 'role') return t(`roles.${value as RoleCode}`);
     if (field === 'state_code') return t(`states.${value as StateCode}`);

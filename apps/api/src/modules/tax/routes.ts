@@ -184,6 +184,7 @@ export const taxRoutes: RouteInfo[] = [
     method: 'post',
     path: `${C}/e-documents/{eDocumentId}/cancel`,
     summary: 'Cancel at the portal',
+    whenUnpaid: true,
     permission: ['gst.manage', 'invoices.cancel'],
     params: z.object({ eDocumentId: z.uuid() }),
     body: cancelEDocumentSchema,

@@ -85,6 +85,7 @@ export const NAV = [
     section: 'settings',
     pages: [
       { key: 'company', permission: 'company.view' },
+      { key: 'billing', permission: 'billing.view' },
       { key: 'users', permission: 'users.view' },
       { key: 'roles', permission: 'users.view' },
       { key: 'limits', permission: 'company.view' },

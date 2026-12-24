@@ -7,6 +7,8 @@ export interface OutboxEvents {
   'export.requested': { exportId: string };
   'e_document.submit': { eDocumentId: string };
   'e_document.cancel': { eDocumentId: string };
+  /** Ask the payment provider how a subscription stands now. */
+  'billing.sync': { providerId: string };
 }
 export type OutboxType = keyof OutboxEvents;
 

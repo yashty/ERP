@@ -59,6 +59,7 @@ jobs:
       - run: docker compose up -d --wait postgres redis
       - run: npm run db:migrate
       - run: npm run tax:load -- apps/api/test/fixtures/fictional-rules.json
+      - run: npm run plans:load -- apps/api/test/fixtures/fictional-plans.json
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e

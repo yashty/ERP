@@ -12,6 +12,7 @@ import {
 import { v7 as uuidv7 } from 'uuid';
 import type { ImportJobRow as JobRow } from '../../kernel/db.ts';
 import type { Actor, Tx } from '../../kernel/db.ts';
+import { assertPaid } from '../../kernel/entitlements.ts';
 import { AppError, notFound } from '../../kernel/errors.ts';
 import { emit } from '../../kernel/outbox.ts';
 import { limitRate } from '../../kernel/rate-limit.ts';
@@ -51,6 +52,7 @@ export async function uploadImport(
   input: { kind: ImportKind; fileName: string; file: Buffer },
 ): Promise<ImportJob> {
   requirePermission(permissions, manageRight(input.kind));
+  if (input.kind === 'gstr2b') await assertPaid(tx, tenantId, 'gst_matching');
   await limitRate(`import:${tenantId}`, 30, 3600);
   const { headers, rows } = await readSheet(input.file);
   const guess = guessMapping(input.kind, headers);

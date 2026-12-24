@@ -32,12 +32,19 @@ const schema = z.object({
   MAIL_FROM: z.string(),
   /** Who files e-invoices. `test` makes up answers; no real provider is connected yet. */
   E_DOCUMENT_PROVIDER: z.enum(['none', 'test']).default('none'),
+  /** `none`: the service is free, and nobody becomes read-only. */
+  BILLING_PROVIDER: z.enum(['none', 'razorpay']).default('none'),
+  RAZORPAY_KEY_ID: z.string().default(''),
+  RAZORPAY_KEY_SECRET: z.string().default(''),
+  RAZORPAY_WEBHOOK_SECRET: z.string().default(''),
+  RAZORPAY_API_URL: z.url().default('https://api.razorpay.com'),
 });
 export type Config = z.infer<typeof schema>;
 
 export function loadConfig(env: NodeJS.ProcessEnv): Config {
-  if (env.NODE_ENV !== 'production') return schema.parse({ ...DEV, ...env });
-  const config = schema.parse(env);
+  if (env.NODE_ENV !== 'production') return checkBilling(schema.parse({ ...DEV, ...env }));
+  const config = checkBilling(schema.parse(env));
+  if (!config.RAZORPAY_API_URL.startsWith('https://')) throw new Error('RAZORPAY_API_URL must use https in production');
   const bad = Object.entries(config)
     .filter(([, value]) => String(value).includes('dev-only'))
     .map(([key]) => key);
@@ -46,6 +53,15 @@ export function loadConfig(env: NodeJS.ProcessEnv): Config {
   if (config.E_DOCUMENT_PROVIDER === 'test') throw new Error('The test e-invoice provider cannot be used in production');
   if (!config.WEB_ORIGIN.startsWith('https://')) {
     throw new Error('WEB_ORIGIN must use https in production');
+  }
+  return config;
+}
+
+function checkBilling(config: Config): Config {
+  const { BILLING_PROVIDER, RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, RAZORPAY_WEBHOOK_SECRET } = config;
+  // An empty webhook secret would let anyone sign a message.
+  if (BILLING_PROVIDER === 'razorpay' && !(RAZORPAY_KEY_ID && RAZORPAY_KEY_SECRET && RAZORPAY_WEBHOOK_SECRET)) {
+    throw new Error('BILLING_PROVIDER=razorpay needs RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET and RAZORPAY_WEBHOOK_SECRET');
   }
   return config;
 }

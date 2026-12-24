@@ -67,6 +67,11 @@ const STATUS: Record<ErrorCode, number> = {
   use_credit_note: 409,
   e_document_active: 409,
   too_late_for_gst: 409,
+  account_read_only: 402,
+  feature_not_in_plan: 402,
+  no_free_seat: 402,
+  billing_refused: 409,
+  subscription_active: 409,
   service_down: 503,
   internal_error: 500,
 };

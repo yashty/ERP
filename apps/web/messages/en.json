@@ -83,7 +83,12 @@
     "service_down": "This service is not connected or does not answer.",
     "export_running": "An export is being made already. Wait until it is ready.",
     "export_gone": "This file is no longer here. Make a new one.",
-    "statement_too_long": "There are too many entries for one statement. Choose shorter dates."
+    "statement_too_long": "There are too many entries for one statement. Choose shorter dates.",
+    "account_read_only": "This account is read-only until it is paid. You can still see, print and download everything.",
+    "feature_not_in_plan": "Your plan does not include this. An owner can change the plan under Settings.",
+    "no_free_seat": "Your plan has no free place for another person. An owner can add users under Settings.",
+    "billing_refused": "The payment service refused this. Cancel the subscription and choose a plan again, or ask us for help.",
+    "subscription_active": "There is a subscription already. Change it instead."
   },
   "auth": {
     "password": "Password",
@@ -186,7 +191,8 @@
     "reports": "Reports",
     "exports": "Exports and Tally",
     "profitLoss": "Profit and loss",
-    "balanceSheet": "Balance sheet"
+    "balanceSheet": "Balance sheet",
+    "billing": "Plan and payment"
   },
   "roles": {
     "owner": "Owner",
@@ -373,7 +379,13 @@
       "cancel_reason": "Reason for cancelling",
       "year": "Year",
       "finished_at": "Finished",
-      "setup_hidden": "First steps hidden"
+      "setup_hidden": "First steps hidden",
+      "plan_code": "Plan",
+      "users": "Users",
+      "paid_until": "Paid until",
+      "trial_ends_at": "Trial ends",
+      "ends_at_period_end": "Ends with this month",
+      "change_pending": "Changes next month"
     },
     "values": {
       "yes": "Yes",
@@ -451,7 +463,8 @@
       "gst_setoff": "use of GST credit",
       "tax_payment": "tax payment",
       "e_document": "e-invoice or e-way bill",
-      "export_job": "Export"
+      "export_job": "Export",
+      "subscription": "Subscription"
     },
     "system": "The system"
   },
@@ -1154,7 +1167,8 @@
       "deliveries": "Goods sent without invoice",
       "invoices": "Sales invoices",
       "credit_notes": "Credit and debit notes",
-      "gst": "GST"
+      "gst": "GST",
+      "billing": "Plan and payment"
     },
     "actions": {
       "view": "See",
@@ -1698,5 +1712,70 @@
       "failed": "Failed. Try again",
       "expired": "Deleted"
     }
+  },
+  "billing": {
+    "title": "Plan and payment",
+    "free": "There is nothing to pay.",
+    "states": {
+      "off": "No charge",
+      "trial": "Free trial",
+      "active": "Paid",
+      "grace": "Payment is late",
+      "read_only": "Read-only"
+    },
+    "about": {
+      "trial": "Everything is free until {date}. If you choose a plan now, the first payment is on that day.",
+      "active": "Paid until {date}.",
+      "grace": "You can work as usual until {date}. After that you can only see and download.",
+      "read_only": "You can see, print and download everything. Pay to add and change again."
+    },
+    "notes": {
+      "trial": "The free trial ends on {date}.",
+      "grace": "Payment is late. From {date} you can only see and download.",
+      "read_only": "This account is read-only because it is not paid."
+    },
+    "askOwner": "Ask an owner of the company to pay.",
+    "choose": "Choose a plan",
+    "current": "{plan}, {users, plural, one {# user} other {# users}}",
+    "statuses": {
+      "none": "Not chosen",
+      "created": "Waiting for payment",
+      "authenticated": "Payment agreed",
+      "active": "Active",
+      "pending": "Payment failed, trying again",
+      "halted": "Payment failed",
+      "paused": "Paused",
+      "cancelled": "Cancelled",
+      "completed": "Finished",
+      "expired": "Not paid in time"
+    },
+    "changePending": "The change you chose starts with the next month.",
+    "ending": "The subscription ends when the paid days are over.",
+    "failed": "The payment service could not charge you. Follow the link in its email, or cancel here and choose a plan again.",
+    "pay": "Pay now",
+    "refresh": "Check again",
+    "cancel": "Cancel the subscription",
+    "cancelAsk": "You can keep working until the paid days are over. After that you can still see and download everything.",
+    "cancelNow": "Nothing more will be charged. You can choose a plan again at any time.",
+    "cancelYes": "Yes, cancel it",
+    "keep": "Keep it",
+    "payments": "Payments",
+    "noPayments": "No payments yet.",
+    "changePlan": "Change the plan or users",
+    "price": "₹{price} for each user, each month, taxes included",
+    "range": "{min} to {max} users",
+    "features": {
+      "approvals": "Approval rules",
+      "bank_matching": "Bank matching",
+      "gst_matching": "Matching with GSTR-2B"
+    },
+    "users": "Users",
+    "usersHelp": "Your company has {now} now, with open invitations. Choose from {min} to {max}.",
+    "month": "₹{amount} each month, taxes included",
+    "startHelp": "You pay on Razorpay's page. We never see your card or bank details.",
+    "changeHelp": "More users or a bigger plan start now. Less starts with the next month.",
+    "toPayment": "Go to payment",
+    "change": "Change",
+    "saved": "Saved."
   }
 }

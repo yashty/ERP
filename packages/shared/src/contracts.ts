@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { companyAccountSchema } from './billing.ts';
 import { DOCUMENT_TYPES, SERIES_PREFIX_PATTERN, seriesFits } from './numbering.ts';
 import { PERMISSIONS, ROLE_CODES } from './permissions.ts';
 
@@ -76,6 +77,11 @@ export const ERROR_CODES = [
   'statement_too_long',
   'e_document_active',
   'too_late_for_gst',
+  'account_read_only',
+  'feature_not_in_plan',
+  'no_free_seat',
+  'billing_refused',
+  'subscription_active',
   'service_down',
   'internal_error',
 ] as const;
@@ -115,6 +121,7 @@ export const createCompanySchema = z.strictObject({ name: companyNameSchema });
 export const companySchema = companySummarySchema.extend({
   rowVersion: z.number().int(),
   permissions: z.array(z.enum(PERMISSIONS)),
+  account: companyAccountSchema,
 });
 export type Company = z.infer<typeof companySchema>;
 export const updateCompanySchema = z.strictObject({
@@ -216,6 +223,7 @@ export const AUDITED_TABLES = [
   'company_profile',
   'gst_registration',
   'export_job',
+  'subscription',
   'warehouse',
   'unit',
   'item_group',

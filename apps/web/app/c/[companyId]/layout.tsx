@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useParams, usePathname, useRouter } from 'next/navigation';
 import { type ReactNode, useEffect } from 'react';
 import { Account } from '../../../components/account.tsx';
+import { AccountNote } from '../../../components/account-note.tsx';
 import { Bell } from '../../../components/bell.tsx';
 import { CompanyContext, NAV } from '../../../components/company.tsx';
 import { GlobalSearch } from '../../../components/search.tsx';
@@ -28,7 +29,12 @@ function Shell({ children }: { children: ReactNode }) {
   const can = (permission: Permission) => company?.permissions.includes(permission) ?? false;
   const sections = NAV.map(({ section, pages }) => ({
     section,
-    pages: pages.filter((page) => company && (page.permission === null || can(page.permission))),
+    pages: pages.filter(
+      (page) =>
+        company &&
+        (page.permission === null || can(page.permission)) &&
+        !(page.key === 'billing' && company.account.state === 'off'),
+    ),
   })).filter(({ pages }) => pages.length > 0);
   const router = useRouter();
   const sells = can('invoices.create');
@@ -87,6 +93,7 @@ function Shell({ children }: { children: ReactNode }) {
       <main id="main">
         {company ? (
           <CompanyContext value={{ company, can, path: `/companies/${companyId}` }}>
+            <AccountNote />
             {children}
           </CompanyContext>
         ) : error ? (

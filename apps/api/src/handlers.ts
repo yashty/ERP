@@ -2,6 +2,7 @@ import type { Handlers } from './kernel/jobs.ts';
 import './modules/accounting/index.ts';
 import './modules/inventory/index.ts';
 import './modules/sales/index.ts';
+import { syncSubscription } from './modules/billing/index.ts';
 import { sendInvitationMail } from './modules/identity/index.ts';
 import { runImport } from './modules/masters/index.ts';
 import { makeExport } from './modules/reporting/index.ts';
@@ -12,6 +13,7 @@ export const handlers: Handlers = {
   'invitation.created': sendInvitationMail,
   'import.confirmed': runImport,
   'export.requested': makeExport,
+  'billing.sync': syncSubscription,
   'e_document.submit': submitEDocument,
   'e_document.cancel': cancelEDocumentJob,
 };

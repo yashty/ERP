@@ -3,10 +3,11 @@ import helmet from 'helmet';
 import { config } from './kernel/config.ts';
 import { pingDatabase } from './kernel/db.ts';
 import { notFound } from './kernel/errors.ts';
-import { handleError, mountRoutes, requestContext, type RouteInfo } from './kernel/http.ts';
+import { handleError, keepRawBody, mountRoutes, requestContext, type RouteInfo } from './kernel/http.ts';
 import { buildOpenApi } from './kernel/openapi.ts';
 import { redis } from './kernel/redis.ts';
 import { accountingRoutes } from './modules/accounting/index.ts';
+import { billingRoutes } from './modules/billing/index.ts';
 import { identityRoutes } from './modules/identity/index.ts';
 import { inventoryRoutes } from './modules/inventory/index.ts';
 import { mastersRoutes } from './modules/masters/index.ts';
@@ -25,6 +26,7 @@ export const routes: RouteInfo[] = [
   ...salesRoutes,
   ...taxRoutes,
   ...reportingRoutes,
+  ...billingRoutes,
   ...settingsRoutes,
 ];
 
@@ -39,7 +41,7 @@ export function createApp(): Express {
     await Promise.all([pingDatabase(), redis.ping()]);
     res.json({ ok: true });
   });
-  app.use(express.json({ limit: '1mb' }));
+  app.use(express.json({ limit: '1mb', verify: keepRawBody }));
   const openApi = buildOpenApi(routes);
   app.get('/api/v1/openapi.json', (_req, res) => void res.json(openApi));
   mountRoutes(app, routes);
