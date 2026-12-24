@@ -114,4 +114,5 @@ as root. [Backup](docs/backup.md).
 - [Security checklist](docs/security-checklist.md)
 - [Privacy and retention](docs/privacy.md)
 - [Pilot guide](docs/pilot.md)
+- [Compared with the market](docs/market-gaps.md)
 - [Architecture decisions](docs/adr/README.md)

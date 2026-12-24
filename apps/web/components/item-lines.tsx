@@ -95,7 +95,7 @@ export const sumOf = (lines: readonly DraftItem[]) => Money.sum(lines.map(amount
 
 /**
  * Items of a document, made for the keyboard: type part of a name, Enter, quantity, Enter, next
- * item. Ctrl+Enter saves.
+ * item. Ctrl+Enter saves. Scanning a barcode adds one piece each time.
  */
 export function ItemLines(props: {
   lines: DraftItem[];
@@ -119,7 +119,7 @@ export function ItemLines(props: {
   const units = useLoad<Unit[]>(`${path}/units`);
   const box = useRef<HTMLDivElement>(null);
   const [added, setAdded] = useState<string>();
-  const found = useRef<Item[]>([]);
+  const found = useRef(new Map<string, Item>());
   const { lines, show } = props;
   const prefix = props.prefix ?? 'lines';
   const change = (key: string, part: Partial<DraftItem>) =>
@@ -221,14 +221,21 @@ export function ItemLines(props: {
             label={t('documents.addItem')}
             find={async (q) => {
               const page = await api<{ items: Item[] }>(`${path}/items?${new URLSearchParams({ q, limit: '8' })}`);
-              found.current = page.items;
+              for (const item of page.items) found.current.set(item.id, item);
               return page.items.map((item) => ({ kind: 'item' as const, id: item.id, name: item.name, detail: item.sku ?? '' }));
             }}
-            onPick={({ id }) => {
-              const item = found.current.find((row) => row.id === id);
+            onPick={({ id }, text) => {
+              const item = found.current.get(id);
               if (!item) return;
-              const line = draftOf(item);
-              setAdded(line.key);
+              // A scanned piece counts as one, and the box waits for the next.
+              const scanned = item.barcode !== null && item.barcode === text;
+              const same = lines.find((line) => line.itemId === id && line.unitId === item.unitId && !line.sourceId && !line.batchId && !line.batchNumber);
+              if (scanned && same && quantitySchema.safeParse(same.quantity).success) {
+                change(same.key, { quantity: decimal(same.quantity.trim()).plus(1).toFixed() });
+                return;
+              }
+              const line = draftOf(item, scanned ? { quantity: '1' } : {});
+              setAdded(scanned ? undefined : line.key);
               props.onChange([...lines, line]);
               props.onPicked?.(item, line.key);
             }}

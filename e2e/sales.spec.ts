@@ -172,6 +172,41 @@ test('a GST invoice in under a minute with the keyboard only, then print, return
   expect(problems).toEqual([]);
 });
 
+test('a barcode scanner adds a piece with each scan, also faster than the search answers', async ({ page: start }) => {
+  const problems = failOnBrowserErrors(start);
+  const page = await newCompany(inbox, start, 'Scan Traders');
+  await go(page, 'Stock', 'Items');
+  for (const [name, barcode] of [['Soap', '8901030000011'], ['Biscuits', '8901030000028']] as const) {
+    await page.getByRole('button', { name: 'Add item' }).click();
+    await page.getByLabel('Name', { exact: true }).fill(name);
+    await page.getByLabel('Barcode').fill(barcode);
+    await page.getByLabel('Sale price (₹)').fill('30');
+    await page.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByText(`${name} saved.`)).toBeVisible();
+  }
+  await go(page, 'Stock', 'Adjustments');
+  await page.getByRole('button', { name: 'Correct stock' }).click();
+  const box = page.getByRole('combobox', { name: 'Find an item to add' });
+  await box.focus();
+  // Soap, biscuits, soap, soap: without a pause, and with Enter twice as some scanners do.
+  for (const code of ['8901030000011', '8901030000028', '8901030000011', '8901030000011']) {
+    await page.keyboard.type(code);
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Enter');
+  }
+  await expect(page.getByLabel('Quantity, Soap')).toHaveValue('3');
+  await expect(page.getByLabel('Quantity, Biscuits')).toHaveValue('1');
+  await expect(box).toBeFocused();
+  // An unknown code is shown, and the next one takes its place.
+  await page.keyboard.type('999');
+  await page.keyboard.press('Enter');
+  await expect(page.getByText('Nothing found.')).toBeVisible();
+  await page.keyboard.type('8901030000028');
+  await page.keyboard.press('Enter');
+  await expect(page.getByLabel('Quantity, Biscuits')).toHaveValue('2');
+  expect(problems).toEqual([]);
+});
+
 test('quotation, order, goods sent first, and the invoice for them', async ({ page: start }) => {
   test.setTimeout(120_000);
   const problems = failOnBrowserErrors(start);

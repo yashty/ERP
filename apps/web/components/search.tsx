@@ -3,11 +3,16 @@ import type { SearchResult } from '@erp/shared';
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { useEffect, useId, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { api } from '../lib/api.ts';
 
 type Result = SearchResult[number];
 
-/** Suggestions while typing. Arrow keys move, Enter picks, Escape closes. */
+/**
+ * Suggestions while typing. Arrow keys move, Enter picks, Escape closes. A barcode scanner types and presses
+ * Enter before there are suggestions: then the box is ready for the next code at once, and the first match
+ * is picked when it comes.
+ */
 export function SuggestBox(props: {
   label: string;
   hint?: string;
@@ -16,7 +21,8 @@ export function SuggestBox(props: {
   /** Lets a label point at the box. */
   inputId?: string;
   find: (text: string) => Promise<Result[]>;
-  onPick: (result: Result) => void;
+  /** With the text it was found by. */
+  onPick: (result: Result, text: string) => void;
   /** Enter while nothing is typed. */
   onEmptyEnter?: () => void;
 }) {
@@ -31,15 +37,41 @@ export function SuggestBox(props: {
   const query = text.trim();
 
   // Always call the newest `find` without searching again each time the parent draws.
-  const latest = useRef(find);
+  const latest = useRef({ find, onPick: props.onPick });
   useEffect(() => {
-    latest.current = find;
+    latest.current = { find, onPick: props.onPick };
   });
+  // Codes that were scanned and not found yet, one after the other.
+  const waiting = useRef(0);
+  const scanned = useRef(-1000);
+  const queue = useRef(Promise.resolve());
+  const pickFirst = (asked: string) => {
+    waiting.current++;
+    setText('');
+    queue.current = queue.current.then(async () => {
+      const results = await latest.current.find(asked).catch(() => []);
+      waiting.current--;
+      const [first] = results;
+      if (first) {
+        // Drawn before the next one, which adds to what is there.
+        flushSync(() => latest.current.onPick(first, asked));
+        return;
+      }
+      if (!input.current || input.current.value) return;
+      flushSync(() => {
+        setText(asked);
+        setFound({ text: asked, results });
+        setOpen(true);
+      });
+      // The next code takes its place.
+      input.current.select();
+    });
+  };
   useEffect(() => {
     if (!query) return;
     let current = true;
     const timer = setTimeout(() => {
-      latest.current(query).then(
+      latest.current.find(query).then(
         (results) => {
           if (!current) return;
           setFound({ text: query, results });
@@ -73,7 +105,7 @@ export function SuggestBox(props: {
     if (!result) return;
     setText('');
     setOpen(false);
-    props.onPick(result);
+    props.onPick(result, query);
   };
   const id = useId();
   return (
@@ -101,9 +133,15 @@ export function SuggestBox(props: {
             event.preventDefault();
             setOpen(false);
           }
-          if (event.key === 'Enter' && !event.ctrlKey && !event.metaKey && !query && props.onEmptyEnter) {
-            event.preventDefault();
-            props.onEmptyEnter();
+          if (event.key === 'Enter' && !event.ctrlKey && !event.metaKey) {
+            const again = waiting.current > 0 || event.timeStamp - scanned.current < 300;
+            // Enter in the empty box finishes the document. Not when a scanner sends Enter twice.
+            if (query || again || props.onEmptyEnter) event.preventDefault();
+            if (query && !results) {
+              scanned.current = event.timeStamp;
+              pickFirst(query);
+            }
+            if (!query && !again) props.onEmptyEnter?.();
           }
           if (!show) return;
           if (event.key === 'Enter') {
