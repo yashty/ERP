@@ -13,24 +13,21 @@ const ABSOLUTE_SECONDS = 12 * 60 * 60;
 const secure = config.WEB_ORIGIN.startsWith('https://');
 // The __Host- prefix makes browsers insist on Secure, path=/ and no other domain.
 export const SESSION_COOKIE = secure ? '__Host-erp_session' : 'erp_session';
-export const LOGIN_COOKIE = secure ? '__Host-erp_login' : 'erp_login';
 
 export interface SessionData {
   userId: string;
   csrfToken: string;
-  /** Used only to end the Keycloak session on sign-out. */
-  idToken?: string | undefined;
   startedAt: number;
 }
 
+const revokedKey = (userId: string) => `sessions-revoked:${userId}`;
 const keyOf = (id: string) => `session:${createHash('sha256').update(id).digest('hex')}`;
 
-export async function createSession(userId: string, idToken?: string): Promise<string> {
+export async function createSession(userId: string): Promise<string> {
   const id = randomBytes(32).toString('base64url');
   const data: SessionData = {
     userId,
     csrfToken: randomBytes(32).toString('base64url'),
-    idToken,
     startedAt: Date.now(),
   };
   await redis.set(keyOf(id), JSON.stringify(data), 'EX', IDLE_SECONDS);
@@ -43,7 +40,8 @@ export async function readSession(id: string): Promise<SessionData | null> {
   if (!raw) return null;
   const data = JSON.parse(raw) as SessionData;
   const left = ABSOLUTE_SECONDS - Math.floor((Date.now() - data.startedAt) / 1000);
-  if (left <= 0) {
+  const revokedAt = Number((await redis.get(revokedKey(data.userId))) ?? 0);
+  if (left <= 0 || data.startedAt < revokedAt) {
     await redis.del(key);
     return null;
   }
@@ -53,6 +51,11 @@ export async function readSession(id: string): Promise<SessionData | null> {
 
 export async function destroySession(id: string): Promise<void> {
   await redis.del(keyOf(id));
+}
+
+/** Signs a person out everywhere, for example after a password change. */
+export async function revokeSessions(userId: string): Promise<void> {
+  await redis.set(revokedKey(userId), Date.now(), 'EX', ABSOLUTE_SECONDS);
 }
 
 export function readCookie(req: Request, name: string): string | undefined {
@@ -65,14 +68,10 @@ export function readCookie(req: Request, name: string): string | undefined {
 
 const cookieOptions = { httpOnly: true, secure, sameSite: 'lax', path: '/' } as const;
 
-export function setCookie(res: Response, name: string, value: string, maxAgeSeconds: number): void {
-  res.cookie(name, value, { ...cookieOptions, maxAge: maxAgeSeconds * 1000 });
-}
-
 export function setSessionCookie(res: Response, id: string): void {
-  setCookie(res, SESSION_COOKIE, id, ABSOLUTE_SECONDS);
+  res.cookie(SESSION_COOKIE, id, { ...cookieOptions, maxAge: ABSOLUTE_SECONDS * 1000 });
 }
 
-export function clearCookie(res: Response, name: string): void {
-  res.clearCookie(name, cookieOptions);
+export function clearSessionCookie(res: Response): void {
+  res.clearCookie(SESSION_COOKIE, cookieOptions);
 }

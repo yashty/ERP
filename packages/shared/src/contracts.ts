@@ -25,7 +25,9 @@ export const ERROR_CODES = [
   'already_invited',
   'invitation_invalid',
   'invitation_wrong_email',
-  'email_not_verified',
+  'sign_in_failed',
+  'link_invalid',
+  'password_weak',
   'series_prefix_taken',
   'series_in_use',
   'series_needs_default',
@@ -55,7 +57,6 @@ export const sessionSchema = z.object({
     id,
     name: z.string(),
     email: z.string(),
-    emailVerified: z.boolean(),
     locale: localeSchema,
   }),
   csrfToken: z.string(),
@@ -94,6 +95,30 @@ const rolesSchema = z
 export const updateMemberSchema = z.strictObject({ roles: rolesSchema });
 
 export const emailSchema = z.string().trim().toLowerCase().max(254).pipe(z.email());
+
+export const MIN_PASSWORD_LENGTH = 12;
+export const passwordSchema = z.string().min(MIN_PASSWORD_LENGTH).max(128);
+/** A path on our own site, so a link cannot send people elsewhere after sign-in. */
+export const returnPathSchema = z
+  .string()
+  .max(300)
+  .regex(/^\/(?![/\\])[\w/?=&.-]*$/);
+export const signInSchema = z.strictObject({ email: emailSchema, password: z.string().max(1000) });
+export const signUpSchema = z.strictObject({
+  email: emailSchema,
+  name: z.string().trim().min(2).max(100),
+  locale: localeSchema,
+  returnTo: returnPathSchema,
+});
+export const forgotPasswordSchema = z.strictObject({
+  email: emailSchema,
+  locale: localeSchema,
+  returnTo: returnPathSchema,
+});
+export const setPasswordSchema = z.strictObject({
+  token: z.string().min(1).max(100),
+  password: passwordSchema,
+});
 export const createInvitationSchema = z.strictObject({ email: emailSchema, roles: rolesSchema });
 export const invitationSchema = z.object({
   id,

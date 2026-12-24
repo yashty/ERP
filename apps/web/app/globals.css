@@ -28,6 +28,7 @@ a { color: var(--accent); }
 .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
 .between { justify-content: space-between; }
 .stack { display: grid; gap: 16px; }
+.stack.tight { gap: 6px; }
 .muted { color: var(--muted); }
 .small { font-size: 0.875rem; }
 

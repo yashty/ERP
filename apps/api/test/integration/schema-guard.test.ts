@@ -5,11 +5,13 @@ import { ownerDb } from '../helpers.ts';
 const NOT_TENANT_OWNED: Record<string, string> = {
   tenant: 'is the company itself; its policy uses id',
   app_user: 'a person can belong to several companies',
+  user_credential: 'belongs to a person; only that person can reach it',
   _prisma_migrations: 'migration history; the app has no access',
 };
 /** Business tables must be audited. These hold plumbing, or are logs themselves. */
 const NOT_AUDITED = new Set([
   'app_user',
+  'user_credential',
   '_prisma_migrations',
   'audit_event',
   'outbox_event',

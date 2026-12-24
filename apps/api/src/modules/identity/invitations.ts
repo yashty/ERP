@@ -105,9 +105,6 @@ export async function acceptInvitation(actor: Actor, token: string) {
     await tx.$queryRaw`SELECT 1 FROM invitation WHERE id = ${invitationId}::uuid FOR UPDATE`;
     const invitation = await tx.invitation.findFirst({ where: { tenantId, id: invitationId } });
     if (!invitation || invitation.status === 'cancelled') throw invalid();
-    if (!user.emailVerified) {
-      throw new AppError('email_not_verified', 'Confirm your email address first');
-    }
     if (invitation.email !== user.email) {
       throw new AppError('invitation_wrong_email', 'This invitation is for another email address');
     }

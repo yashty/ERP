@@ -51,9 +51,9 @@ export function withUser<T>(actor: Actor, work: (tx: Tx) => Promise<T>): Promise
   return run({ 'app.user_id': actor.userId, 'app.request_id': actor.requestId ?? '' }, work);
 }
 
-/** Sign-in only: find or create the user that Keycloak has just vouched for. */
-export function withLoginSubject<T>(subject: string, work: (tx: Tx) => Promise<T>): Promise<T> {
-  return run({ 'app.login_subject': subject }, work);
+/** Sign-in only: reach the account that has this email address, before we know its id. */
+export function withLoginEmail<T>(email: string, work: (tx: Tx) => Promise<T>): Promise<T> {
+  return run({ 'app.login_email': email }, work);
 }
 
 export async function pingDatabase(): Promise<void> {

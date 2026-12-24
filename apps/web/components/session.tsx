@@ -2,7 +2,7 @@
 import type { Session } from '@erp/shared';
 import { usePathname } from 'next/navigation';
 import { createContext, type ReactNode, use, useEffect } from 'react';
-import { setCsrfToken, signInUrl } from '../lib/api.ts';
+import { setCsrfToken, authUrl } from '../lib/api.ts';
 import { useLoad } from '../lib/hooks.ts';
 import { ErrorNote, Loading } from './ui.tsx';
 
@@ -20,7 +20,7 @@ export function SessionGate({ children }: { children: ReactNode }) {
   const { data, error, reload } = useLoad<Session>('/session');
   const signedOut = error?.code === 'not_signed_in';
   useEffect(() => {
-    if (signedOut) window.location.assign(signInUrl(path));
+    if (signedOut) window.location.assign(authUrl('sign-in', path));
   }, [signedOut, path]);
   if (error && !signedOut) return <ErrorNote error={error} onRetry={reload} />;
   if (!data) return <Loading />;

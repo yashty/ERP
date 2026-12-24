@@ -1,10 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { ROLE_CODES, ROLE_PERMISSIONS } from '@erp/shared';
+import { returnPathSchema, ROLE_CODES, ROLE_PERMISSIONS } from '@erp/shared';
 import { routes } from '../../src/app.ts';
 import { invitationToken } from '../../src/modules/identity/invitations.ts';
-import { safeReturnPath } from '../../src/modules/identity/oidc.ts';
 import { addMember, app, asTenant, errorCode, Person } from '../helpers.ts';
 
 let owner: Person;
@@ -24,8 +23,14 @@ const members = async (viewer = owner, id = company) =>
   (await viewer.get(`/companies/${id}/members`).expect(200)).body as MemberRow[];
 
 describe('signing in', () => {
-  it('every endpoint needs a session', async () => {
-    for (const route of routes) {
+  it('every endpoint but the sign-in ones needs a session', async () => {
+    expect(routes.filter((r) => r.scope === 'public').map((r) => r.path)).toEqual([
+      '/auth/sign-up',
+      '/auth/forgot-password',
+      '/auth/set-password',
+      '/auth/sign-in',
+    ]);
+    for (const route of routes.filter((r) => r.scope !== 'public')) {
       const path = `/api/v1${route.path.replaceAll(/\{\w+\}/g, randomUUID())}`;
       const res = await request(app)[route.method](path);
       expect([route.path, res.status]).toEqual([route.path, 401]);
@@ -46,9 +51,9 @@ describe('signing in', () => {
   });
 
   it('only returns people to our own pages', () => {
-    expect(safeReturnPath('/invite')).toBe('/invite');
-    for (const bad of ['https://evil.test', '//evil.test', '/\\evil.test', undefined, ['/a']]) {
-      expect(safeReturnPath(bad)).toBe('/companies');
+    expect(returnPathSchema.safeParse('/c/1/users?a=b').success).toBe(true);
+    for (const bad of ['https://evil.test', '//evil.test', '/\\evil.test', 'javascript:alert(1)', '']) {
+      expect(returnPathSchema.safeParse(bad).success).toBe(false);
     }
   });
 });
@@ -128,16 +133,10 @@ describe('invitations', () => {
   const accept = (person: Person, token: string) =>
     person.send('post', '/invitations/accept', { token });
 
-  it('works only for the invited, confirmed email address', async () => {
-    const [right, wrong, unconfirmed] = await Promise.all([
-      Person.create(),
-      Person.create(),
-      Person.create({ emailVerified: false }),
-    ]);
+  it('works only for the invited email address', async () => {
+    const [right, wrong] = await Promise.all([Person.create(), Person.create()]);
     const token = invitationToken(company, await invite(right.email));
     expect(errorCode(await accept(wrong, token))).toBe('invitation_wrong_email');
-    const theirs = invitationToken(company, await invite(unconfirmed.email));
-    expect(errorCode(await accept(unconfirmed, theirs))).toBe('email_not_verified');
     await accept(right, token).expect(200);
     // Opening the link twice is harmless.
     await accept(right, token).expect(200);

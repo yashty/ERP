@@ -1,28 +1,20 @@
-import { getLocale, getTranslations } from 'next-intl/server';
+import { getTranslations } from 'next-intl/server';
+import Link from 'next/link';
 import { LanguagePicker } from '../components/language.tsx';
-import { signInUrl } from '../lib/api.ts';
 
-export default async function Home({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
-  const t = await getTranslations();
-  const locale = await getLocale();
-  const failed = (await searchParams).error !== undefined;
+export default async function Home() {
+  const t = await getTranslations('app');
   return (
     <main id="main" className="narrow">
-      <h1>{t('app.name')}</h1>
-      <p>{t('app.tagline')}</p>
-      {failed ? (
-        <div className="note error" role="alert">
-          {t('errors.sign_in_failed')}
-        </div>
-      ) : null}
-      {/* Plain links: these leave the app for the sign-in server. */}
+      <h1>{t('name')}</h1>
+      <p>{t('tagline')}</p>
       <div className="row">
-        <a className="button primary" href={signInUrl('/companies', { locale })}>
-          {t('app.signIn')}
-        </a>
-        <a className="button" href={signInUrl('/companies', { locale, signUp: true })}>
-          {t('app.signUp')}
-        </a>
+        <Link className="button primary" href="/sign-in">
+          {t('signIn')}
+        </Link>
+        <Link className="button" href="/sign-up">
+          {t('signUp')}
+        </Link>
         <LanguagePicker />
       </div>
     </main>

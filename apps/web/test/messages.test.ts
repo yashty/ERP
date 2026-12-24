@@ -21,7 +21,7 @@ describe('translations', () => {
   it('use the same placeholders', () => {
     for (const [key, text] of Object.entries(english)) {
       // Words inside a select branch also follow "{", so compare the names used as arguments.
-      const names = (s: string) => new Set(placeholders(s).filter((n) => /^(id|email|name|date|number|prefix|actor|action|what)$/.test(n)));
+      const names = (s: string) => new Set(placeholders(s).filter((n) => /^(id|email|name|date|number|prefix|count|actor|action|what)$/.test(n)));
       expect(names(hindi[key] ?? ''), key).toEqual(names(text));
     }
   });

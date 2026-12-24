@@ -10,7 +10,7 @@
     "apps/*"
   ],
   "scripts": {
-    "services": "docker compose up -d --wait postgres redis keycloak mailpit",
+    "services": "docker compose up -d --wait postgres redis mailpit",
     "db:migrate": "npm run db:migrate -w @erp/api",
     "generate": "npm run generate -w @erp/api",
     "dev": "concurrently -k -n api,worker,web \"npm run dev -w @erp/api\" \"npm run dev:worker -w @erp/api\" \"npm run dev -w @erp/web\"",

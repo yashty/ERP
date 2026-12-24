@@ -1,6 +1,6 @@
 import { SMTPServer } from 'smtp-server';
 
-/** Receives the real emails sent by Keycloak and by our worker, on Mailpit's port. */
+/** Receives the real emails the system sends, on Mailpit's port. */
 export class Inbox {
   private readonly mails: { to: string; body: string }[] = [];
   private readonly server = new SMTPServer({
@@ -20,12 +20,14 @@ export class Inbox {
   start = () => new Promise<void>((resolve) => this.server.listen(1025, '0.0.0.0', () => resolve()));
   stop = () => new Promise<void>((resolve) => this.server.close(() => resolve()));
 
-  async waitForLink(to: string, containing: string): Promise<string> {
+  async waitForLink(to: string, containing: string, nth = 1): Promise<string> {
     for (let i = 0; i < 150; i++) {
-      for (const mail of this.mails.filter((m) => m.to === to)) {
-        const link = mail.body.match(/https?:\/\/[^\s"<>]+/g)?.find((url) => url.includes(containing));
-        if (link) return link;
-      }
+      const links = this.mails
+        .filter((mail) => mail.to === to)
+        .flatMap((mail) => mail.body.match(/https?:\/\/[^\s"<>]+/g) ?? [])
+        .filter((url) => url.includes(containing));
+      const link = links[nth - 1];
+      if (link) return link;
       await new Promise((resolve) => setTimeout(resolve, 200));
     }
     throw new Error(`No email to ${to} with a link containing ${containing}`);

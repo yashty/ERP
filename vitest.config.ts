@@ -18,7 +18,6 @@ export default defineConfig({
               process.env.TEST_DISPATCHER_DATABASE_URL ??
               'postgresql://erp_dispatcher:dev-only-dispatcher@localhost:5432/erp_test',
             REDIS_URL: process.env.TEST_REDIS_URL ?? 'redis://localhost:6379/15',
-            SMTP_URL: 'smtp://localhost:2599',
           },
           testTimeout: 30_000,
         },

@@ -3,7 +3,7 @@ import { defineConfig, devices } from '@playwright/test';
 const root = new URL('..', import.meta.url).pathname;
 const reuseExistingServer = !process.env.CI;
 
-/** Needs PostgreSQL, Redis and Keycloak running, and `npm run build` done. See README. */
+/** Needs PostgreSQL and Redis running, and `npm run build` done. See README. */
 export default defineConfig({
   testDir: '.',
   timeout: 90_000,

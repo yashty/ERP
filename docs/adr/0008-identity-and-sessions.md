@@ -1,6 +1,7 @@
 # 0008. Keycloak for login, roles in our database
 
-**Status:** Accepted
+**Status:** Accepted. The Keycloak part is replaced by [0011](0011-built-in-sign-in.md); memberships,
+roles and Redis sessions stay as described here.
 
 **Decision.** One Keycloak realm handles passwords, multi-factor login and
 recovery. Our database holds memberships, roles and permissions, so one person (such

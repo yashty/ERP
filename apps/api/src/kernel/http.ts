@@ -11,7 +11,7 @@ import { limitRate } from './rate-limit.ts';
 import { readCookie, readSession, SESSION_COOKIE, type SessionData } from './session.ts';
 
 /**
- * Every endpoint is declared with `userRoute` or `companyRoute`. The declaration drives the
+ * Every endpoint is declared with `publicRoute`, `userRoute` or `companyRoute`. The declaration drives the
  * checks, the OpenAPI file and the generated tenant-isolation tests, so an endpoint cannot
  * exist without them.
  */
@@ -41,6 +41,8 @@ export interface UserContext<P extends Shape, Q extends Shape, B extends Shape>
   extends Input<P, Q, B> {
   session: SessionData;
   idempotencyKey: string;
+  req: Request;
+  res: Response;
 }
 
 export interface CompanyContext<P extends Shape, Q extends Shape, B extends Shape>
@@ -51,7 +53,7 @@ export interface CompanyContext<P extends Shape, Q extends Shape, B extends Shap
 }
 
 export interface RouteInfo {
-  scope: 'user' | 'company';
+  scope: 'public' | 'user' | 'company';
   method: Method;
   path: string;
   summary: string;
@@ -88,14 +90,14 @@ export function requestIdOf(res: Response): string {
   return res.locals.requestId as string;
 }
 
+const fromOurOrigin = (req: Request) => req.headers.origin === new URL(config.WEB_ORIGIN).origin;
+
 export async function requireSession(req: Request): Promise<SessionData> {
   const id = readCookie(req, SESSION_COOKIE);
   const session = id ? await readSession(id) : null;
   if (!session) throw new AppError('not_signed_in', 'Please sign in');
   if (req.method !== 'GET' && req.method !== 'HEAD') {
-    const origin = req.headers.origin;
-    const wrongOrigin = origin !== undefined && origin !== new URL(config.WEB_ORIGIN).origin;
-    if (wrongOrigin || req.headers['x-csrf-token'] !== session.csrfToken) {
+    if ((req.headers.origin && !fromOurOrigin(req)) || req.headers['x-csrf-token'] !== session.csrfToken) {
       throw new AppError('csrf_failed', 'Reload the page and try again');
     }
   }
@@ -110,6 +112,29 @@ function readIdempotencyKey(req: Request, method: Method): string {
     throw new AppError('idempotency_key_required', 'Send an Idempotency-Key header with each change');
   }
   return result.data;
+}
+
+/** An endpoint that works before sign-in. Browsers must call it from our own pages. */
+export function publicRoute<B extends Shape, R extends Shape>(spec: {
+  method: 'post';
+  path: string;
+  summary: string;
+  body: B;
+  response: R;
+  handler: (ctx: { body: z.output<B>; req: Request; res: Response }) => Promise<z.input<R>>;
+}): RouteInfo {
+  return {
+    ...spec,
+    scope: 'public',
+    status: 200,
+    handle: async (req, res) => {
+      // There is no session yet to hold a CSRF token, so the Origin header is required.
+      if (!fromOurOrigin(req)) throw new AppError('csrf_failed', 'Reload the page and try again');
+      await limitRate(`public:${req.ip}`, 60, 60);
+      const body = parse(spec.body, req.body, 'body');
+      res.json(spec.response.parse(await spec.handler({ body, req, res })));
+    },
+  };
 }
 
 export function userRoute<
@@ -129,6 +154,8 @@ export function userRoute<
       const session = await requireSession(req);
       res.locals.userId = session.userId;
       const result = await spec.handler({
+        req,
+        res,
         session,
         actor: { userId: session.userId, requestId: requestIdOf(res) },
         params: parse(spec.params, req.params, 'params'),

@@ -22,5 +22,4 @@
 - **Audit partitions exist to March 2029.** Later rows go to a default partition, so nothing
   breaks, but a yearly migration should add more.
 - **Sessions** end after 2 idle hours or 12 hours in total. Removing someone from a company
-  works on their next request. Disabling an account in Keycloak stops new sign-ins, but an open
-  session lasts until it expires; back-channel logout is planned for Phase 7.
+  works on their next request. Setting a new password ends all of that person's sessions.

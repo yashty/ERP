@@ -141,6 +141,7 @@ describe('the database refuses even if the code is wrong', () => {
       expect(await asTenant(null, null, `SELECT 1 FROM ${table}`), table).toEqual([]);
     }
     expect(await asTenant(null, null, 'SELECT 1 FROM app_user')).toEqual([]);
+    expect(await asTenant(null, null, 'SELECT 1 FROM user_credential')).toEqual([]);
   });
 
   it('shows no rows of another company, even when asked by id', async () => {
@@ -155,6 +156,17 @@ describe('the database refuses even if the code is wrong', () => {
         `${table} should have rows, or this test proves nothing`,
       ).not.toEqual([]);
     }
+  });
+
+  it('shows colleagues by name, but never their password hash', async () => {
+    const colleagues = await asTenant(companyB, bob.userId, 'SELECT 1 FROM app_user');
+    expect(colleagues).toHaveLength(2);
+    const credentials = await asTenant<{ user_id: string }>(
+      companyB,
+      bob.userId,
+      'SELECT user_id FROM user_credential',
+    );
+    expect(credentials).toEqual([{ user_id: bob.userId }]);
   });
 
   it('refuses to insert into, or move rows to, another company', async () => {

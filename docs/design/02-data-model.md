@@ -36,6 +36,7 @@ erDiagram
   NUMBER_SERIES ||--o{ NUMBER_COUNTER : "per financial year"
   NUMBER_COUNTER ||--o{ DOCUMENT_NUMBER : issued
   TENANT ||--o{ INVITATION : sends
+  APP_USER ||--o| USER_CREDENTIAL : "signs in with"
   TENANT ||--o{ APPROVAL_POLICY : sets
   APPROVAL_POLICY ||--o{ APPROVAL_REQUEST : triggers
   APPROVAL_REQUEST ||--o{ APPROVAL_DECISION : receives
@@ -44,9 +45,12 @@ erDiagram
   TENANT ||--o{ IDEMPOTENCY_KEY : claims
   APP_USER {
     uuid id PK
-    string keycloak_subject UK
-    string email
+    string email UK
     string locale "en or hi"
+  }
+  USER_CREDENTIAL {
+    uuid user_id PK
+    string password_hash
   }
   MEMBERSHIP {
     uuid tenant_id FK

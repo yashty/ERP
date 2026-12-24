@@ -23,7 +23,6 @@ npm run dev
 |---|---|
 | http://localhost:3000 | The app. Choose **Create an account** |
 | http://localhost:8025 | Every email the system sends, including the confirmation link |
-| http://localhost:8080 | Keycloak admin (`admin` / `dev-only-admin`) |
 | http://localhost:4000/api/v1/openapi.json | API description |
 
 No `.env` file is needed for development. [.env.example](.env.example) lists what
@@ -41,12 +40,10 @@ npm run test:integration
 Integration tests need `npm run services`. They create and delete their own database,
 `erp_test`.
 
-Browser tests use the real Keycloak and receive its emails on Mailpit's port, so
-start the services this way first:
+Browser tests receive the real emails on Mailpit's port, so stop Mailpit first:
 
 ```bash
 docker compose stop mailpit
-ERP_SMTP_HOST=host.docker.internal docker compose up -d --wait postgres redis keycloak
 npx playwright install chromium
 npm run build
 npm run test:e2e
@@ -61,7 +58,7 @@ npm run test:e2e
 | `apps/api/prisma/migrations` | SQL: tables, row-level security, grants, audit triggers |
 | `apps/web` | Next.js app; text in `messages/en.json` and `messages/hi.json` |
 | `packages/shared` | Money, dates, permissions, API request and response shapes |
-| `infra` | Database roles and the Keycloak realm |
+| `infra` | Database roles |
 | `e2e` | Browser tests |
 
 ## Rules the build enforces

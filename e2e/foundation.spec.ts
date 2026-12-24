@@ -6,43 +6,43 @@ const inbox = new Inbox();
 test.beforeAll(() => inbox.start());
 test.afterAll(() => inbox.stop());
 
-const PASSWORD = 'Correct-horse-battery-9';
+const PASSWORD = 'copper lantern 7 monsoon';
 const newEmail = (name: string) => `${name}-${randomUUID().slice(0, 8)}@example.com`;
 
-/** Keycloak's own pages: details, then the emailed link, then a password. */
-async function register(page: Page, email: string, name: string): Promise<void> {
-  await page.locator('#email').fill(email);
-  await page.locator('#firstName').fill(name);
-  await page.locator('#lastName').fill('Kumar');
-  await page.locator('[type=submit]').click();
-  await expect(page.getByText(/verify your email/i).first()).toBeVisible();
-  await page.goto(await inbox.waitForLink(email, 'action-token'));
-  await page.locator('#password-new').fill(PASSWORD);
-  await page.locator('#password-confirm').fill(PASSWORD);
-  await page.locator('#kc-submit').click();
+/** Fills the sign-up form, then opens the emailed link in a new tab, as people do. */
+async function register(page: Page, email: string, name: string): Promise<Page> {
+  await page.getByLabel('Your name').fill(name);
+  await page.getByLabel('Email').fill(email);
+  await page.keyboard.press('Enter');
+  await expect(page.getByText(`We have sent an email to ${email}`)).toBeVisible();
+  const tab = await page.context().newPage();
+  await tab.goto(await inbox.waitForLink(email, '/set-password#'));
+  await tab.getByLabel('New password').fill(PASSWORD);
+  expect(tab.url()).not.toContain('#');
+  await tab.keyboard.press('Enter');
+  await expect(tab).not.toHaveURL(/set-password/);
+  await page.close();
+  return tab;
 }
 
 function failOnBrowserErrors(page: Page): string[] {
   const problems: string[] = [];
-  // Our pages only: Keycloak 26.8's registration page has a script error of its own.
-  const ours = () => page.url().startsWith('http://localhost:3000');
-  page.on('pageerror', (error) => {
-    if (ours()) problems.push(error.message);
-  });
-  page.on('console', (message) => {
-    if (message.type() === 'error' && ours()) problems.push(message.text());
+  page.context().on('weberror', (error) => problems.push(error.error().message));
+  page.context().on('console', (message) => {
+    if (message.type() === 'error') problems.push(message.text());
   });
   return problems;
 }
 
-test('sign up, create a company, invite a colleague, and see what each may do', async ({ page, browser }) => {
+test('sign up, create a company, invite a colleague, and see what each may do', async ({ browser, page: start }) => {
+  let page = start;
   const problems = failOnBrowserErrors(page);
   const owner = newEmail('asha');
   const clerk = newEmail('ravi');
 
   await page.goto('/');
   await page.getByRole('link', { name: 'Create an account' }).click();
-  await register(page, owner, 'Asha');
+  page = await register(page, owner, 'Asha Kumar');
 
   await expect(page).toHaveURL(/\/companies$/);
   await page.getByLabel('Company name').fill('Sharma Traders');
@@ -59,12 +59,12 @@ test('sign up, create a company, invite a colleague, and see what each may do', 
 
   // The colleague uses another browser, on a phone.
   const phone = await browser.newContext({ viewport: { width: 390, height: 844 } });
-  const ravi = await phone.newPage();
+  let ravi = await phone.newPage();
   await ravi.goto(await inbox.waitForLink(clerk, '/invite#'));
   await expect(ravi.getByRole('heading', { name: 'Join a company' })).toBeVisible();
   expect(ravi.url()).not.toContain('#');
   await ravi.getByRole('link', { name: 'Create an account' }).click();
-  await register(ravi, clerk, 'Ravi');
+  ravi = await register(ravi, clerk, 'Ravi Kumar');
   await ravi.getByRole('button', { name: 'Join' }).click();
   await expect(ravi.getByRole('heading', { name: 'Number series' })).toBeVisible();
   await expect(ravi.getByText(/^INV\/\d\d-\d\d\/00001$/)).toBeVisible();
@@ -81,16 +81,37 @@ test('sign up, create a company, invite a colleague, and see what each may do', 
 
   await page.getByRole('button', { name: 'Sign out' }).click();
   await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible();
+  // Signed out, a page inside the app asks for sign-in and then returns to where you were going.
   await page.goto('/companies');
-  await expect(page.locator('#password, #username').first()).toBeVisible();
+  await expect(page).toHaveURL(/\/sign-in\?returnTo=/);
+  await page.getByLabel('Email').fill(owner);
+  await page.getByLabel('Password', { exact: true }).fill('not the password');
+  await page.keyboard.press('Enter');
+  await expect(page.getByText('Email or password is not right.')).toBeVisible();
+  await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('link', { name: 'Sharma Traders' })).toBeVisible();
+
+  // Forgot password.
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await page.getByRole('link', { name: 'Sign in' }).click();
+  await page.getByRole('link', { name: 'Forgot password?' }).click();
+  await expect(page.getByRole('heading', { name: 'Set a new password' })).toBeVisible();
+  await page.getByLabel('Email').fill(owner);
+  await page.keyboard.press('Enter');
+  await page.goto(await inbox.waitForLink(owner, '/set-password#', 2));
+  await page.getByLabel('New password').fill('walnut 42 harbour silk');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('link', { name: 'Sharma Traders' })).toBeVisible();
   expect(problems.filter((p) => !p.includes('401'))).toEqual([]);
 });
 
-test('add a number series by keyboard, then switch to Hindi', async ({ page }) => {
+test('add a number series by keyboard, then switch to Hindi', async ({ page: start }) => {
+  let page = start;
   const problems = failOnBrowserErrors(page);
   await page.goto('/');
   await page.getByRole('link', { name: 'Create an account' }).click();
-  await register(page, newEmail('meena'), 'Meena');
+  page = await register(page, newEmail('meena'), 'Meena Gupta');
   await page.getByLabel('Company name').fill('Gupta Agencies');
   await page.keyboard.press('Enter');
   await page.getByRole('link', { name: 'Number series' }).click();

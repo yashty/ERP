@@ -28,7 +28,7 @@ export async function api<T>(path: string, options: Options = {}): Promise<T> {
   const { method, body, key } = options;
   let res: Response;
   try {
-    res = await fetch(path.startsWith('/api/') ? path : `/api/v1${path}`, {
+    res = await fetch(`/api/v1${path}`, {
       method: method ?? 'GET',
       headers: {
         ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
@@ -50,9 +50,6 @@ export async function api<T>(path: string, options: Options = {}): Promise<T> {
 export const toApiError = (error: unknown): ApiError =>
   error instanceof ApiError ? error : new ApiError('internal_error');
 
-export function signInUrl(returnTo: string, options: { signUp?: boolean; locale?: string } = {}): string {
-  const query = new URLSearchParams({ returnTo });
-  if (options.signUp) query.set('signUp', '1');
-  if (options.locale) query.set('locale', options.locale);
-  return `/api/auth/login?${query}`;
+export function authUrl(page: 'sign-in' | 'sign-up', returnTo: string): string {
+  return `/${page}?${new URLSearchParams({ returnTo })}`;
 }

@@ -1,5 +1,4 @@
 import { randomUUID } from 'node:crypto';
-import { SMTPServer } from 'smtp-server';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { withTenant } from '../../src/kernel/db.ts';
 import { Dispatcher, type Handlers, processEvent, startWorker } from '../../src/kernel/jobs.ts';
@@ -7,35 +6,21 @@ import { redis } from '../../src/kernel/redis.ts';
 import { sendInvitationMail } from '../../src/modules/identity/index.ts';
 import { invitationToken } from '../../src/modules/identity/invitations.ts';
 import { asTenant, Person } from '../helpers.ts';
+import { MailServer } from '../mail-server.ts';
 
 const handlers: Handlers = { 'invitation.created': sendInvitationMail };
-const inbox: string[] = [];
-let mailDown = false;
-const smtp = new SMTPServer({
-  authOptional: true,
-  disabledCommands: ['STARTTLS'],
-  onMailFrom: (_address, _session, callback) =>
-    callback(mailDown ? new Error('mail server is down') : null),
-  onData: (stream, _session, callback) => {
-    let raw = '';
-    stream.on('data', (chunk: Buffer) => (raw += chunk.toString()));
-    stream.on('end', () => {
-      // Undo quoted-printable line wrapping so links can be compared.
-      inbox.push(raw.replaceAll(/=\r?\n/g, '').replaceAll('=3D', '='));
-      callback();
-    });
-  },
-});
+const mailServer = new MailServer();
+const { inbox } = mailServer;
 
 let owner: Person;
 let company: string;
 
 beforeAll(async () => {
-  await new Promise<void>((resolve) => smtp.listen(2599, resolve));
+  await mailServer.start();
   owner = await Person.create();
   company = await owner.createCompany('Sharma Traders');
 });
-afterAll(() => new Promise<void>((resolve) => smtp.close(resolve)));
+afterAll(() => mailServer.stop());
 
 const invite = async (email: string) => {
   const res = await owner
@@ -106,10 +91,10 @@ describe('background jobs', () => {
 
   it('keeps the event open when sending fails, so it can be retried', async () => {
     const { eventId } = await invite('later@example.test');
-    mailDown = true;
+    mailServer.down = true;
     await expect(processEvent(handlers, { tenantId: company, eventId })).rejects.toThrow(/mail server is down/);
     expect((await outbox(eventId))?.completed_at).toBeNull();
-    mailDown = false;
+    mailServer.down = false;
     expect(await processEvent(handlers, { tenantId: company, eventId })).toBe('done');
     expect(inbox.filter((mail) => mail.includes('later@example.test'))).toHaveLength(1);
   });

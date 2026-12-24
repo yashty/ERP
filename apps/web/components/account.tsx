@@ -10,8 +10,7 @@ export function Account() {
   const { user } = useSession();
   const { busy, error, run } = useChange();
   const signOut = async () => {
-    const result = await run<{ redirectTo: string }>('POST', '/api/auth/logout');
-    if (result) window.location.assign(result.redirectTo);
+    if (await run('POST', '/auth/sign-out')) window.location.assign('/');
   };
   return (
     <div className="row">

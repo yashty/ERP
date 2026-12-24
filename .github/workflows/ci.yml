@@ -54,8 +54,7 @@ jobs:
       - run: npm ci
       - run: npm run generate
       # The browser tests receive email themselves, on Mailpit's port.
-      - run: docker compose up -d --wait postgres redis keycloak
-        env: { ERP_SMTP_HOST: host.docker.internal }
+      - run: docker compose up -d --wait postgres redis
       - run: npm run db:migrate
       - run: npm run build
       - run: npx playwright install --with-deps chromium

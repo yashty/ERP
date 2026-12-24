@@ -8,7 +8,7 @@ touches the database).
 
 | Module | Owns | Public service (examples) | Must not do |
 |---|---|---|---|
-| identity | tenants, users, memberships, roles, support-access grants | `authorize`, `getMembership`, `grantSupportAccess` | Store passwords (Keycloak does) |
+| identity | tenants, users, password hashes, memberships, roles, support-access grants | `authorize`, `getMembership`, `grantSupportAccess` | Let another module read password hashes |
 | masters | company, GST registrations, parties, items, units, warehouses, price lists, imports | `getItem`, `getPartySnapshot` | Hold balances or stock quantities |
 | procurement | purchase order, goods receipt, supplier bill, purchase return, 3-way match | `postGoodsReceipt`, `postBill` | Write journals or stock rows directly |
 | sales | quotation, sales order, delivery, invoice, credit note, debit note, credit-limit check | `postInvoice`, `postCreditNote` | Same |

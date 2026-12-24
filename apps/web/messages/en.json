@@ -16,7 +16,6 @@
     "already_invited": "This person already has an invitation. Cancel it first to send a new one.",
     "invitation_invalid": "This invitation has expired or was cancelled. Ask for a new one.",
     "invitation_wrong_email": "This invitation is for another email address. Sign in with that one.",
-    "email_not_verified": "Confirm your email address first. Look for our email in your inbox.",
     "series_prefix_taken": "Another series already uses this prefix. Choose a different one.",
     "series_in_use": "This series has already issued numbers, so its format cannot change. Add a new series instead.",
     "series_needs_default": "Each document needs a default series. Make another series the default first.",
@@ -24,8 +23,11 @@
     "number_too_long": "This series is full. Start a new series.",
     "internal_error": "Something went wrong on our side. Try again in a minute.",
     "network": "We could not reach the server. Check your internet and try again.",
-    "sign_in_failed": "Sign-in did not finish. Please try again."
+    "sign_in_failed": "Email or password is not right.",
+    "link_invalid": "This link has expired or was already used. Ask for a new one.",
+    "password_weak": "This password is easy to guess. Try a few unrelated words."
   },
+  "auth": {"password": "Password", "newPassword": "New password", "show": "Show password", "forgot": "Forgot password?", "forgotTitle": "Set a new password", "yourName": "Your name", "sendLink": "Send me a link", "sent": "We have sent an email to {email}. Open the link in it to continue. If it does not arrive in a few minutes, check your spam folder.", "haveAccount": "I have an account: sign in", "choosePassword": "Choose a password", "passwordHint": "At least {count} characters. A few unrelated words work well.", "saveAndSignIn": "Save and sign in", "newLink": "Get a new link"},
   "companies": { "title": "Your companies", "empty": "You have no company yet. Create one to get started, or open the invitation link in your email.", "name": "Company name", "create": "Create company", "new": "New company", "switch": "Switch company" },
   "invite": { "title": "Join a company", "body": "You have been invited to work with a company.", "join": "Join", "signInFirst": "Sign in with the email address that received the invitation.", "missing": "This link is not complete. Open it again from your email." },
   "nav": { "users": "Users", "series": "Number series", "audit": "Audit log", "none": "Nothing here for your role yet. Sales, stock and purchase screens are coming." },

@@ -19,7 +19,7 @@ export function buildOpenApi(routes: readonly RouteInfo[]) {
       ...(params ? { params } : {}),
       ...(route.query instanceof z.ZodObject ? { query: route.query } : {}),
       ...(route.body ? { body: { content: { 'application/json': { schema: route.body } } } } : {}),
-      ...(route.method === 'get'
+      ...(route.method === 'get' || route.scope === 'public'
         ? {}
         : { headers: z.object({ 'Idempotency-Key': z.string(), 'X-CSRF-Token': z.string() }) }),
     };
@@ -27,7 +27,7 @@ export function buildOpenApi(routes: readonly RouteInfo[]) {
       method: route.method,
       path: route.path,
       summary: route.summary,
-      security: [{ [cookie.name]: [] }],
+      security: route.scope === 'public' ? [] : [{ [cookie.name]: [] }],
       ...(route.permission ? { description: `Needs permission \`${route.permission}\`.` } : {}),
       request,
       responses: {

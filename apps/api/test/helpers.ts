@@ -5,7 +5,7 @@ import request from 'supertest';
 import { createApp } from '../src/app.ts';
 import { readSession, SESSION_COOKIE, createSession } from '../src/kernel/session.ts';
 import { invitationToken } from '../src/modules/identity/invitations.ts';
-import { signIn } from '../src/modules/identity/oidc.ts';
+import { saveAccount } from '../src/modules/identity/accounts.ts';
 
 export const app = createApp();
 
@@ -28,15 +28,12 @@ export class Person {
     readonly csrf: string,
   ) {}
 
-  static async create(options: { emailVerified?: boolean } = {}): Promise<Person> {
+  static async create(): Promise<Person> {
     const tag = randomUUID().slice(0, 8);
     const email = `p-${tag}@example.test`;
-    const userId = await signIn({
-      sub: randomUUID(),
-      email,
-      email_verified: options.emailVerified ?? true,
-      name: `Person ${tag}`,
-    });
+    // Not a usable hash: only the sign-in tests need real passwords, which are slow to hash.
+    const userId = await saveAccount({ email, name: `Person ${tag}`, locale: 'en' }, 'none');
+    if (!userId) throw new Error('No account');
     const id = await createSession(userId);
     const session = await readSession(id);
     return new Person(userId, email, `${SESSION_COOKIE}=${id}`, session?.csrfToken ?? '');

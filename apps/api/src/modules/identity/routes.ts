@@ -4,18 +4,24 @@ import {
   companySummarySchema,
   createCompanySchema,
   createInvitationSchema,
+  forgotPasswordSchema,
   invitationSchema,
   type Locale,
   memberSchema,
+  returnPathSchema,
   sessionSchema,
+  setPasswordSchema,
+  signInSchema,
+  signUpSchema,
   updateCompanySchema,
   updateMemberSchema,
   updateProfileSchema,
 } from '@erp/shared';
 import { z } from 'zod';
 import { withUser } from '../../kernel/db.ts';
-import { companyRoute, type RouteInfo, userRoute } from '../../kernel/http.ts';
+import { companyRoute, publicRoute, type RouteInfo, userRoute } from '../../kernel/http.ts';
 import { limitRate } from '../../kernel/rate-limit.ts';
+import { forgotPassword, setPassword, signIn, signOut, signUp } from './accounts.ts';
 import { createCompany, getCompany, renameCompany } from './companies.ts';
 import { acceptInvitation, cancelInvitation, invite, listInvitations } from './invitations.ts';
 import { changeRoles, listMembers, loadPermissions, removeMember } from './members.ts';
@@ -26,6 +32,57 @@ const memberId = z.object({ memberId: z.uuid() });
 const invitationId = z.object({ invitationId: z.uuid() });
 
 export const identityRoutes: RouteInfo[] = [
+  publicRoute({
+    method: 'post',
+    path: '/auth/sign-up',
+    summary: 'Email a link to finish creating an account',
+    body: signUpSchema,
+    response: done,
+    handler: async ({ body }) => {
+      await signUp(body);
+      return OK;
+    },
+  }),
+  publicRoute({
+    method: 'post',
+    path: '/auth/forgot-password',
+    summary: 'Email a link to set a new password',
+    body: forgotPasswordSchema,
+    response: done,
+    handler: async ({ body }) => {
+      await forgotPassword(body);
+      return OK;
+    },
+  }),
+  publicRoute({
+    method: 'post',
+    path: '/auth/set-password',
+    summary: 'Use an emailed link: set the password and sign in',
+    body: setPasswordSchema,
+    response: z.object({ returnTo: returnPathSchema }),
+    handler: ({ body, req, res }) => setPassword(req, res, body),
+  }),
+  publicRoute({
+    method: 'post',
+    path: '/auth/sign-in',
+    summary: 'Sign in with email and password',
+    body: signInSchema,
+    response: done,
+    handler: async ({ body, req, res }) => {
+      await signIn(req, res, body);
+      return OK;
+    },
+  }),
+  userRoute({
+    method: 'post',
+    path: '/auth/sign-out',
+    summary: 'Sign out of this browser',
+    response: done,
+    handler: async ({ req, res }) => {
+      await signOut(req, res);
+      return OK;
+    },
+  }),
   userRoute({
     method: 'get',
     path: '/session',
@@ -40,7 +97,6 @@ export const identityRoutes: RouteInfo[] = [
             id: user.id,
             name: user.name,
             email: user.email,
-            emailVerified: user.emailVerified,
             locale: user.locale as Locale,
           },
           csrfToken: session.csrfToken,
