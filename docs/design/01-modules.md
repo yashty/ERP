@@ -35,6 +35,7 @@ flowchart TD
   inventory --> accounting
   accounting --> masters
   inventory --> masters
+  tax --> accounting
   tax --> masters
   procurement --> masters
   sales --> masters
@@ -50,7 +51,8 @@ the request pipeline (entitlements and read-only state). Arrows never point back
 up; the lint step in CI fails on a cycle, or on an import of another module's
 internals or tables.
 
-`inventory` calls `accounting` only for documents it owns (adjustments,
+`tax` calls `accounting` only for GST set-off and 2B credit entries, and
+`inventory` only for documents it owns (adjustments,
 write-offs). For sales and purchases the calling module builds one posting that
 contains both the stock and the journal parts.
 
