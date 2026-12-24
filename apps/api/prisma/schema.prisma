@@ -228,6 +228,7 @@ model DocumentNumber {
   @@id([tenantId, seriesId, financialYear, number])
   @@unique([tenantId, formatted])
   @@unique([tenantId, documentType, documentId])
+  @@index([tenantId, documentId], map: "document_number_document")
   @@map("document_number")
 }
 

@@ -39,8 +39,8 @@ No `.env` file is needed for development. [.env.example](.env.example) lists wha
 production needs. To start again from nothing: `docker compose down -v`. A database from before Phase 7
 needs that too, or `infra/postgres/roles.sql` once more, because there is a new role.
 
-**Staff console.** `npm run operator -- add you@example.com "Your name"` prints a link to set a password. The
-console is for us, not for customers, and runs on its own port, 4100.
+**Staff console.** `npm run operator -- add you@example.com "Your name"` prints a password and a key for
+an authenticator app, once. The console is for us, not for customers, and runs on its own port, 4100.
 
 ## Test it
 
@@ -69,7 +69,7 @@ npm run test:load
 ```
 
 Builds a database `erp_load` with 100 companies and a million ledger lines, and measures the screens. It needs about
-20 minutes and 6 GB.
+10 minutes and 6 GB. [Results](docs/load-test.md).
 
 ```bash
 infra/backup/drill.sh

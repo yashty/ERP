@@ -16,7 +16,7 @@
   approvals), reorder levels (Phase 4). So nothing here needs field encryption yet. Overseas parties
   are not supported.
 - **Search** looks through the company's own rows without a text index, because PostgreSQL does not
-  use such an index under row-level security here. To be measured in the Phase 7 load test.
+  use such an index under row-level security here. Measured in Phase 7: fast enough, see [0020](0020-load-and-restore.md).
 
 ## Import
 

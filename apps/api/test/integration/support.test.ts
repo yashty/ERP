@@ -62,8 +62,10 @@ describe('the staff console', () => {
     const other = new Staff();
     expect((await other.signIn({ password: 'wrong' })).status).toBe(401);
     expect((await other.signIn({ code: '000000' })).status).toBe(401);
-    expect((await other.signIn()).status).toBe(303);
-    expect((await other.signIn()).status).toBe(401);
+    // The very same code twice, also when the next half minute starts in between.
+    const code = codeAt(other.secret, stepAt(new Date()));
+    expect((await other.signIn({ code })).status).toBe(303);
+    expect((await other.signIn({ code })).status).toBe(401);
     for (const path of ['/', '/actions', `/companies/${company.id}`]) expect((await request(console).get(path)).text).toContain('Code from your phone');
     // A session of the product is no key to the console.
     expect((await request(console).get('/').set('Cookie', company.owner.cookie)).text).toContain('Code from your phone');
