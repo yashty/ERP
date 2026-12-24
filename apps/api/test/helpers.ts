@@ -34,6 +34,11 @@ export class Person {
     // Not a usable hash: only the sign-in tests need real passwords, which are slow to hash.
     const userId = await saveAccount({ email, name: `Person ${tag}`, locale: 'en' }, 'none');
     if (!userId) throw new Error('No account');
+    return Person.returning(userId, email);
+  }
+
+  /** Someone whose account is there already. */
+  static async returning(userId: string, email: string): Promise<Person> {
     const id = await createSession(userId);
     const session = await readSession(id);
     return new Person(userId, email, `${SESSION_COOKIE}=${id}`, session?.csrfToken ?? '');

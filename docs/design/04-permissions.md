@@ -44,6 +44,8 @@ person can hold several roles.
 | Audit log | V | V | V | – | – | – | V |
 | Grant support access | VC | – | – | – | – | – | – |
 
+With `billing.*` and `support.*` as the names in the code. Support staff who were let in can only read.
+
 - An Excel import also needs the right to change that list. An Accountant can import customers
   and suppliers, but not items. Credit columns need the credit right.
 - A party that is both customer and supplier can be changed only by someone with both rights.

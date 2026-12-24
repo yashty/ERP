@@ -274,7 +274,7 @@ model IdempotencyKey {
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 
   @@id([tenantId, key])
-  @@index([tenantId, createdAt])
+  @@index([tenantId, createdAt], map: "idempotency_key_created_at_idx")
   @@map("idempotency_key")
 }
 

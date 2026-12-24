@@ -147,8 +147,15 @@ export async function signIn(
     logger.warn({ userId: user?.id, ip: req.ip }, 'sign-in refused');
     throw new AppError('sign_in_failed', 'Email or password is not right');
   }
-  await checkSecondStep(user.id, code);
+  try {
+    await checkSecondStep(user.id, code);
+  } catch (error) {
+    // Someone knows the password. Worth seeing in the log, also when it is only a mistyped code.
+    if (code) logger.warn({ userId: user.id, ip: req.ip }, 'second step refused');
+    throw error;
+  }
   await startSession(req, res, user.id);
+  logger.info({ userId: user.id, ip: req.ip }, 'signed in');
 }
 
 export async function startSession(req: Request, res: Response, userId: string, support?: SessionData['support']): Promise<void> {

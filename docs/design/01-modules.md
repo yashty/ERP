@@ -17,7 +17,7 @@ touches the database).
 | tax | rates, place of supply, tax calculation, GSTR data, 2B reconciliation, e-invoice, e-way bill | `calculate`, `submitEInvoice` | Post stock |
 | reporting | read-only report queries, exports, Tally export, global search | `runReport`, `requestExport` | Write business data |
 | settings | nothing: screens over kernel data (number series, audit log) | none | Hold business rules |
-| billing | plans, subscriptions, entitlements, Razorpay webhooks | `assertEntitled`, `isReadOnly` | Read tenant business data |
+| billing | plans, subscriptions, entitlements, Razorpay webhooks | `Billing` screens; the checks are in `kernel/entitlements.ts` | Read tenant business data |
 
 A small **platform kernel** (not a business module) provides what all of them
 need: database transaction with tenant context, audit, numbering, idempotency,

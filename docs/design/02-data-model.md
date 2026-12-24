@@ -402,6 +402,10 @@ table; rates are given to items (`item_tax_rate`, by date); `tax_entry` is the l
 `input_document` is one purchase with its `gstr2b_line`; `gst_setoff` and `tax_payment` close a month.
 Tries of an e-document are counted by the job queue.
 
+**Added in Phase 7:** `plan` (shared), `subscription` and `billing_event` for paying; `user_second_step`; `support_access` and `support_visit` with
+consent; `platform_staff` and `staff_action` for the staff console, whose role `erp_admin` can read company names,
+plans and job health, and no business data.
+
 ## Rules the database itself enforces
 
 | Rule | How |

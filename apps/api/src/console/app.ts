@@ -58,6 +58,7 @@ async function signIn(req: Request, res: Response): Promise<void> {
     res.status(401).send(signInPage('The email, password or code is not right.'));
     return;
   }
+  logger.info({ staffId: staff.id, ip: req.ip }, 'staff signed in');
   const id = randomBytes(32).toString('base64url');
   const person = { id: staff.id, name: staff.name };
   const session = { staff: person, csrf: randomBytes(32).toString('base64url'), startedAt: Date.now() };

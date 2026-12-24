@@ -23,6 +23,7 @@
     "test": "npm run test:unit && npm run test:integration",
     "test:unit": "vitest run --project unit",
     "test:integration": "vitest run --project integration",
+    "test:load": "npm run build -w @erp/api && tsx apps/api/test/load/prepare.ts && tsx apps/api/test/load/run.ts",
     "test:e2e": "playwright test -c e2e/playwright.config.ts"
   },
   "devDependencies": {
