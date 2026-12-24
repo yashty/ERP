@@ -16,7 +16,7 @@ export async function secondStepStatus(actor: Actor) {
 }
 
 /** The password again, so that an unlocked computer is not enough to change how someone signs in. */
-async function confirmPassword(tx: Tx, actor: Actor, password: string): Promise<void> {
+export async function confirmPassword(tx: Tx, actor: Actor, password: string): Promise<void> {
   await limitRate(`password:${actor.userId}`, 10, 15 * 60);
   const credential = await tx.userCredential.findUnique({ where: { userId: actor.userId } });
   if (!(await checkPassword(password, credential?.passwordHash))) throw new AppError('password_wrong', 'The password is not right');

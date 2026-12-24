@@ -1211,7 +1211,10 @@
     "approval_requested": "Waiting for your approval: {what}",
     "approval_approved": "Approved: {what}",
     "approval_rejected": "Rejected: {what}",
-    "export_ready": "Your export is ready to download."
+    "export_ready": "Your export is ready to download.",
+    "trial_ending": "The free trial ends in 3 days. Choose a plan.",
+    "payment_late": "Payment is due. You can work as usual for 7 more days.",
+    "account_read_only": "This account is now read-only, because it is not paid."
   },
   "errorDetails": {
     "not_enough_stock": "{name}: only {left} there",
@@ -1807,7 +1810,13 @@
     "off": "Turn it off",
     "codesTitle": "It is on. Save these recovery codes.",
     "codesHelp": "If you lose your phone, each of them lets you in once. Print them or write them down. They are not shown again.",
-    "codesSaved": "I have saved them"
+    "codesSaved": "I have saved them",
+    "name": "Your name",
+    "save": "Save",
+    "privacy": "Privacy notice",
+    "delete": "Delete my account",
+    "deleteHelp": "Your email, password and access are deleted at once and cannot be brought back. Your companies keep their records, and their logs keep your name next to what you did, because the law asks companies to keep them.",
+    "deleteYes": "Delete it for good"
   },
   "support": {
     "title": "Support",
@@ -1823,5 +1832,42 @@
     "ended": "Allowed by {by}, ended",
     "visit": "{name} looked on {date}",
     "withdraw": "Withdraw"
+  },
+  "privacy": {
+    "agree": "I have read the <link>privacy notice</link> and agree to it.",
+    "changed": "Please read our privacy notice",
+    "read": "Open the privacy notice",
+    "accept": "I have read it and agree",
+    "refuse": "Without your agreement we cannot keep your account open. An owner of your company can take its data out for you.",
+    "title": "Privacy notice",
+    "draft": "This is a draft. A lawyer has not checked it yet.",
+    "version": "Version {version}",
+    "noContact": "The contact address is not filled in yet.",
+    "parts": {
+      "what": {
+        "title": "What we keep about you",
+        "text": "Your name, email address, language, and a coded form of your password that nobody can read. When you use the service we also note the time, your internet address, and what you change in your company."
+      },
+      "why": {
+        "title": "Why",
+        "text": "To let you sign in, keep the service safe, and show each company who did what. We do not sell it and do not use it for advertising."
+      },
+      "who": {
+        "title": "Who sees it",
+        "text": "The people in your company see your name, email and what you did. Our support staff see your company's data only when an owner allows it. What a company writes about its customers and suppliers belongs to that company, and it decides about it."
+      },
+      "long": {
+        "title": "How long",
+        "text": "Until you delete your account. Your name then stays only in the records of the companies you worked in, which the law asks them to keep."
+      },
+      "rights": {
+        "title": "What you can do",
+        "text": "Under your account you can see and correct what we keep, and delete your account. For anything else, or to complain, write to us."
+      },
+      "contact": {
+        "title": "Contact",
+        "text": "Write to:"
+      }
+    }
   }
 }

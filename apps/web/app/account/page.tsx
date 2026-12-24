@@ -7,6 +7,7 @@ import { Account } from '../../components/account.tsx';
 import { PasswordField } from '../../components/auth.tsx';
 import { SessionGate, useSession } from '../../components/session.tsx';
 import { ErrorNote, Loading } from '../../components/ui.tsx';
+import { clearDrafts } from '../../lib/drafts.ts';
 import { useChange, useLoad } from '../../lib/hooks.ts';
 
 const PATH = '/account/second-step';
@@ -23,17 +24,70 @@ export default function AccountPage() {
         <h1>{t('title')}</h1>
         <Person />
         <TwoSteps />
+        <DeleteAccount />
       </main>
     </SessionGate>
   );
 }
 
 function Person() {
+  const t = useTranslations('account');
   const { user } = useSession();
+  const { busy, error, run } = useChange();
+  const [name, setName] = useState(user.name);
+  const save = async (event: FormEvent) => {
+    event.preventDefault();
+    if (await run('PUT', '/profile', { name })) window.location.reload();
+  };
   return (
-    <p>
-      {user.name}, {user.email}
-    </p>
+    <form className="panel stack" onSubmit={(event) => void save(event)}>
+      <p>{user.email}</p>
+      <label className="field">
+        {t('name')}
+        <input required minLength={2} maxLength={100} autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} />
+      </label>
+      <ErrorNote error={error} />
+      <div>
+        <button type="submit" disabled={busy || name.trim() === user.name}>
+          {t('save')}
+        </button>
+      </div>
+      <a href="/privacy">{t('privacy')}</a>
+    </form>
+  );
+}
+
+function DeleteAccount() {
+  const t = useTranslations('account');
+  const { busy, error, run } = useChange();
+  const [password, setPassword] = useState('');
+  const [code, setCode] = useState('');
+  const remove = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!(await run('POST', '/account/delete', { password, ...(code ? { code } : {}) }))) return;
+    clearDrafts();
+    window.location.assign('/');
+  };
+  return (
+    <details className="panel">
+      <summary>{t('delete')}</summary>
+      <form className="stack" onSubmit={(event) => void remove(event)}>
+        <p>{t('deleteHelp')}</p>
+        <PasswordField label={t('password')} autoComplete="current-password" value={password} onChange={setPassword} />
+        {error?.code.startsWith('code_') ? (
+          <label className="field">
+            {t('code')}
+            <input required autoComplete="one-time-code" value={code} onChange={(event) => setCode(event.target.value)} />
+          </label>
+        ) : null}
+        <ErrorNote error={error} />
+        <div>
+          <button type="submit" className="danger" disabled={busy}>
+            {t('deleteYes')}
+          </button>
+        </div>
+      </form>
+    </details>
   );
 }
 

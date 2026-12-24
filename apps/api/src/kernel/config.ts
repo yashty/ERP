@@ -34,6 +34,11 @@ const schema = z.object({
   MAIL_FROM: z.string(),
   /** Who files e-invoices. `test` makes up answers; no real provider is connected yet. */
   E_DOCUMENT_PROVIDER: z.enum(['none', 'test']).default('none'),
+  /** Numbers for Prometheus. 0: none. Give each program a port of its own, closed to the internet. */
+  METRICS_PORT: z.coerce.number().int().default(0),
+  /** Where unexpected errors go, without customers' data. Empty: only to the log. */
+  SENTRY_DSN: z.string().default(''),
+  SENTRY_ENVIRONMENT: z.string().default('production'),
   /** Only for the staff console (admin.ts). Connects as erp_admin. */
   ADMIN_DATABASE_URL: z.string().default(''),
   ADMIN_PORT: z.coerce.number().int().default(4100),

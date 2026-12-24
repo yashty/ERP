@@ -116,12 +116,29 @@ export const sessionSchema = z.object({
   }),
   csrfToken: z.string(),
   companies: z.array(companySummarySchema),
+  /** False when the notice changed since this person agreed. */
+  privacyAccepted: z.boolean(),
   /** Set when a support employee is looking, with the owner's permission. */
   support: z.object({ until: timestamp }).nullable(),
 });
 export type Session = z.infer<typeof sessionSchema>;
 
-export const updateProfileSchema = z.strictObject({ locale: localeSchema });
+/** Six digits from an authenticator app, or a recovery code. */
+const codeSchema = z.string().trim().min(6).max(20);
+export const updateProfileSchema = z
+  .strictObject({ locale: localeSchema, name: z.string().trim().min(2).max(100) })
+  .partial();
+
+/** Change this when the privacy notice changes in a way that needs a new "yes" from everyone. */
+export const PRIVACY_VERSION = '2027-01-draft';
+const privacyVersion = z.literal(PRIVACY_VERSION);
+export const acceptPrivacySchema = z.strictObject({ privacyVersion });
+export const deleteAccountSchema = z.strictObject({ password: z.string().max(1000), code: codeSchema.optional() });
+export const clientErrorSchema = z.strictObject({
+  message: z.string().max(500),
+  stack: z.string().max(4000),
+  path: z.string().max(300),
+});
 
 export const companyNameSchema = z.string().trim().min(2).max(200);
 export const createCompanySchema = z.strictObject({ name: companyNameSchema });
@@ -161,14 +178,14 @@ export const returnPathSchema = z
   .string()
   .max(300)
   .regex(/^\/(?![/\\])[\w/?=&.-]*$/);
-/** Six digits from an authenticator app, or a recovery code. */
-const codeSchema = z.string().trim().min(6).max(20);
 export const signInSchema = z.strictObject({ email: emailSchema, password: z.string().max(1000), code: codeSchema.optional() });
 export const signUpSchema = z.strictObject({
   email: emailSchema,
   name: z.string().trim().min(2).max(100),
   locale: localeSchema,
   returnTo: returnPathSchema,
+  /** The person ticked the box under this version of the privacy notice. */
+  privacyVersion,
 });
 export const forgotPasswordSchema = z.strictObject({
   email: emailSchema,

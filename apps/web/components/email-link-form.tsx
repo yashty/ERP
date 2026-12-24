@@ -1,4 +1,5 @@
 'use client';
+import { PRIVACY_VERSION } from '@erp/shared';
 import { useTranslations } from 'next-intl';
 import { type FormEvent, useState } from 'react';
 import { useChange } from '../lib/hooks.ts';
@@ -13,11 +14,12 @@ export function EmailLinkForm({ kind }: { kind: 'sign-up' | 'forgot-password' })
   const { busy, error, run } = useChange();
   const [email, setEmail] = useState('');
   const [name, setName] = useState('');
+  const [agreed, setAgreed] = useState(false);
   const [sentTo, setSentTo] = useState('');
   const signUp = kind === 'sign-up';
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    const body = { email, locale, returnTo, ...(signUp ? { name } : {}) };
+    const body = { email, locale, returnTo, ...(signUp ? { name, privacyVersion: PRIVACY_VERSION } : {}) };
     if (await run('POST', `/auth/${kind}`, body)) setSentTo(email);
   };
   return (
@@ -50,6 +52,20 @@ export function EmailLinkForm({ kind }: { kind: 'sign-up' | 'forgot-password' })
               onChange={(event) => setEmail(event.target.value)}
             />
           </label>
+          {signUp ? (
+            <label className="check">
+              <input type="checkbox" required checked={agreed} onChange={(event) => setAgreed(event.target.checked)} />
+              <span>
+                {t.rich('privacy.agree', {
+                  link: (text) => (
+                    <a href="/privacy" target="_blank">
+                      {text}
+                    </a>
+                  ),
+                })}
+              </span>
+            </label>
+          ) : null}
           <ErrorNote error={error} />
           <button type="submit" className="primary" disabled={busy}>
             {t('auth.sendLink')}

@@ -1,10 +1,12 @@
-import { randomUUID } from 'node:crypto';
+import { randomInt, randomUUID } from 'node:crypto';
+import { PRIVACY_VERSION } from '@erp/shared';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { config } from '../../src/kernel/config.ts';
 import { readSession } from '../../src/kernel/session.ts';
 import { codeAt, stepAt } from '../../src/kernel/totp.ts';
-import { app, asTenant, errorCode } from '../helpers.ts';
+import { invitationToken } from '../../src/modules/identity/invitations.ts';
+import { app, asTenant, Company, errorCode, Person } from '../helpers.ts';
 import { MailServer } from '../mail-server.ts';
 
 const mail = new MailServer();
@@ -21,7 +23,8 @@ const post = (path: string, body: object, ip = `10.0.0.${Math.floor(Math.random(
     .set('X-Forwarded-For', ip)
     .send(body);
 const common = { locale: 'en', returnTo: '/companies' };
-const signUp = (email: string) => post('sign-up', { ...common, email, name: 'Asha Kumar' });
+const signUp = (email: string) =>
+  post('sign-up', { ...common, email, name: 'Asha Kumar', privacyVersion: PRIVACY_VERSION });
 const forgot = (email: string) => post('forgot-password', { ...common, email });
 const signIn = (email: string, password = PASSWORD, ip?: string) =>
   post('sign-in', { email, password }, ip);
@@ -209,5 +212,64 @@ describe('two-step login', () => {
     await send('stop', { password: PASSWORD, code: recoveryCodes[1] }).expect(200);
     await signIn(email).expect(200);
     expect(mailsTo(email).filter((m) => /Two-step login is (on|off)/.test(m))).toHaveLength(2);
+  });
+});
+
+describe('privacy', () => {
+  const as = async (cookie: string) => {
+    const csrf = (await readSession(cookie.split('=')[1] ?? ''))?.csrfToken ?? '';
+    return (method: 'post' | 'put', path: string, body: object) =>
+      request(app)[method](`/api/v1${path}`).set('Cookie', cookie).set('X-CSRF-Token', csrf).set('Idempotency-Key', randomUUID()).send(body);
+  };
+
+  it('nobody can sign up without agreeing, and what they agreed to is kept', async () => {
+    const res = await post('sign-up', { ...common, email: newEmail(), name: 'Asha Kumar' });
+    expect(errorCode(res)).toBe('validation_failed');
+    const { cookie } = await register();
+    expect((await session(cookie)).body).toMatchObject({ privacyAccepted: true });
+  });
+
+  it('a person can correct their name, and delete their account but not leave a company without an owner', async () => {
+    const { email, cookie } = await register();
+    const send = await as(cookie);
+    await send('put', '/profile', { name: 'Asha K. Rao' }).expect(200);
+    const { user } = (await session(cookie)).body as { user: { id: string; name: string } };
+    expect(user.name).toBe('Asha K. Rao');
+    expect(errorCode(await send('post', '/account/delete', { password: 'wrong' }))).toBe('password_wrong');
+
+    // A member of one company, and the only owner of another.
+    const boss = await Company.create();
+    const { id } = await boss.send<{ id: string }>('post', 'invitations', { email, roles: ['sales'] });
+    await send('post', '/invitations/accept', { token: invitationToken(boss.id, id) }).expect(200);
+    const own = (await send('post', '/companies', { name: 'Own company' })).body as { id: string };
+    expect(errorCode(await send('post', '/account/delete', { password: PASSWORD }))).toBe('last_owner');
+    expect((await session(cookie)).body).toMatchObject({ companies: expect.arrayContaining([expect.objectContaining({ id: boss.id })]) as unknown[] });
+
+    const friend = await Person.create();
+    const invite = (await send('post', `/companies/${own.id}/invitations`, { email: friend.email, roles: ['owner'] })).body as { id: string };
+    await friend.send('post', '/invitations/accept', { token: invitationToken(own.id, invite.id) }).expect(200);
+    await send('post', '/account/delete', { password: PASSWORD }).expect(200);
+
+    expect(errorCode(await session(cookie))).toBe('not_signed_in');
+    expect(errorCode(await signIn(email))).toBe('sign_in_failed');
+    const [row] = await asTenant<{ email: string; name: string }>(null, user.id, 'SELECT email, name FROM app_user WHERE id = app_user_id()');
+    expect(row).toEqual({ email: `deleted-${user.id}@deleted.invalid`, name: 'Asha K. Rao' });
+    expect(await asTenant(null, user.id, 'SELECT 1 FROM user_credential')).toEqual([]);
+    expect(await boss.get<unknown[]>('members')).toHaveLength(1);
+    // The address is free again.
+    await signUp(email).expect(200);
+    expect(errorCode(await setPassword(lastToken(email)))).toBeUndefined();
+  });
+
+  it('takes error reports from browsers on our own pages only, and not too many', async () => {
+    // A new address each time: the limit lasts longer than a test run.
+    const ip = `10.${randomInt(256)}.${randomInt(256)}.${randomInt(256)}`;
+    const body = { message: 'x is undefined', stack: 'at a.js:1', path: '/c/1/home' };
+    const report = (origin: string) =>
+      request(app).post('/api/v1/client-errors').set('Origin', origin).set('X-Forwarded-For', ip).send(body);
+    expect(errorCode(await report('https://evil.example'))).toBe('csrf_failed');
+    const results = [];
+    for (let i = 0; i < 22; i++) results.push((await report(config.WEB_ORIGIN)).status);
+    expect(results.filter((status) => status === 200)).toHaveLength(20);
   });
 });

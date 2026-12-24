@@ -11,6 +11,7 @@ import { checkPassword } from '../kernel/password.ts';
 import { limitRate } from '../kernel/rate-limit.ts';
 import { redis } from '../kernel/redis.ts';
 import { readCookie } from '../kernel/session.ts';
+import { reportError } from '../kernel/report-error.ts';
 import { createPass } from '../kernel/support.ts';
 import { checkCode } from '../kernel/totp.ts';
 import { actionsPage, companiesPage, companyPage, errorPage, passPage, signInPage, type Viewer } from './pages.ts';
@@ -134,7 +135,7 @@ export function createConsole(): Express {
   app.use((_req, res) => void res.status(404).send(errorPage(viewer(res), 'There is no such page.')));
   app.use((error: unknown, req: Request, res: Response, _next: NextFunction) => {
     const known = error instanceof AppError ? error : error instanceof z.ZodError ? new AppError('validation_failed', 'Something in the form is not right.') : null;
-    if (!known) logger.error({ err: error, path: req.path }, 'console request failed');
+    if (!known) reportError('console', error, { path: req.path, requestId: res.locals.requestId as string | undefined });
     res.status(known?.status ?? 500).send(errorPage((res.locals.viewer as Viewer | undefined) ?? null, known?.message ?? 'Something went wrong. It was written to the log.'));
   });
   return app;

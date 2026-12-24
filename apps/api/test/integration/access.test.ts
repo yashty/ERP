@@ -31,6 +31,7 @@ describe('signing in', () => {
       '/auth/sign-in',
       // Needs a pass from the staff console, which works once; see support.test.ts.
       '/auth/support',
+      '/client-errors',
       // The link itself is the secret; see sales.test.ts.
       '/shared/{token}',
       // Signed by Razorpay; see billing.test.ts.

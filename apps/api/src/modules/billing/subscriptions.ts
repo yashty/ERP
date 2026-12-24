@@ -17,7 +17,7 @@ interface Context {
 export const SYSTEM = '00000000-0000-0000-0000-000000000000';
 const TRIAL_MS = TRIAL_DAYS * 24 * 60 * 60 * 1000;
 /** A payment can be missing or due, but the agreement with the customer stands. */
-const LIVE: readonly string[] = ['authenticated', 'active', 'pending', 'halted', 'paused'];
+export const LIVE: readonly string[] = ['authenticated', 'active', 'pending', 'halted', 'paused'];
 
 /** Runs in the transaction that creates a company. */
 export async function startTrial(tx: Tx, tenantId: string, actor: Actor): Promise<void> {

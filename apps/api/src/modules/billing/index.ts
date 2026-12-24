@@ -4,6 +4,7 @@ import { companyRoute, type RouteInfo, webhookRoute } from '../../kernel/http.ts
 import { loadPermissions } from '../identity/index.ts';
 import { cancel, changePlan, getBilling, receiveWebhook, refresh, startTrial, subscribe } from './subscriptions.ts';
 
+export { remindToPay, sendReminder } from './reminders.ts';
 export { syncSubscription } from './subscriptions.ts';
 onCompanyCreated(startTrial);
 

@@ -145,18 +145,22 @@ describe('database rules that every table must follow', () => {
       'document_number INSERT',
       'document_number SELECT',
       'export_file DELETE',
+      'idempotency_key DELETE',
       'import_row DELETE',
       'item_pack DELETE',
       'membership_role DELETE',
+      'notification DELETE',
+      'outbox_event DELETE',
       'party_address DELETE',
       'price_list_line DELETE',
       'reorder_rule DELETE',
+      'user_credential DELETE',
       'user_second_step DELETE',
     ]);
     expect(
       await names(`SELECT DISTINCT table_name AS name FROM information_schema.column_privileges
         WHERE grantee = 'erp_dispatcher'`),
-    ).toEqual(['outbox_event']);
+    ).toEqual(['outbox_event', 'tenant']);
     // The staff console: no customer, item, document, ledger or person, and not what a job is about.
     expect(
       await names(`SELECT DISTINCT table_name || ' ' || privilege_type || CASE WHEN table_name IN ('tenant', 'membership', 'outbox_event')

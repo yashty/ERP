@@ -1,9 +1,10 @@
 'use client';
-import type { Session } from '@erp/shared';
+import { PRIVACY_VERSION, type Session } from '@erp/shared';
+import { useTranslations } from 'next-intl';
 import { usePathname } from 'next/navigation';
 import { createContext, type ReactNode, use, useEffect } from 'react';
 import { setCsrfToken, authUrl } from '../lib/api.ts';
-import { useLoad } from '../lib/hooks.ts';
+import { useChange, useLoad } from '../lib/hooks.ts';
 import { ErrorNote, Loading } from './ui.tsx';
 
 const SessionContext = createContext<Session | null>(null);
@@ -25,5 +26,31 @@ export function SessionGate({ children }: { children: ReactNode }) {
   if (error && !signedOut) return <ErrorNote error={error} onRetry={reload} />;
   if (!data) return <Loading />;
   setCsrfToken(data.csrfToken);
-  return <SessionContext value={data}>{children}</SessionContext>;
+  return <SessionContext value={data}>{data.privacyAccepted ? children : <NewNotice onDone={reload} />}</SessionContext>;
+}
+
+/** The privacy notice changed, or the account is older than the notice. */
+function NewNotice({ onDone }: { onDone: () => void }) {
+  const t = useTranslations('privacy');
+  const { busy, error, run } = useChange();
+  const agree = async () => {
+    if (await run('POST', '/account/privacy', { privacyVersion: PRIVACY_VERSION })) onDone();
+  };
+  return (
+    <main id="main" className="narrow">
+      <h1>{t('changed')}</h1>
+      <p>
+        <a href="/privacy" target="_blank">
+          {t('read')}
+        </a>
+      </p>
+      <ErrorNote error={error} />
+      <div>
+        <button type="button" className="primary" disabled={busy} onClick={() => void agree()}>
+          {t('accept')}
+        </button>
+      </div>
+      <p className="small muted">{t('refuse')}</p>
+    </main>
+  );
 }

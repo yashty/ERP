@@ -9,7 +9,9 @@ import { assertPaid } from './entitlements.ts';
 import { AppError, notFound } from './errors.ts';
 import { hashRequest, once } from './idempotency.ts';
 import { logger } from './logger.ts';
+import { countRequest } from './metrics.ts';
 import { limitRate } from './rate-limit.ts';
+import { reportError } from './report-error.ts';
 import { supportPermissions } from './support.ts';
 import { readCookie, readSession, SESSION_COOKIE, type SessionData } from './session.ts';
 
@@ -366,7 +368,10 @@ async function readUpload(req: Request, res: Response, type: FileType): Promise<
 export function mountRoutes(app: Express, routes: readonly RouteInfo[]): void {
   for (const route of routes) {
     const path = `/api/v1${route.path.replaceAll(/\{(\w+)\}/g, ':$1')}`;
-    app[route.method](path, (req, res) => route.handle(req, res));
+    app[route.method](path, (req, res) => {
+      res.locals.route = route.path;
+      return route.handle(req, res);
+    });
   }
 }
 
@@ -378,6 +383,8 @@ export function requestContext(req: Request, res: Response, next: NextFunction):
   res.setHeader('X-Request-Id', requestId);
   res.setHeader('Cache-Control', 'no-store');
   res.on('finish', () => {
+    const ms = performance.now() - started;
+    countRequest((res.locals.route as string | undefined) ?? 'other', req.method, res.statusCode, ms);
     logger.info(
       {
         requestId,
@@ -388,7 +395,7 @@ export function requestContext(req: Request, res: Response, next: NextFunction):
         // Path only: query strings can hold login codes.
         path: req.originalUrl.split('?')[0],
         status: res.statusCode,
-        ms: Math.round(performance.now() - started),
+        ms: Math.round(ms),
       },
       'request',
     );
@@ -416,7 +423,7 @@ export function handleError(
     known = new AppError('validation_failed', 'Something this refers to does not exist');
   } else if (isBadRequest(error)) known = new AppError('validation_failed', 'Not a valid request');
   else {
-    logger.error({ err: error, requestId, tenantId: res.locals.tenantId as string }, 'unhandled');
+    reportError('api', error, { requestId, tenantId: res.locals.tenantId as string | undefined });
     known = new AppError('internal_error', 'Something went wrong on our side');
   }
   res.status(known.status).json({

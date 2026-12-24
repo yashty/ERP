@@ -34,6 +34,7 @@ const linkSchema = z.object({
   name: z.string().optional(),
   locale: z.enum(['en', 'hi']),
   returnTo: z.string(),
+  privacyVersion: z.string().optional(),
 });
 type Link = z.infer<typeof linkSchema>;
 
@@ -60,11 +61,11 @@ interface LinkRequest {
 const limitLinks = (email: string) => limitRate(`link:${email}`, 5, 3600);
 
 /** The answer is the same whether or not the account exists; only the email differs. */
-export async function signUp(request: LinkRequest & { name: string }): Promise<void> {
-  const { email, name, locale, returnTo } = request;
+export async function signUp(request: LinkRequest & { name: string; privacyVersion: string }): Promise<void> {
+  const { email, name, locale, returnTo, privacyVersion } = request;
   await limitLinks(email);
   const user = await findUser(email);
-  const link = await createLink({ email, locale, returnTo, ...(user ? {} : { name }) });
+  const link = await createLink({ email, locale, returnTo, ...(user ? {} : { name, privacyVersion }) });
   await sendMail({ to: email, ...MAIL[locale][user ? 'existing' : 'welcome'](link) });
 }
 
@@ -104,15 +105,16 @@ export async function setPassword(
 
 /** Creates the account if the link was for a new one, and sets its password. */
 export async function saveAccount(
-  account: { email: string; name?: string | undefined; locale: Locale },
+  account: { email: string; name?: string | undefined; locale: Locale; privacyVersion?: string | undefined },
   passwordHash: string,
 ): Promise<string | undefined> {
-  const { email, name, locale } = account;
+  const { email, name, locale, privacyVersion } = account;
+  const privacy = privacyVersion ? { privacyVersion, privacyAt: new Date() } : {};
   const user = await withLoginEmail(email, (tx) =>
     name === undefined
       ? tx.appUser.findUnique({ where: { email } })
       : // Two links for one new address may both be opened; the second finds the account.
-        tx.appUser.upsert({ where: { email }, create: { email, name, locale }, update: {} }),
+        tx.appUser.upsert({ where: { email }, create: { email, name, locale, ...privacy }, update: {} }),
   );
   if (!user) return undefined;
   await withUser({ userId: user.id }, (tx) =>

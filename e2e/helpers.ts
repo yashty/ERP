@@ -9,7 +9,8 @@ export const newEmail = (name: string) => `${name}-${randomUUID().slice(0, 8)}@e
 export async function register(inbox: Inbox, page: Page, email: string, name: string): Promise<Page> {
   await page.getByLabel('Your name').fill(name);
   await page.getByLabel('Email').fill(email);
-  await page.keyboard.press('Enter');
+  await page.getByRole('checkbox').check();
+  await page.getByRole('button', { name: 'Send me a link' }).click();
   await expect(page.getByText(`We have sent an email to ${email}`)).toBeVisible();
   const tab = await page.context().newPage();
   await tab.goto(await inbox.waitForLink(email, '/set-password#'));

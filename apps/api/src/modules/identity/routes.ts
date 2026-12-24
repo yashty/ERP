@@ -2,14 +2,18 @@ import {
   acceptInvitationSchema,
   companySchema,
   companySummarySchema,
+  acceptPrivacySchema,
   allowSupportSchema,
+  clientErrorSchema,
   confirmSecondStepSchema,
   createCompanySchema,
+  deleteAccountSchema,
   createInvitationSchema,
   forgotPasswordSchema,
   invitationSchema,
   type Locale,
   memberSchema,
+  PRIVACY_VERSION,
   recoveryCodesSchema,
   returnPathSchema,
   secondStepSchema,
@@ -30,17 +34,25 @@ import { withTenant, withUser } from '../../kernel/db.ts';
 import { AppError } from '../../kernel/errors.ts';
 import { companyRoute, publicRoute, type RouteInfo, userRoute } from '../../kernel/http.ts';
 import { limitRate } from '../../kernel/rate-limit.ts';
+import { reportError } from '../../kernel/report-error.ts';
 import type { SessionData } from '../../kernel/session.ts';
 import { activeAccess } from '../../kernel/support.ts';
 import { forgotPassword, setPassword, signIn, signOut, signUp } from './accounts.ts';
 import { createCompany, getCompany, renameCompany } from './companies.ts';
 import { acceptInvitation, cancelInvitation, invite, listInvitations } from './invitations.ts';
 import { changeRoles, listMembers, loadPermissions, removeMember } from './members.ts';
+import { deleteAccount } from './deletion.ts';
 import { confirmSecondStep, secondStepStatus, startSecondStep, stopSecondStep } from './second-step.ts';
 import { allowSupport, listSupportAccess, openSupportSession, withdrawSupport } from './support.ts';
 
 const done = z.object({ ok: z.literal(true) });
 const OK = { ok: true } as const;
+/** Leaves out what was not sent. */
+const defined = (body: { name?: string | undefined; locale?: 'en' | 'hi' | undefined }) => ({
+  ...(body.name === undefined ? {} : { name: body.name }),
+  ...(body.locale === undefined ? {} : { locale: body.locale }),
+});
+
 const accessId = z.object({ accessId: z.uuid() });
 
 function supportSession(support: NonNullable<SessionData['support']>, staffId: string, csrfToken: string) {
@@ -52,6 +64,7 @@ function supportSession(support: NonNullable<SessionData['support']>, staffId: s
       user: { id: staffId, name: support.staffName, email: '', locale: 'en' as const },
       csrfToken,
       companies: [{ id: company.id, name: company.name }],
+      privacyAccepted: true,
       support: { until: access.expiresAt.toISOString() },
     };
   });
@@ -145,9 +158,46 @@ export const identityRoutes: RouteInfo[] = [
           },
           csrfToken: session.csrfToken,
           companies: companies.map(({ id, name }) => ({ id, name })),
+          privacyAccepted: user.privacyVersion === PRIVACY_VERSION,
           support: null,
         };
       });
+    },
+  }),
+  userRoute({
+    method: 'post',
+    path: '/account/privacy',
+    summary: 'Agree to the current privacy notice',
+    body: acceptPrivacySchema,
+    response: done,
+    handler: ({ actor, body }) =>
+      withUser(actor, async (tx) => {
+        await tx.appUser.update({ where: { id: actor.userId }, data: { privacyVersion: body.privacyVersion, privacyAt: new Date() } });
+        return OK;
+      }),
+  }),
+  userRoute({
+    method: 'post',
+    path: '/account/delete',
+    summary: 'Delete your own account. Companies keep their records',
+    body: deleteAccountSchema,
+    response: done,
+    handler: async ({ actor, body }) => {
+      await deleteAccount(actor, body);
+      return OK;
+    },
+  }),
+  publicRoute({
+    method: 'post',
+    path: '/client-errors',
+    summary: 'An error in the browser, for our developers',
+    body: clientErrorSchema,
+    response: done,
+    handler: async ({ body, req, res }) => {
+      await limitRate(`client-error:${req.ip}`, 20, 600);
+      const error = Object.assign(new Error(body.message), { stack: body.stack });
+      reportError('browser', error, { path: body.path, requestId: res.locals.requestId as string });
+      return OK;
     },
   }),
   userRoute({
@@ -187,12 +237,12 @@ export const identityRoutes: RouteInfo[] = [
   userRoute({
     method: 'put',
     path: '/profile',
-    summary: 'Change language',
+    summary: 'Change your name or language',
     body: updateProfileSchema,
     response: done,
     handler: ({ actor, body }) =>
       withUser(actor, async (tx) => {
-        await tx.appUser.update({ where: { id: actor.userId }, data: { locale: body.locale } });
+        await tx.appUser.update({ where: { id: actor.userId }, data: defined(body) });
         return OK;
       }),
   }),

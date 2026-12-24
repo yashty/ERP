@@ -50,8 +50,8 @@ test('two-step login, and letting support look', async ({ page: start, browser }
 
   // Two-step login.
   await page.getByRole('link', { name: 'Meena Gupta' }).click();
-  const address = /meena-\S+/.exec(await page.getByText(/^Meena Gupta, /).innerText())?.[0] ?? '';
-  await page.getByLabel('Your password').fill(PASSWORD);
+  const address = /meena-\S+/.exec(await page.getByText(/^meena-/).innerText())?.[0] ?? '';
+  await page.locator('section').getByLabel('Your password').fill(PASSWORD);
   await page.getByRole('button', { name: 'Set it up' }).click();
   await expect(page.getByRole('img', { name: 'Picture to scan' })).toBeVisible();
   const secret = (await page.locator('p .code').innerText()).replaceAll(' ', '');

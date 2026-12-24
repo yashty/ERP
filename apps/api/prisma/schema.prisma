@@ -98,6 +98,9 @@ model AppUser {
   email     String   @unique
   name      String
   locale    String   @default("en")
+  privacyVersion String?   @map("privacy_version")
+  privacyAt      DateTime? @map("privacy_at") @db.Timestamptz(3)
+  deletedAt      DateTime? @map("deleted_at") @db.Timestamptz(3)
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 
   memberships Membership[]
@@ -258,6 +261,7 @@ model OutboxEvent {
   failedAt    DateTime? @map("failed_at") @db.Timestamptz(3)
   lastError   String?   @map("last_error")
 
+  @@index([tenantId, createdAt], map: "outbox_event_tenant_created_at_idx")
   @@map("outbox_event")
 }
 
@@ -270,6 +274,7 @@ model IdempotencyKey {
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 
   @@id([tenantId, key])
+  @@index([tenantId, createdAt])
   @@map("idempotency_key")
 }
 

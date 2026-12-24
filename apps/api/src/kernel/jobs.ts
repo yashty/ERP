@@ -4,7 +4,9 @@ import pg from 'pg';
 import { config } from './config.ts';
 import { type Actor, withTenant, type Tx } from './db.ts';
 import { logger } from './logger.ts';
+import { countJob } from './metrics.ts';
 import type { OutboxEvents, OutboxType } from './outbox.ts';
+import { reportError } from './report-error.ts';
 
 const QUEUE = 'outbox';
 const MAX_ATTEMPTS = 8;
@@ -27,6 +29,9 @@ interface JobData {
   tenantId: string;
   eventId: string;
 }
+/** Work that every company gets once a day. */
+export type Daily = (tenantId: string) => Promise<void>;
+const DAILY = 'daily';
 
 /**
  * Moves committed outbox rows into the queue. Connects as erp_dispatcher, which can see
@@ -39,7 +44,10 @@ export class Dispatcher {
   private timer: NodeJS.Timeout | undefined;
   private stopped = false;
 
+  private readonly prefix: string;
+
   constructor(prefix = 'erp') {
+    this.prefix = prefix;
     this.queue = new Queue(QUEUE, { connection: this.connection, prefix });
     this.pool.on('error', (error) => logger.error({ err: error }, 'Dispatcher database error'));
   }
@@ -83,13 +91,53 @@ export class Dispatcher {
     }
   }
 
+  /** One job for each company, once a day, whichever worker comes first. `now` is for tests. */
+  async startDaily(now = new Date()): Promise<number> {
+    const day = now.toISOString().slice(0, 10);
+    const key = `${this.prefix}:daily:${day}`;
+    if ((await this.connection.set(key, '1', 'EX', 2 * 24 * 60 * 60, 'NX')) === null) return 0;
+    try {
+      const { rows } = await this.pool.query<{ id: string }>('SELECT id FROM tenant');
+      await this.queue.addBulk(
+        rows.map(({ id }) => ({
+          name: DAILY,
+          data: { tenantId: id, eventId: '' },
+          opts: {
+            jobId: `daily-${day}-${id}`,
+            // Behind the work that people wait for.
+            priority: 10,
+            attempts: 3,
+            backoff: { type: 'exponential', delay: 60_000 },
+            removeOnComplete: true,
+            removeOnFail: true,
+          },
+        })),
+      );
+      return rows.length;
+    } catch (error) {
+      await this.connection.del(key);
+      throw error;
+    }
+  }
+
+  /** For the alerts: is work waiting, and did some of it give up? */
+  async health(): Promise<{ oldestSeconds: number; failed: number }> {
+    const { rows } = await this.pool.query<{ oldest: number | null; failed: number }>(
+      `SELECT extract(epoch FROM now() - min(created_at) FILTER (WHERE failed_at IS NULL))::int AS oldest,
+         count(failed_at)::int AS failed
+       FROM outbox_event WHERE completed_at IS NULL`,
+    );
+    return { oldestSeconds: rows[0]?.oldest ?? 0, failed: rows[0]?.failed ?? 0 };
+  }
+
   start(everyMs = 1000): void {
     const tick = async () => {
       let count = 0;
       try {
         count = await this.dispatchOnce();
+        await this.startDaily();
       } catch (error) {
-        logger.error({ err: error }, 'Outbox dispatch failed');
+        reportError('job', error, { doing: 'dispatch' });
       }
       if (!this.stopped) this.timer = setTimeout(() => void tick(), count === BATCH ? 0 : everyMs);
     };
@@ -138,9 +186,18 @@ export async function processEvent(
   }, { timeout: JOB_TIMEOUT_MS, ...(ONE_MOMENT.has(found.type) ? { isolationLevel: 'RepeatableRead' } : {}) });
 }
 
-export function startWorker(handlers: Handlers, prefix = 'erp'): Worker<JobData> {
+export function startWorker(handlers: Handlers, daily: Daily, prefix = 'erp'): Worker<JobData> {
   const connection = new Redis(config.REDIS_URL, { maxRetriesPerRequest: null });
-  const worker = new Worker<JobData>(QUEUE, (job) => processEvent(handlers, job.data), {
+  const worker = new Worker<JobData>(QUEUE, async (job) => {
+    const started = performance.now();
+    try {
+      const outcome = job.name === DAILY ? await daily(job.data.tenantId).then(() => 'done' as const) : await processEvent(handlers, job.data);
+      countJob(outcome, performance.now() - started);
+    } catch (error) {
+      countJob(isLast(job, error, 1) ? 'failed' : 'retry', performance.now() - started);
+      throw error;
+    }
+  }, {
     connection,
     prefix,
     concurrency: 5,
@@ -152,11 +209,17 @@ export function startWorker(handlers: Handlers, prefix = 'erp'): Worker<JobData>
   return worker;
 }
 
+/** `running`: attemptsMade does not count a try that is still going on. */
+const isLast = (job: Job<JobData>, error: unknown, running = 0) =>
+  error instanceof UnrecoverableError || job.attemptsMade + running >= (job.opts.attempts ?? 1);
+
 async function recordFailure(job: Job<JobData> | undefined, error: Error): Promise<void> {
   if (!job) return;
-  const final =
-    error instanceof UnrecoverableError || job.attemptsMade >= (job.opts.attempts ?? 1);
-  logger.error({ err: error, ...job.data, attempt: job.attemptsMade, final }, 'job failed');
+  const final = isLast(job, error);
+  const details = { ...job.data, job: job.name, attempt: job.attemptsMade };
+  if (final) reportError('job', error, details);
+  else logger.warn({ err: error, ...details }, 'job failed, will be tried again');
+  if (job.name === DAILY) return;
   try {
     await withTenant(job.data.tenantId, { userId: '' }, (tx) =>
       tx.outboxEvent.updateMany({

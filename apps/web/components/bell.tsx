@@ -8,6 +8,12 @@ import { rupees, useFormat } from '../lib/format.ts';
 import { useChange, useLoad } from '../lib/hooks.ts';
 import { Dialog, ErrorNote } from './ui.tsx';
 
+const PAGES: Partial<Record<Notification['type'], string>> = {
+  export_ready: 'exports',
+  trial_ending: 'billing',
+  payment_late: 'billing',
+  account_read_only: 'billing',
+};
 type List = z.infer<typeof notificationListSchema>;
 
 /** New messages, and a way to them. Loads again whenever the person moves to another page. */
@@ -60,7 +66,7 @@ export function Bell({ companyId }: { companyId: string }) {
                   className="link"
                   onClick={() => {
                     setOpen(false);
-                    router.push(`/c/${companyId}/${item.type === 'export_ready' ? 'exports' : 'approvals'}`);
+                    router.push(`/c/${companyId}/${PAGES[item.type] ?? 'approvals'}`);
                   }}
                 >
                   {describe(item)}
