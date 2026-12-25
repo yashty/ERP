@@ -6,7 +6,7 @@ import type { ReactNode } from 'react';
 import { ErrorReporter } from '../components/error-reporter.tsx';
 import './globals.css';
 
-export const metadata: Metadata = { title: 'ERP' };
+export const metadata: Metadata = { title: 'ERP', manifest: '/app.webmanifest' };
 export const viewport: Viewport = { width: 'device-width', initialScale: 1 };
 
 export default async function RootLayout({ children }: { children: ReactNode }) {

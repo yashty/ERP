@@ -175,3 +175,7 @@ textarea { font: inherit; padding: 8px 14px; border: 1px solid #8b96a3; border-r
 @media (max-width: 640px) { .cards td:empty { display: none; } }
 .note.strong { background: var(--error-bg); }
 .note { border: 1px solid var(--line); }
+.stepper { gap: 6px; flex-wrap: nowrap; }
+.stepper button { min-width: 44px; font-size: 1.25rem; padding: 0; }
+.stepper input { width: 76px; }
+.offer { color: var(--accent); font-weight: 600; }

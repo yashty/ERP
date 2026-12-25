@@ -190,6 +190,8 @@ const BODIES: Record<string, object> = {
   [`put ${C}/setup`]: { hidden: true },
   [`post ${C}/exports`]: { kind: 'full' },
   [`post ${C}/parties/{partyId}/statement/link`]: { from: TODAY, to: TODAY },
+  [`post ${C}/field/price`]: { partyId: NIL, lines: [GOODS] },
+  [`post ${C}/field/orders`]: { partyId: NIL, notes: null, lines: [GOODS] },
   [`put ${C}/roles`]: { code: 'sales', permissions: ['audit.view'], rowVersion: 1 },
 };
 
@@ -268,6 +270,7 @@ const TABLES = [
   'sales_note',
   'sales_note_line',
   'share_link',
+  'order_link',
   'tax_entry',
   'gstr2b_line',
   'input_document',
@@ -401,6 +404,7 @@ beforeAll(async () => {
   const { lines: sold } = await b.get<{ lines: { id: string }[] }>(`invoices/${invoice.id}`);
   const note = await s.note(invoice.id, 'price', [{ lineId: sold[0]?.id, amount: '5' }]);
   await b.send('post', `invoices/${invoice.id}/link`);
+  await b.send('post', `parties/${buyer}/order-link`);
   await b.send('post', 'bills', {
     date: TODAY, partyId: supplierId, supplierNumber: 'Secret 2', billDate: TODAY, dueDate: TODAY, warehouseId, notes: null,
     lines: [{ kind: 'goods', ...line, quantity: '1', price: '6', batch: secret }], cgst: '1', sgst: '1', total: '8',

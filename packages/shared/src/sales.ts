@@ -92,7 +92,7 @@ export const createSalesOrderSchema = z
 export type SalesOrderInput = z.infer<typeof createSalesOrderSchema>;
 export const salesOrderSchema = z.object({
   ...documentHead,
-  kind: z.enum(['quotation', 'order']),
+  kind: z.enum(['quotation', 'order', 'request']),
   quotation: z.string().nullable(),
   partyId: id,
   party: z.string(),

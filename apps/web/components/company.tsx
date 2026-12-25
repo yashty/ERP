@@ -13,6 +13,8 @@ export const NAV = [
     pages: [
       { key: 'invoices', permission: 'invoices.view' },
       { key: 'sales-orders', label: 'salesOrders', permission: 'sales_orders.view' },
+      { key: 'order-requests', label: 'orderRequests', permission: 'sales_orders.view' },
+      { key: 'field', permission: 'field.order' },
       { key: 'quotations', permission: 'sales_orders.view' },
       { key: 'deliveries', permission: 'deliveries.view' },
       { key: 'sales-notes', label: 'salesNotes', permission: 'credit_notes.view' },

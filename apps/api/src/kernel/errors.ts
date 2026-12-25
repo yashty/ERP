@@ -61,6 +61,8 @@ const STATUS: Record<ErrorCode, number> = {
   not_enough_stock_then: 409,
   item_in_use: 409,
   free_goods_unconfirmed: 409,
+  shop_closed: 409,
+  too_many_waiting: 409,
   quantity_left: 409,
   has_later_documents: 409,
   duplicate_bill: 409,

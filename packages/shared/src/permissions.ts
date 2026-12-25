@@ -77,6 +77,7 @@ export const PERMISSIONS = [
   'support.view',
   'support.manage',
   'salespeople.manage',
+  'field.order',
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
@@ -85,6 +86,7 @@ export const ROLE_CODES = [
   'manager',
   'accountant',
   'sales',
+  'field',
   'purchase',
   'warehouse',
   'auditor',
@@ -155,6 +157,7 @@ export const ROLE_PERMISSIONS: Record<RoleCode, readonly Permission[]> = {
     'credit_notes.post',
     'credit_notes.approve',
     'salespeople.manage',
+    'field.order',
   ],
   accountant: [
     ...ACCOUNTS_VIEW,
@@ -199,7 +202,10 @@ export const ROLE_PERMISSIONS: Record<RoleCode, readonly Permission[]> = {
     'invoices.post',
     'credit_notes.view',
     'credit_notes.create',
+    'field.order',
   ],
+  /** Out selling. Sees only the customers that were given to them. */
+  field: ['field.order'],
   purchase: [
     'suppliers.view',
     'suppliers.manage',

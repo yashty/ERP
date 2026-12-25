@@ -13,6 +13,7 @@ const PAGES: Partial<Record<Notification['type'], string>> = {
   trial_ending: 'billing',
   payment_late: 'billing',
   account_read_only: 'billing',
+  order_request: 'order-requests',
 };
 type List = z.infer<typeof notificationListSchema>;
 

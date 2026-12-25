@@ -91,6 +91,7 @@ model Tenant {
   exportFileRows ExportFile[]
   schemes Scheme[]
   routeRows Route[]
+  orderLinks OrderLink[]
   salespersonRows Salesperson[]
 
   @@map("tenant")
@@ -595,6 +596,7 @@ model Party {
   goodsReceipt_party GoodsReceipt[] @relation("goods_receipt_party_id")
   supplierBill_party SupplierBill[] @relation("supplier_bill_party_id")
   purchaseReturn_party PurchaseReturn[] @relation("purchase_return_party_id")
+  orderLink_party OrderLink[] @relation("order_link_party_id")
   salesOrder_party SalesOrder[] @relation("sales_order_party_id")
   delivery_party Delivery[] @relation("delivery_party_id")
   salesInvoice_party SalesInvoice[] @relation("sales_invoice_party_id")
@@ -1554,6 +1556,7 @@ model SalesOrder {
   salesperson Salesperson? @relation("sales_order_salesperson_id", fields: [tenantId, salespersonId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
 
   @@unique([tenantId, id])
+  @@index([tenantId, salespersonId], map: "sales_order_salesperson_idx")
   @@index([tenantId, partyId], map: "sales_order_party_idx")
   @@map("sales_order")
 }
@@ -1787,6 +1790,21 @@ model SalesNoteLine {
   @@unique([tenantId, noteId, lineNo])
   @@index([tenantId, invoiceLineId], map: "sales_note_line_invoice_line_idx")
   @@map("sales_note_line")
+}
+
+model OrderLink {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  tenantId  String    @map("tenant_id") @db.Uuid
+  partyId   String    @map("party_id") @db.Uuid
+  revokedAt DateTime? @map("revoked_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy String    @map("created_by") @db.Uuid
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  party Party @relation("order_link_party_id", fields: [tenantId, partyId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, id])
+  @@map("order_link")
 }
 
 model ShareLink {

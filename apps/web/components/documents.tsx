@@ -98,7 +98,7 @@ function List(props: ListProps) {
                   <td>
                     <span className="row">
                       <button type="button" className="link code" onClick={() => show(row.id)}>
-                        {row.number}
+                        {row.number ?? t('documents.noNumber')}
                       </button>
                       <StateTag state={row.state} />
                     </span>

@@ -12,7 +12,8 @@ import { type DraftItem, draftsFrom } from './item-lines.tsx';
 import { DeliveryDialog, SalesOrderDialog, ShareButtons } from './sales.tsx';
 import { ErrorNote } from './ui.tsx';
 
-type Kind = 'quotation' | 'order';
+type Kind = SalesOrder['kind'];
+const TITLES = { order: 'nav.salesOrders', quotation: 'nav.quotations', request: 'nav.orderRequests' } as const;
 interface ViewProps {
   id: string;
   onClose: () => void;
@@ -23,13 +24,18 @@ export function SalesOrdersPage({ kind }: { kind: Kind }) {
   const t = useTranslations();
   return (
     <DocumentPage
-      title={t(kind === 'order' ? 'nav.salesOrders' : 'nav.quotations')}
+      title={t(TITLES[kind])}
       resource="sales-orders"
       query={{ kind }}
       empty={t(`sales.empty.${kind}`)}
       canBeOpen
-      add={{ label: t(`sales.add.${kind}`), permission: 'sales_orders.post' }}
-      form={(close, done) => <SalesOrderDialog kind={kind} onClose={close} onDone={done} />}
+      // Requests come from customers only.
+      {...(kind === 'request'
+        ? {}
+        : {
+            add: { label: t(`sales.add.${kind}`), permission: 'sales_orders.post' as const },
+            form: (close: () => void, done: (message: string) => void) => <SalesOrderDialog kind={kind} onClose={close} onDone={done} />,
+          })}
       view={(id, close, done) => <View key={id} id={id} onClose={close} onDone={done} />}
     />
   );
@@ -47,8 +53,8 @@ function View({ id, onClose, onDone }: ViewProps) {
     const { order, lines, task } = next;
     return (
       <SalesOrderDialog
-        kind={task === 'order' ? 'order' : order.kind}
-        start={{ party: { id: order.partyId, name: order.party }, lines, ...(task === 'order' ? { quotationId: order.id, salespersonId: order.salespersonId } : {}) }}
+        kind={order.kind === 'quotation' && task === 'copy' ? 'quotation' : 'order'}
+        start={{ party: { id: order.partyId, name: order.party }, lines, ...(task === 'order' ? { quotationId: order.id, salespersonId: order.salespersonId, notes: order.notes } : {}) }}
         onClose={onClose}
         onDone={onDone}
       />
@@ -74,13 +80,14 @@ function View({ id, onClose, onDone }: ViewProps) {
     }
   };
   const end = async (order: SalesOrder, how: 'close' | 'cancel') => {
-    if (await run('POST', `${path}/sales-orders/${id}/${how}`)) onDone(t(how === 'close' ? 'sales.closed' : 'documents.cancelled', { number: order.number ?? '' }));
+    if (await run('POST', `${path}/sales-orders/${id}/${how}`)) onDone(order.kind === 'request' ? t('sales.declined', { name: order.party }) : t(how === 'close' ? 'sales.closed' : 'documents.cancelled', { number: order.number ?? '' }));
   };
   return (
     <DocumentDialog<SalesOrder> path={`sales-orders/${id}`} title={(order) => order.party} onClose={onClose}>
       {(order) => {
         const pending = order.state === 'open' || order.state === 'part';
         const isOrder = order.kind === 'order';
+        const isRequest = order.kind === 'request';
         const manage = can('sales_orders.post');
         return (
           <>
@@ -108,7 +115,7 @@ function View({ id, onClose, onDone }: ViewProps) {
               ) : null}
               {pending && !isOrder && manage ? (
                 <button type="button" className="primary" onClick={() => void open('order', order)}>
-                  {t('sales.makeOrder')}
+                  {t(isRequest ? 'sales.accept' : 'sales.makeOrder')}
                 </button>
               ) : null}
               {pending && isOrder && can('deliveries.post') ? (
@@ -116,18 +123,18 @@ function View({ id, onClose, onDone }: ViewProps) {
                   {t('sales.deliver')}
                 </button>
               ) : null}
-              <ShareButtons resource="sales-orders" mayShare={manage} document={order} />
-              {manage ? (
+              {isRequest ? null : <ShareButtons resource="sales-orders" mayShare={manage} document={order} />}
+              {manage && !isRequest ? (
                 <button type="button" onClick={() => void open('copy', order)}>
                   {t('documents.copy')}
                 </button>
               ) : null}
               {pending && manage ? (
                 <button type="button" disabled={busy} onClick={() => void end(order, 'close')}>
-                  {t(isOrder ? 'sales.close' : 'sales.lost')}
+                  {t(isOrder ? 'sales.close' : isRequest ? 'sales.decline' : 'sales.lost')}
                 </button>
               ) : null}
-              {order.state === 'open' && manage ? (
+              {order.state === 'open' && manage && !isRequest ? (
                 <button type="button" className="danger" disabled={busy} onClick={() => void end(order, 'cancel')}>
                   {t('documents.cancel')}
                 </button>

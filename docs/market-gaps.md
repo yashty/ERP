@@ -14,7 +14,7 @@ search did not show it, **not** that it is missing. Try the products, or ask thr
 | File GST returns from the program | No, Excel for the month | Yes | Yes | Yes | Connected to the GST site | ? |
 | Match purchases with GSTR-2B | By uploading the file | Fetched | Yes | ? | ? | ? |
 | Free quantity and schemes (buy 10, get 1) | Yes, built after this review; a CA must confirm the GST | ? | Yes | Yes | ? | ? |
-| App for salesmen, orders by retailers | **No** | ? | Mobile app; orders not clear | Yes | ? | ? |
+| App for salesmen, orders by retailers | Both in the phone's browser, built after this review; not without internet | ? | Mobile app; orders not clear | Yes | ? | ? |
 | Sales by salesman, commission | Reports, built after this review | ? | Reports | Reports by salesman and route | ? | ? |
 | Works without internet | **No** | Yes | Yes | ? | ? | Yes |
 | Phone app | Browser only | Reports in a browser | Yes | Yes | ? | Yes |
@@ -51,7 +51,8 @@ As quoted, without GST where the source says so. Resellers disagree, so ask befo
 3. **Free quantity and schemes.** Built since. A CA must still confirm how free goods affect GST (T35 in
    [tax rules](tax-rules.md)). Missing: discounts by value of the bill, schemes for a group of items.
 4. **Salesmen:** who sold it, route, sales, collection and commission are built since. Missing: targets, visits and
-   commission by item. Next: taking orders on the phone in the shop.
+   commission by item. **Orders from the shop** are built since: a salesman's page for the phone, and a link with which
+   a customer orders. Missing there: pictures of the goods, collecting money, dues, and working without internet.
 5. **Payment reminders** by WhatsApp or SMS, sent by the system. Needs the paid WhatsApp Business service.
 6. **When the internet fails.** A started invoice is kept, but cannot be saved. The desktop products can. The smallest
    honest step: take orders without internet, and make the invoice when it is back. Numbers without gaps cannot be given

@@ -19,6 +19,7 @@ import { useChange, useLoad } from '../lib/hooks.ts';
 import { useCompany } from './company.tsx';
 import { CheckField, SelectField, StateField, TextField, useForm } from './form.tsx';
 import { MasterList, useOpenRecord } from './master-list.tsx';
+import { OrderLinkPanel } from './order-link.tsx';
 import { SupplierBankPanel } from './supplier-bank.tsx';
 import { Dialog, ErrorNote, Loading } from './ui.tsx';
 
@@ -112,6 +113,7 @@ function LoadedParty({ id, ...props }: DialogProps & { id: string }) {
       <div className="stack">
         <PartyForm {...props} party={data} />
         {data.isSupplier && can('supplier_bank.view') ? <SupplierBankPanel partyId={id} /> : null}
+        {data.isCustomer && data.isActive && can('customers.manage') ? <OrderLinkPanel partyId={id} phone={data.phone} /> : null}
         {can('receipts.view') || can('payments.view') ? (
           <Link href={`/c/${company.id}/ledger?partyId=${id}`}>{parties('statement')}</Link>
         ) : null}

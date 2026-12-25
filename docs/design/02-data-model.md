@@ -252,6 +252,10 @@ A sales debit note (under-charged customer) has the same shape as a credit note.
 debit notes share `sales_note`; tax parts are columns on each line; there is no credit position row,
 because the limit check locks the customer. See [ADR 0015](../adr/0015-sales-and-tax.md).
 
+**Added later:** `sales_order` has a third `kind`, `request`, for what a customer sends through a link. It has no
+number and keeps no stock. `order_link` holds those links, at most one active for each customer. See
+[ADR 0023](../adr/0023-orders-from-the-shop.md).
+
 ## Inventory
 
 ```mermaid

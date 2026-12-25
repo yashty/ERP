@@ -4,6 +4,9 @@ Permissions are checked on the server for every request; the UI only hides what 
 user cannot do. Roles below are templates that a tenant can copy and adjust. One
 person can hold several roles.
 
+There is one more role, **Field salesman** (`field`). It has `field.order` and nothing else: that person sees only
+the customers given to them, and their own orders. The login must also be chosen on the Salespeople page.
+
 **V** view · **C** create and edit drafts · **P** post · **A** approve ·
 **X** reverse or cancel · **–** no access
 
@@ -22,6 +25,8 @@ person can hold several roles.
 | Cost price and margin | V | V | V | – | V | – | V |
 | Excel import | VCP | VCP | VCP | – | – | – | V |
 | Quotation, sales order | VCPAX | VCPAX | V | VCPX | – | V | V |
+| Orders in the shop, for own customers only (`field.order`) | VC | VC | – | VC | – | – | – |
+| Link a customer orders with | VCX | VCX | VCX | VCX | – | – | – |
 | Delivery | VCPX | VCPX | V | VC | – | VCP | V |
 | Sales invoice | VCPAX | VCPAX | VCPX | VCP | – | V | V |
 | Credit and debit note (sales) | VCPAX | VCPAX | VCP | VC | – | – | V |

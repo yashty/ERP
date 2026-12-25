@@ -11,6 +11,19 @@ import {
   documentPageSchema,
   documentQuerySchema,
   eWayBillSchema,
+  fieldCartSchema,
+  fieldCustomersSchema,
+  fieldOrderSchema,
+  fieldOrdersSchema,
+  offerQuerySchema,
+  offersSchema,
+  orderLinkSchema,
+  pricedCartSchema,
+  shopCartSchema,
+  shopItemsSchema,
+  shopOpenSchema,
+  shopOrderSchema,
+  shopSchema,
   invoicePreviewSchema,
   postResultSchema,
   salePriceQuerySchema,
@@ -28,7 +41,7 @@ import { z } from 'zod';
 import { submit } from '../../kernel/approvals.ts';
 import type { Ctx } from '../../kernel/context.ts';
 import { lockDocument } from '../../kernel/documents.ts';
-import { companyRoute, downloadSchema, linkRoute, type RouteInfo } from '../../kernel/http.ts';
+import { companyRoute, downloadSchema, linkRoute, publicRoute, type RouteInfo } from '../../kernel/http.ts';
 import { loadPermissions } from '../identity/index.ts';
 import { queueEDocument } from '../tax/index.ts';
 import { cancelInvoice, getInvoice, invoiceCommand, listInvoices, payloadOf, previewInvoice } from './invoices.ts';
@@ -45,6 +58,20 @@ import {
   listOrders,
   listUninvoiced,
 } from './orders.ts';
+import {
+  createOrderLink,
+  fieldCustomers,
+  fieldItems,
+  fieldOrder,
+  fieldOrders,
+  fieldPrice,
+  getOrderLink,
+  openShop,
+  revokeOrderLink,
+  shopItems,
+  shopOrder,
+  shopPrice,
+} from './ordering.ts';
 import { createShareLink, openShareLink, printed } from './print.ts';
 import { PRINT_LANGUAGES } from './print-words.ts';
 import { printedStatement } from './statement.ts';
@@ -55,7 +82,7 @@ const PDF = 'application/pdf';
 const done = z.object({ ok: z.literal(true) });
 const OK = { ok: true } as const;
 const printQuery = z.object({ language: z.enum(PRINT_LANGUAGES).default('en') });
-const orderQuery = documentQuerySchema.extend({ kind: z.enum(['quotation', 'order']) });
+const orderQuery = documentQuerySchema.extend({ kind: z.enum(['quotation', 'order', 'request']) });
 
 async function requestEWayBill(ctx: Ctx, id: string, transport: z.output<typeof eWayBillSchema>): Promise<{ id: string }> {
   await lockDocument(ctx, 'sales_invoice', id);
@@ -368,6 +395,114 @@ export const salesRoutes: RouteInfo[] = [
     response: shareLinkSchema,
     status: 201,
     handler: ({ params, body, ...ctx }) => createShareLink(ctx, { type: 'customer_statement', id: params.partyId, range: body }),
+  }),
+  companyRoute(loadPermissions, {
+    method: 'get',
+    path: `${C}/field/customers`,
+    summary: 'Customers of the salesperson who is signed in',
+    permission: 'field.order',
+    query: offerQuerySchema,
+    response: fieldCustomersSchema,
+    handler: ({ query, ...ctx }) => fieldCustomers(ctx, query.q),
+  }),
+  companyRoute(loadPermissions, {
+    method: 'get',
+    path: `${C}/field/customers/{partyId}/items`,
+    summary: 'What one of them can order, at their price',
+    permission: 'field.order',
+    params: z.object({ partyId: z.uuid() }),
+    query: offerQuerySchema,
+    response: offersSchema,
+    handler: ({ params, query, ...ctx }) => fieldItems(ctx, params.partyId, query.q),
+  }),
+  companyRoute(loadPermissions, {
+    method: 'post',
+    path: `${C}/field/price`,
+    summary: 'Prices, schemes and total of an order',
+    permission: 'field.order',
+    calculates: true,
+    body: fieldCartSchema,
+    response: pricedCartSchema,
+    handler: ({ body, ...ctx }) => fieldPrice(ctx, body),
+  }),
+  companyRoute(loadPermissions, {
+    method: 'get',
+    path: `${C}/field/orders`,
+    summary: 'The latest orders of the salesperson who is signed in',
+    permission: 'field.order',
+    response: fieldOrdersSchema,
+    handler: (ctx) => fieldOrders(ctx),
+  }),
+  companyRoute(loadPermissions, {
+    method: 'post',
+    path: `${C}/field/orders`,
+    summary: 'Take an order in the shop',
+    permission: 'field.order',
+    body: fieldOrderSchema,
+    response: createdSchema,
+    status: 201,
+    handler: ({ body, ...ctx }) => fieldOrder(ctx, body),
+  }),
+  companyRoute(loadPermissions, {
+    method: 'get',
+    path: `${C}/parties/{partyId}/order-link`,
+    summary: 'The link a customer orders with',
+    permission: 'customers.manage',
+    params: z.object({ partyId: z.uuid() }),
+    response: orderLinkSchema,
+    handler: ({ params, ...ctx }) => getOrderLink(ctx, params.partyId),
+  }),
+  companyRoute(loadPermissions, {
+    method: 'post',
+    path: `${C}/parties/{partyId}/order-link`,
+    summary: 'Make that link',
+    permission: 'customers.manage',
+    params: z.object({ partyId: z.uuid() }),
+    response: orderLinkSchema,
+    status: 201,
+    handler: ({ params, ...ctx }) => createOrderLink(ctx, params.partyId),
+  }),
+  companyRoute(loadPermissions, {
+    method: 'delete',
+    path: `${C}/parties/{partyId}/order-link`,
+    summary: 'Switch it off',
+    permission: 'customers.manage',
+    whenUnpaid: true,
+    params: z.object({ partyId: z.uuid() }),
+    response: orderLinkSchema,
+    handler: ({ params, ...ctx }) => revokeOrderLink(ctx, params.partyId),
+  }),
+  publicRoute({
+    method: 'post',
+    path: '/shop/open',
+    summary: 'A customer opens their link for ordering',
+    body: shopOpenSchema,
+    response: shopSchema,
+    handler: ({ body }) => openShop(body.token),
+  }),
+  publicRoute({
+    method: 'post',
+    path: '/shop/items',
+    summary: 'What this customer can order, at their price',
+    body: shopItemsSchema,
+    response: offersSchema,
+    handler: ({ body }) => shopItems(body.token, body.q),
+  }),
+  publicRoute({
+    method: 'post',
+    path: '/shop/price',
+    summary: 'Prices, schemes and total of an order',
+    body: shopCartSchema,
+    response: pricedCartSchema,
+    handler: ({ body }) => shopPrice(body.token, body.lines),
+  }),
+  publicRoute({
+    method: 'post',
+    path: '/shop/order',
+    summary: 'Send the order to the seller, who still has to accept it',
+    body: shopOrderSchema,
+    response: done,
+    handler: async ({ body: { token, ...order } }) => { await shopOrder(token, order); return OK; },
   }),
   linkRoute({
     path: '/shared/{token}',

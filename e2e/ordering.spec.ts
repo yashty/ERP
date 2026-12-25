@@ -1,0 +1,120 @@
+import { expect, type Page, test } from '@playwright/test';
+import { failOnBrowserErrors, newCompany, newEmail, register } from './helpers.ts';
+import { Inbox } from './inbox.ts';
+
+const inbox = new Inbox();
+test.beforeAll(() => inbox.start());
+test.afterAll(() => inbox.stop());
+
+const go = async (page: Page, section: string, name: string) => {
+  await page.getByRole('navigation', { name: 'Menu' }).getByRole('link', { name: section, exact: true }).click();
+  await page.getByRole('navigation', { name: section }).getByRole('link', { name, exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1, name, exact: true })).toBeVisible();
+};
+const fits = async (page: Page) =>
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+const PHONE = { viewport: { width: 390, height: 844 } };
+
+test('orders from the shop: a salesman on a phone, and a customer with a link', async ({ browser, page: start }) => {
+  test.setTimeout(150_000);
+  const problems = failOnBrowserErrors(start);
+  const page = await newCompany(inbox, start, 'Patel Agencies');
+  await go(page, 'Stock', 'Items');
+  await page.getByRole('button', { name: 'Add item' }).click();
+  await page.getByLabel('Name', { exact: true }).fill('Green tea');
+  await page.getByLabel('Sale price (₹)').fill('50');
+  await page.getByLabel('Type').selectOption({ label: 'Service (no stock)' });
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByText('Green tea saved.')).toBeVisible();
+
+  // A new salesman joins on a phone, and sees only that one page.
+  const email = newEmail('sunil');
+  await page.getByRole('navigation', { name: 'Menu' }).getByRole('link', { name: 'Settings', exact: true }).click();
+  await page.getByRole('link', { name: 'Users' }).click();
+  await page.getByRole('button', { name: 'Invite a person' }).click();
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Field salesman').check();
+  await page.getByRole('button', { name: 'Send invitation' }).click();
+  await expect(page.getByText(`Invitation sent to ${email}.`)).toBeVisible();
+  const phone = await browser.newContext(PHONE);
+  let sunil = await phone.newPage();
+  await sunil.goto(await inbox.waitForLink(email, '/invite#'));
+  await sunil.getByRole('link', { name: 'Create an account' }).click();
+  sunil = await register(inbox, sunil, email, 'Sunil Rao');
+  await sunil.getByRole('button', { name: 'Join' }).click();
+  await expect(sunil.getByRole('heading', { name: 'Take orders' })).toBeVisible();
+  await expect(sunil.getByText('Your login is not given to a salesperson yet.')).toBeVisible();
+
+  await go(page, 'Sales', 'Salespeople');
+  await page.getByRole('button', { name: 'Add salesperson' }).click();
+  await page.getByLabel('Name', { exact: true }).fill('Sunil');
+  await page.getByLabel('Login').selectOption({ label: 'Sunil Rao' });
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByText('Sunil saved.')).toBeVisible();
+  await go(page, 'Sales', 'Customers');
+  await page.getByRole('button', { name: 'Add customer' }).click();
+  await page.getByLabel('Name', { exact: true }).fill('Ravi Kirana');
+  await page.getByLabel('GST type').selectOption({ label: 'Unregistered' });
+  await page.getByLabel('Salesperson').selectOption({ label: 'Sunil' });
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByText('Ravi Kirana saved.')).toBeVisible();
+
+  await sunil.reload();
+  await sunil.getByRole('button', { name: 'Ravi Kirana' }).click();
+  await sunil.getByRole('button', { name: 'One more: Green tea' }).click();
+  await sunil.getByRole('button', { name: 'One more: Green tea' }).click();
+  await expect(sunil.getByLabel('Quantity, Green tea')).toHaveValue('2');
+  await fits(sunil);
+  await sunil.getByRole('button', { name: 'See prices and total' }).click();
+  await expect(sunil.getByRole('heading', { name: 'Check your order' })).toBeFocused();
+  await expect(sunil.getByText('Total before GST')).toBeVisible();
+  await fits(sunil);
+  await sunil.getByRole('button', { name: 'Save order' }).click();
+  await expect(sunil.getByText(/^SO\/.* saved for Ravi Kirana\.$/)).toBeVisible();
+  await expect(sunil.getByText('₹100.00')).toBeVisible();
+
+  // The shopkeeper, on another phone and without signing in.
+  await page.getByRole('button', { name: 'Ravi Kirana' }).click();
+  await page.getByRole('button', { name: 'Make a link' }).click();
+  const url = await page.getByRole('textbox', { name: 'Link for ordering' }).inputValue();
+  await page.getByRole('button', { name: 'Close' }).click();
+  const shopPhone = await browser.newContext(PHONE);
+  const shop = await shopPhone.newPage();
+  const shopProblems = failOnBrowserErrors(shop);
+  await shop.goto(url);
+  await expect(shop.getByRole('heading', { name: 'Patel Agencies' })).toBeVisible();
+  await shop.getByLabel('Quantity, Green tea').fill('3');
+  // What was chosen is still there after closing the page.
+  await shop.reload();
+  await expect(shop.getByLabel('Quantity, Green tea')).toHaveValue('3');
+  await shop.getByRole('button', { name: 'See prices and total' }).click();
+  await shop.getByLabel('Note for the seller').fill('Before noon');
+  await fits(shop);
+  await shop.getByRole('button', { name: 'Send order' }).click();
+  await expect(shop.getByText('Sent to Patel Agencies.')).toBeVisible();
+  await expect(shop.getByText('Waiting for the seller')).toBeVisible();
+  await expect(shop.getByLabel('Quantity, Green tea')).toHaveValue('');
+
+  await go(page, 'Sales', 'Orders from customers');
+  await page.getByRole('row', { name: /Ravi Kirana/ }).getByRole('button').first().click();
+  await expect(page.getByText('Before noon')).toBeVisible();
+  await page.getByRole('button', { name: 'Accept: make an order' }).click();
+  await expect(page.getByLabel('Quantity, Green tea')).toHaveValue('3');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByText(/SO\/.*/).first()).toBeVisible();
+  await shop.reload();
+  await expect(shop.getByText('Accepted')).toBeVisible();
+  await shop.getByRole('button', { name: 'Order this again' }).click();
+  await expect(shop.getByLabel('Quantity, Green tea')).toHaveValue('3');
+
+  // Switched off, the link opens nothing.
+  await go(page, 'Sales', 'Customers');
+  await page.getByRole('button', { name: 'Ravi Kirana' }).click();
+  await page.getByRole('button', { name: 'Switch off' }).click();
+  await expect(page.getByRole('button', { name: 'Make a link' })).toBeVisible();
+  await shop.goto('about:blank');
+  await shop.goto(url);
+  await expect(shop.getByText('This link does not work any more.')).toBeVisible();
+  expect(problems).toEqual([]);
+  expect(shopProblems.filter((p) => !/40[04]|410/.test(p))).toEqual([]);
+});

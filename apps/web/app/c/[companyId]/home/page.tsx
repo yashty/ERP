@@ -2,7 +2,8 @@
 import type { Home } from '@erp/shared';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
-import type { ReactNode } from 'react';
+import { useRouter } from 'next/navigation';
+import { type ReactNode, useEffect } from 'react';
 import { useCompany } from '../../../../components/company.tsx';
 import { SetupCard } from '../../../../components/setup.tsx';
 import { ErrorNote, Loading } from '../../../../components/ui.tsx';
@@ -12,7 +13,13 @@ import { useLoad } from '../../../../lib/hooks.ts';
 export default function HomePage() {
   const t = useTranslations();
   const { path, company, can } = useCompany();
-  const { data, error, reload } = useLoad<Home>(`${path}/home`);
+  const router = useRouter();
+  // Someone who only takes orders starts there.
+  const onlyField = can('field.order') && !can('sales_orders.view');
+  useEffect(() => {
+    if (onlyField) router.replace(`/c/${company.id}/field`);
+  }, [onlyField, router, company.id]);
+  const { data, error, reload } = useLoad<Home>(onlyField ? null : `${path}/home`);
   if (!data) return error ? <ErrorNote error={error} onRetry={reload} /> : <Loading />;
   const tasks = [
     { key: 'approvals', page: 'approvals', count: data.approvals },

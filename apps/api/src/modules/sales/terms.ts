@@ -116,13 +116,20 @@ export async function salePrice(
   if (!item) throw notFound();
   const price = (await salePrices(ctx, partyId ?? null, [itemId])).get(itemId) ?? null;
   if (item.kind !== 'stocked') return { price, available: null };
-  const [row] = await tx.$queryRaw<{ there: string }[]>`
-    SELECT coalesce(sum(p.quantity), 0)::text AS there FROM stock_position p
+  return { price, available: (await stockFree(ctx, [itemId], warehouseId ?? null)).get(itemId) ?? '0' };
+}
+
+/** In stock less what is promised, in each item's own unit. */
+export async function stockFree(ctx: Pick<Ctx, 'tx' | 'tenantId'>, itemIds: string[], warehouseId: string | null): Promise<Map<string, string>> {
+  const rows = await ctx.tx.$queryRaw<{ id: string; there: string }[]>`
+    SELECT p.item_id AS id, sum(p.quantity)::text AS there FROM stock_position p
     JOIN warehouse w ON w.tenant_id = p.tenant_id AND w.id = p.warehouse_id AND NOT w.is_transit
-    WHERE p.tenant_id = ${tenantId}::uuid AND p.item_id = ${itemId}::uuid
-      AND (${warehouseId ?? null}::uuid IS NULL OR p.warehouse_id = ${warehouseId ?? null}::uuid)`;
-  const kept = await promisedAt(ctx, [itemId], warehouseId ?? null);
-  return { price, available: decimal(row?.there ?? '0').minus(kept.get(itemId) ?? '0').toFixed() };
+    WHERE p.tenant_id = ${ctx.tenantId}::uuid AND p.item_id = ANY (${itemIds}::uuid[])
+      AND (${warehouseId}::uuid IS NULL OR p.warehouse_id = ${warehouseId}::uuid)
+    GROUP BY p.item_id`;
+  const there = new Map(rows.map((row) => [row.id, row.there]));
+  const kept = await promisedAt(ctx, itemIds, warehouseId);
+  return new Map(itemIds.map((id) => [id, decimal(there.get(id) ?? '0').minus(kept.get(id) ?? '0').toFixed()]));
 }
 
 /** How much of order line `l` was delivered or invoiced, in the item's unit. An invoice for delivered goods does not count twice. */
@@ -133,7 +140,7 @@ export const TAKEN = sql`(
     AND h.id = x.invoice_id AND NOT h.is_cancelled WHERE x.tenant_id = l.tenant_id AND x.order_line_id = l.id))`;
 
 /** Ordered by customers and not sent yet, by item, in the item's unit. */
-export async function promisedAt({ tx, tenantId }: Ctx, itemIds: string[], warehouseId: string | null) {
+export async function promisedAt({ tx, tenantId }: Pick<Ctx, 'tx' | 'tenantId'>, itemIds: string[], warehouseId: string | null) {
   const rows = await tx.$queryRaw<{ id: string; quantity: string }[]>`
     SELECT l.item_id AS id, trim_scale(sum(greatest(l.quantity - ${TAKEN}, 0)))::text AS quantity
     FROM sales_order_line l JOIN sales_order o ON o.tenant_id = l.tenant_id AND o.id = l.order_id

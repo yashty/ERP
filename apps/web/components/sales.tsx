@@ -162,6 +162,12 @@ export function SalespersonField(props: {
   );
 }
 
+/** Opens WhatsApp with a message ready. The person presses send there. */
+export function whatsappUrl(phone: string | null, text: string): string {
+  const digits = (phone ?? '').replaceAll(/\D/g, '');
+  return `https://wa.me/${digits.length === 10 ? `91${digits}` : digits}?${new URLSearchParams({ text })}`;
+}
+
 export const patchLine = (lines: DraftItem[], key: string, part: (line: DraftItem) => Partial<DraftItem>) =>
   lines.map((line) => (line.key === key ? { ...line, ...part(line) } : line));
 
@@ -175,16 +181,13 @@ export function useSharing(resource: string, statement?: { from: string; to: str
   return {
     error,
     print: (id: string) => window.open(`/api/v1${base(id)}/pdf?${new URLSearchParams({ language: locale, ...statement })}`, '_blank'),
-    /** Opens WhatsApp with a message ready. The person presses send there. */
     whatsapp: (document: { id: string; number: string | null; phone: string | null }) => {
       setError(undefined);
       // Opened at once: browsers block windows that open after waiting for the server.
       const tab = window.open('', '_blank');
       api<{ url: string }>(`${base(document.id)}/link`, { method: 'POST', ...(statement ? { body: statement } : {}) }).then(
         ({ url }) => {
-          const digits = (document.phone ?? '').replaceAll(/\D/g, '');
-          const to = digits.length === 10 ? `91${digits}` : digits;
-          const target = `https://wa.me/${to}?${new URLSearchParams({ text: t(statement ? 'shareStatement' : 'shareText', { number: document.number ?? '', url }) })}`;
+          const target = whatsappUrl(document.phone, t(statement ? 'shareStatement' : 'shareText', { number: document.number ?? '', url }));
           if (tab) tab.location.href = target;
           else window.location.assign(target);
         },
@@ -220,6 +223,7 @@ export interface SalesOrderStart {
   lines?: DraftItem[];
   quotationId?: string;
   salespersonId?: string | null;
+  notes?: string | null;
 }
 export function SalesOrderDialog({ kind, start, onClose, onDone }: FormProps & { kind: 'quotation' | 'order'; start?: SalesOrderStart | undefined }) {
   const t = useTranslations();
@@ -234,7 +238,7 @@ export function SalesOrderDialog({ kind, start, onClose, onDone }: FormProps & {
     salespersonId: undefined as string | null | undefined,
     dueDate: '',
     reference: '',
-    notes: '',
+    notes: start?.notes ?? '',
     lines: start?.lines ?? [],
   });
   const warehouseId = values.warehouseId ?? warehouses.usual;

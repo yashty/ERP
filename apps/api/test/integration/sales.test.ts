@@ -328,7 +328,8 @@ describe('credit and debit notes', () => {
         fc.array(fc.record({ item: fc.nat(1), quantity: fc.integer({ min: 1, max: 9 }), price, discount: fc.integer({ min: 0, max: 100 }) }), { minLength: 1, maxLength: 4 }),
         fc.nat(1), price, fc.array(price, { maxLength: 2 }),
         async (lines, buyer, charges, cuts) => {
-          const free = lines.every((l) => l.discount === 100);
+          // Less than half a paisa rounds to nothing, and a charge cannot be added to nothing.
+          const free = lines.every((l) => l.quantity * Math.round(Number(l.price) * 100) * (100 - l.discount) < 50);
           const { id } = await own.invoice(parties[buyer] ?? '', lines.map((l) => line(items[l.item] ?? items[0], String(l.quantity), l.price, { discount: String(l.discount) })), { charges: free ? '0' : charges });
           let invoice = await readInvoice(own, id);
           const target = invoice.lines[0];
@@ -345,7 +346,7 @@ describe('credit and debit notes', () => {
           expect(rows[0]).toEqual({ taxable: '0.00', cgst: '0.00', igst: '0.00' });
         },
       ),
-      { numRuns: 12 },
+      { numRuns: 12, examples: [[[{ item: 0, quantity: 1, price: '0.01', discount: 51 }], 0, '0.01', []]] },
     );
     expect(await balances(own)).not.toHaveProperty(['Output CGST']);
     await agrees(own);

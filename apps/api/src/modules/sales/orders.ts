@@ -29,7 +29,9 @@ onPromised((ctx, itemIds) => promisedAt(ctx, itemIds, null));
 
 // Quotations and orders ------------------------------------------------------------------
 
-export async function createOrder(ctx: Ctx, input: SalesOrderInput): Promise<{ id: string; number: string }> {
+/** Also a request, which a customer sends through a link and which has no number. */
+type NewOrder = Omit<SalesOrderInput, 'kind'> & { kind: Kind; id?: string };
+export async function createOrder(ctx: Ctx, input: NewOrder): Promise<{ id: string; number: string | null }> {
   const { tx, tenantId, actor } = ctx;
   const party = await readParty(ctx, input.partyId, 'customer');
   await readWarehouse(ctx, input.warehouseId);
@@ -37,7 +39,7 @@ export async function createOrder(ctx: Ctx, input: SalesOrderInput): Promise<{ i
   if (input.quotationId) {
     await lockDocument(ctx, 'sales_order', input.quotationId);
     const quotation = await tx.salesOrder.findFirst({
-      where: { tenantId, id: input.quotationId, partyId: input.partyId, kind: 'quotation' },
+      where: { tenantId, id: input.quotationId, partyId: input.partyId, kind: { in: ['quotation', 'request'] } },
       include: { salesOrder_quotation: { where: { isCancelled: false } } },
     });
     if (!quotation) throw invalid('quotationId', 'Choose a quotation of this customer');
@@ -45,7 +47,7 @@ export async function createOrder(ctx: Ctx, input: SalesOrderInput): Promise<{ i
     quoted = quotation.salespersonId;
   }
   const lines = await readItemLines(ctx, input.lines);
-  const id = uuidv7();
+  const id = input.id ?? uuidv7();
   const amounts = input.lines.map((line) => lineAmount(line.quantity, line.price, line.discount));
   await tx.salesOrder.create({
     data: {
@@ -79,6 +81,7 @@ export async function createOrder(ctx: Ctx, input: SalesOrderInput): Promise<{ i
       isFree: given.free,
     })),
   });
+  if (input.kind === 'request') return { id, number: null };
   const type = input.kind === 'quotation' ? 'quotation' : 'sales_order';
   const { formatted } = await issueNumber(tx, tenantId, { type, id, date: input.date });
   return { id, number: formatted };
@@ -88,20 +91,21 @@ const NOTHING_LEFT = sql`NOT EXISTS (SELECT 1 FROM sales_order_line l WHERE l.te
   AND l.quantity > ${TAKEN})`;
 const STARTED = sql`EXISTS (SELECT 1 FROM sales_order_line l WHERE l.tenant_id = o.tenant_id AND l.order_id = o.id AND ${TAKEN} > 0)`;
 
-/** Where an order stands. A quotation is done once it became an order, and closed when its time is over. */
+/** Where an order stands. A quotation or a request is done once it became an order, and closed when its time is over. */
 const stateOf = () => sql`CASE WHEN o.is_cancelled THEN 'cancelled'
-  WHEN o.kind = 'quotation' THEN CASE
+  WHEN o.kind <> 'order' THEN CASE
     WHEN EXISTS (SELECT 1 FROM sales_order q WHERE q.tenant_id = o.tenant_id AND q.quotation_id = o.id AND NOT q.is_cancelled) THEN 'done'
     WHEN o.is_closed OR o.due_date < ${todayInIndia()}::date THEN 'closed' ELSE 'open' END
   WHEN ${NOTHING_LEFT} THEN 'done' WHEN o.is_closed THEN 'closed' WHEN ${STARTED} THEN 'part' ELSE 'open' END`;
 
-export const listOrders = (ctx: Ctx, kind: Kind, query: DocumentQuery) =>
+export const listOrders = (ctx: Ctx, kind: Kind, query: DocumentQuery, salespersonId: string | null = null) =>
   listDocuments(
     ctx,
     query,
     sql`SELECT o.id, o.party_id, o.order_date AS date, p.name, o.reference, o.total, ${stateOf()} AS state
       FROM sales_order o JOIN party p ON p.tenant_id = o.tenant_id AND p.id = o.party_id
-      WHERE o.tenant_id = ${ctx.tenantId}::uuid AND o.kind = ${kind}`,
+      WHERE o.tenant_id = ${ctx.tenantId}::uuid AND o.kind = ${kind}
+        AND (${salespersonId}::uuid IS NULL OR o.salesperson_id = ${salespersonId}::uuid)`,
   );
 
 async function takenOfOrder({ tx, tenantId }: Ctx, orderId: string): Promise<Map<string, Decimal>> {

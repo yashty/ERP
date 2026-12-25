@@ -23,4 +23,4 @@ export function proxy(request: NextRequest): NextResponse {
   return response;
 }
 
-export const config = { matcher: ['/((?!api|_next/static|_next/image|favicon.ico|icon.svg).*)'] };
+export const config = { matcher: ['/((?!api|_next/static|_next/image|favicon.ico|icon.svg|app.webmanifest).*)'] };

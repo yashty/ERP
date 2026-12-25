@@ -94,7 +94,9 @@
     "code_required": "Enter the code from your phone.",
     "code_wrong": "This code is not right, or was used already. Wait for the next one.",
     "support_read_only": "Support can only look.",
-    "free_goods_unconfirmed": "Your chartered accountant has not confirmed how GST applies to free goods yet. Remove the free lines, or ask your ERP support."
+    "free_goods_unconfirmed": "Your chartered accountant has not confirmed how GST applies to free goods yet. Remove the free lines, or ask your ERP support.",
+    "shop_closed": "Orders cannot be sent here now. Please call the seller.",
+    "too_many_waiting": "Too many of your orders are still waiting. Please call the seller."
   },
   "auth": {
     "password": "Password",
@@ -203,7 +205,9 @@
     "billing": "Plan and payment",
     "support": "Support access",
     "schemes": "Schemes",
-    "salespeople": "Salespeople"
+    "salespeople": "Salespeople",
+    "field": "Take orders",
+    "orderRequests": "Orders from customers"
   },
   "roles": {
     "owner": "Owner",
@@ -212,7 +216,8 @@
     "sales": "Sales",
     "purchase": "Purchase",
     "warehouse": "Warehouse",
-    "auditor": "Auditor (CA)"
+    "auditor": "Auditor (CA)",
+    "field": "Field salesman"
   },
   "users": {
     "title": "Users",
@@ -403,7 +408,8 @@
       "free_quantity": "Free quantity",
       "valid_from": "From",
       "valid_to": "To",
-      "commission": "Commission %"
+      "commission": "Commission %",
+      "revoked_at": "Switched off"
     },
     "values": {
       "yes": "Yes",
@@ -487,7 +493,8 @@
       "support_visit": "Visit by support",
       "scheme": "Scheme",
       "salesperson": "Salesperson",
-      "route": "Route"
+      "route": "Route",
+      "order_link": "Link for ordering"
     },
     "system": "The system"
   },
@@ -1211,7 +1218,8 @@
       "gst": "GST",
       "billing": "Plan and payment",
       "support": "Support access",
-      "salespeople": "Salespeople and commission"
+      "salespeople": "Salespeople and commission",
+      "field": "Taking orders in the shop, from their own customers"
     },
     "actions": {
       "view": "See",
@@ -1225,7 +1233,8 @@
       "count": "Count and report differences",
       "adjust": "Correct stock",
       "cancel": "Cancel",
-      "export_all": "Take a full copy of all data"
+      "export_all": "Take a full copy of all data",
+      "order": "Take orders"
     }
   },
   "supplierBank": {
@@ -1244,7 +1253,8 @@
     "export_ready": "Your export is ready to download.",
     "trial_ending": "The free trial ends in 3 days. Choose a plan.",
     "payment_late": "Payment is due. You can work as usual for 7 more days.",
-    "account_read_only": "This account is now read-only, because it is not paid."
+    "account_read_only": "This account is now read-only, because it is not paid.",
+    "order_request": "A customer sent an order: {what}"
   },
   "errorDetails": {
     "not_enough_stock": "{name}: only {left} there",
@@ -1281,7 +1291,8 @@
     "batchExpiry": "{number}, expires {date}, {quantity} there",
     "expires": "expires {date}",
     "inStock": "{quantity} {unit} free",
-    "free": "Free"
+    "free": "Free",
+    "noNumber": "Open"
   },
   "stock": {
     "inStock": "In stock",
@@ -1477,7 +1488,8 @@
     },
     "empty": {
       "order": "Record what customers ordered here. The goods are kept for them.",
-      "quotation": "Send customers your prices here. Stock does not change."
+      "quotation": "Send customers your prices here. Stock does not change.",
+      "request": "No orders from customers yet. Open a customer and make a link for ordering."
     },
     "wanted": "Wanted by {date}.",
     "valid": "Valid until {date}.",
@@ -1497,7 +1509,10 @@
     "printed": "Printed on every invoice.",
     "eInvoice": "Send invoices to the e-invoice portal",
     "newInvoice": "New invoice",
-    "shareStatement": "Here is your account with us: {url}"
+    "shareStatement": "Here is your account with us: {url}",
+    "decline": "Decline",
+    "declined": "Declined: {name}. They see it when they open their link.",
+    "accept": "Accept: make an order"
   },
   "gst": {
     "parts": {
@@ -1944,5 +1959,52 @@
     "routesHelp": "Give each customer a route to see sales by route.",
     "addRoute": "Add route",
     "soldBy": "Sold by {name}"
+  },
+  "field": {
+    "other": "Other customer",
+    "send": "Save order",
+    "saved": "{number} saved for {name}.",
+    "notLinked": "Your login is not given to a salesperson yet. Ask your manager to choose your login on the Salespeople page.",
+    "find": "Find a customer",
+    "noCustomers": "No customers are given to you yet. Your manager sets this in each customer.",
+    "mine": "My latest orders"
+  },
+  "shop": {
+    "check": "Check your order",
+    "beforeGst": "Total before GST",
+    "note": "Note for the seller",
+    "back": "Change",
+    "find": "Find goods",
+    "more": "There are more. Type part of a name to find them.",
+    "count": "{count, plural, =0 {Nothing chosen} one {# item} other {# items}}",
+    "toCheck": "See prices and total",
+    "each": "₹{price} for 1 {unit}",
+    "out": "Not in stock now",
+    "less": "One less: {name}",
+    "plus": "One more: {name}",
+    "gone": "{name} cannot be ordered any more.",
+    "wrongQuantity": "{name}: this quantity is not possible in this unit.",
+    "badLink": "This link does not work any more. Please ask the seller for a new one.",
+    "for": "Orders for {name}",
+    "sent": "Sent to {name}. The order counts once they accept it.",
+    "send": "Send order",
+    "before": "Your orders",
+    "free": "free",
+    "again": "Order this again",
+    "states": {
+      "waiting": "Waiting for the seller",
+      "accepted": "Accepted",
+      "sent": "Sent",
+      "declined": "Declined"
+    }
+  },
+  "orderLink": {
+    "title": "Link for ordering",
+    "help": "With this link the customer orders by themselves, at their own prices. Anyone who has it can order for them, so give it only to the customer.",
+    "make": "Make a link",
+    "copy": "Copy",
+    "copied": "Copied.",
+    "off": "Switch off",
+    "message": "Order from {company} here: {url}"
   }
 }

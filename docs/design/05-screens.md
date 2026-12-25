@@ -25,6 +25,7 @@ browser; the rest must stay usable there but are designed for a desktop.
 | Warehouses, units, price lists | Set up once | 2 | |
 | Schemes | Set free goods and quantity discounts, filled in by themselves on sales | 8 | |
 | Salespeople, routes | Say who sells to whom, and the commission | 8 | |
+| Link for ordering | Make, send and switch off the link a customer orders with | 8 | |
 | Excel import | Upload, map columns, fix errors row by row, confirm | 2 | |
 | **Accounts** | | | |
 | Chart of accounts | View and add accounts | 3 | |
