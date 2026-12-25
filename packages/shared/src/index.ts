@@ -13,6 +13,7 @@ export * from './stock.ts';
 export * from './shelves.ts';
 export * from './picking.ts';
 export * from './purchases.ts';
+export * from './sourcing.ts';
 export * from './tax.ts';
 export * from './sales.ts';
 export * from './reports.ts';

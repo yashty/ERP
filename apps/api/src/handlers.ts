@@ -5,7 +5,7 @@ import { sendReminderMessage } from './modules/accounting/index.ts';
 import { sendReminder, syncSubscription } from './modules/billing/index.ts';
 import { sendInvitationMail } from './modules/identity/index.ts';
 import { runImport } from './modules/masters/index.ts';
-import { readPhotoJob } from './modules/procurement/index.ts';
+import { readPhotoJob, sendRfqMessage } from './modules/procurement/index.ts';
 import { makeExport } from './modules/reporting/index.ts';
 import { cancelEDocumentJob, submitEDocument } from './modules/tax/index.ts';
 
@@ -17,6 +17,7 @@ export const handlers: Handlers = {
   'export.requested': makeExport,
   'billing.sync': syncSubscription,
   'reminder.send': sendReminderMessage,
+  'rfq.send': sendRfqMessage,
   'billing.reminder': sendReminder,
   'e_document.submit': submitEDocument,
   'e_document.cancel': cancelEDocumentJob,

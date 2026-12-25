@@ -31,6 +31,8 @@ the customers given to them, and their own orders. The login must also be chosen
 | Pick lists and packing (`picking.*`) | VCPX | VCPX | V | V | – | VCPX | V |
 | Sales invoice | VCPAX | VCPAX | VCPX | VCP | – | V | V |
 | Credit and debit note (sales) | VCPAX | VCPAX | VCP | VC | – | – | V |
+| Requisition (C = ask, A = approve) | VCA | VCA | V | VC | VC | VC | V |
+| Request for quotation and supplier quotes (C = manage) | VC | VC | V | – | VC | – | V |
 | Purchase order | VCPAX | VCPAX | V | – | VCP | V | V |
 | Goods receipt | VCPX | VCPX | V | – | VCP | VCP | V |
 | Supplier bill | VCPAX | VCPAX | VCPX | – | VC | – | V |

@@ -194,6 +194,8 @@ const PAGE: Record<Result['kind'], string> = {
   delivery: 'deliveries',
   credit_note: 'sales-notes',
   debit_note: 'sales-notes',
+  purchase_requisition: 'requisitions',
+  rfq: 'rfqs',
   purchase_order: 'purchase-orders',
   goods_receipt: 'goods-receipts',
   supplier_bill: 'bills',

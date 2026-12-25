@@ -153,7 +153,10 @@
     "not_leaving": "Enter the last day of this person first.",
     "attendance_sheet": "This is not the attendance sheet of this month. Download the sheet here and fill it in.",
     "office_number_missing": "The UAN or ESI number of these people is missing. Enter it under Staff, then make the file again.",
-    "sign_up_closed": "New companies are not open to everyone yet. Ask the owner of your company for an invitation."
+    "sign_up_closed": "New companies are not open to everyone yet. Ask the owner of your company for an invitation.",
+    "quote_expired": "This quote is no longer valid. Ask the supplier for a new one.",
+    "sent_today": "This was already sent to the supplier today.",
+    "no_supplier_email": "This supplier has no email. Add it in the supplier’s form."
   },
   "auth": {
     "password": "Password",
@@ -280,7 +283,9 @@
     "staff": "Staff",
     "attendance": "Attendance",
     "payroll": "Pay runs",
-    "payrollDues": "PF, ESI and tax dues"
+    "payrollDues": "PF, ESI and tax dues",
+    "requisitions": "Requisitions",
+    "rfqs": "Quote requests"
   },
   "roles": {
     "owner": "Owner",
@@ -354,7 +359,9 @@
       "job_work_challan": "Job work challan",
       "job_work_return": "Return from job work",
       "pay_run": "Pay run",
-      "staff_payment": "Payment for staff"
+      "staff_payment": "Payment for staff",
+      "purchase_requisition": "Requisition",
+      "rfq": "Quote request"
     }
   },
   "audit": {
@@ -626,7 +633,11 @@
       "staff_advance": "staff advance",
       "staff_payment": "payment for staff",
       "pay_run": "pay run",
-      "payroll_extra": "extra pay or deduction"
+      "payroll_extra": "extra pay or deduction",
+      "purchase_requisition": "Requisition",
+      "rfq": "Quote request",
+      "rfq_supplier": "Supplier asked for a quote",
+      "supplier_quote": "Supplier quote"
     },
     "system": "The system"
   },
@@ -810,7 +821,13 @@
     "extraName": "Name on the payslip",
     "office": "Paid to",
     "pfCode": "PF number of the company",
-    "esiCode": "ESI number of the company"
+    "esiCode": "ESI number of the company",
+    "neededBy": "Needed by",
+    "replyBy": "Reply by",
+    "deliveryDays": "Delivery in (days)",
+    "paymentTerms": "Payment terms",
+    "freight": "Freight (₹)",
+    "quoteNumber": "Their quote number"
   },
   "hints": {
     "name": "Enter a name of 2 to 200 letters.",
@@ -992,7 +1009,13 @@
     "extraName": "Use at most 60 letters.",
     "office": "Choose one.",
     "pfCode": "Use at most 30 letters.",
-    "esiCode": "Use at most 30 letters."
+    "esiCode": "Use at most 30 letters.",
+    "neededBy": "Not before the date of the request.",
+    "replyBy": "Not before the date of the request.",
+    "deliveryDays": "A number of days, from 0 to 365.",
+    "paymentTerms": "At most 200 characters.",
+    "freight": "An amount, such as 250.00.",
+    "quoteNumber": "At most 100 characters."
   },
   "masters": {
     "search": "Search",
@@ -1397,7 +1420,8 @@
       "sales_note": "Credit or debit note",
       "production_entry": "Production order with a loss",
       "pay_run": "Pay run",
-      "staff_payment": "Payment for staff"
+      "staff_payment": "Payment for staff",
+      "purchase_requisition": "Requisition"
     },
     "reasons": {
       "payment_amount": "Large payment",
@@ -1474,7 +1498,9 @@
       "reminders": "Payment reminders to customers",
       "picking": "Picking and packing",
       "production": "Making goods and production orders",
-      "payroll": "Staff and salaries"
+      "payroll": "Staff and salaries",
+      "requisitions": "Requisitions",
+      "rfqs": "Quote requests"
     },
     "actions": {
       "view": "See",
@@ -2940,5 +2966,37 @@
     },
     "nothingDue": "Nothing due",
     "saveSetting": "Save salary settings"
+  },
+  "sourcing": {
+    "addRequisition": "New requisition",
+    "requisitionsEmpty": "Staff ask here for goods they need. After approval, ask suppliers or order.",
+    "addRfq": "New quote request",
+    "rfqsEmpty": "Ask several suppliers for their rates, compare them and order.",
+    "rfq": "Quote request",
+    "askSuppliers": "Ask suppliers",
+    "suppliersHelp": "Add up to 10 suppliers, one after another.",
+    "send": "Send by email",
+    "notSent": "Not sent",
+    "answered": "Quote entered",
+    "email": {
+      "waiting": "Sending",
+      "sent": "Emailed",
+      "failed": "Email failed"
+    },
+    "enterQuote": "Enter their quote",
+    "changeQuote": "Change their quote",
+    "quoteOf": "Quote of {name}",
+    "quoteHelp": "Leave the price empty for an item they did not quote.",
+    "noRates": "Enter at least one price.",
+    "compareHelp": "“Lowest” compares what it costs you. GST you can claim back is left out.",
+    "lowest": "Lowest",
+    "goods": "Goods",
+    "expired": "no longer valid",
+    "choose": "Order from {name}",
+    "orderFrom": "Order from {name}",
+    "partOnly": "Only the quoted items go on the order.",
+    "reasonNeeded": "This is not the cheapest complete quote. Say why you choose it.",
+    "makeOrder": "Make the purchase order",
+    "ordered": "Ordered: {number}"
   }
 }

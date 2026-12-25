@@ -37,3 +37,4 @@
 | [0031](0031-production.md) | Recipes, Make goods, production orders and tracing |
 | [0032](0032-job-work.md) | Job work: goods made by someone outside |
 | [0033](0033-payroll.md) | Payroll |
+| [0034](0034-sourcing.md) | Requisitions, requests for quotation and supplier quotes |

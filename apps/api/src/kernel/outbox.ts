@@ -13,6 +13,8 @@ export interface OutboxEvents {
   'billing.sync': { providerId: string };
   /** Remind a customer of overdue bills. */
   'reminder.send': { reminderId: string };
+  /** Email a request for quotation to one supplier. */
+  'rfq.send': { rfqSupplierId: string; language: 'en' | 'hi' };
   'billing.reminder': { userId: string; type: string };
 }
 export type OutboxType = keyof OutboxEvents;

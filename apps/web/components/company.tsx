@@ -31,6 +31,8 @@ export const NAV = [
     pages: [
       { key: 'suppliers', permission: 'suppliers.view' },
       { key: 'reorder', permission: 'purchase_orders.view' },
+      { key: 'requisitions', permission: 'requisitions.view' },
+      { key: 'rfqs', permission: 'rfqs.view' },
       { key: 'purchase-orders', label: 'purchaseOrders', permission: 'purchase_orders.view' },
       { key: 'goods-receipts', label: 'goodsReceipts', permission: 'goods_receipts.view' },
       { key: 'bills', permission: 'bills.view' },

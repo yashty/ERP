@@ -68,6 +68,7 @@ const QUERIES: Record<string, string> = {
   [`get ${C}/dues/export`]: '?side=receivable',
   [`get ${C}/vouchers`]: '?kind=receipt',
   [`get ${C}/cheques`]: '?direction=received&show=all',
+  [`get ${C}/rfqs/{rfqId}/pdf`]: `?partyId=${NIL}`,
   [`get ${C}/unbilled`]: `?partyId=${NIL}`,
   [`get ${C}/unbilled-work`]: `?partyId=${NIL}`,
   [`get ${C}/job-work/export`]: `?${DATES}`,
@@ -216,6 +217,15 @@ const BODIES: Record<string, object> = {
   [`post ${C}/adjustments/{adjustmentId}/cancel`]: CANCEL,
   [`post ${C}/counts`]: { date: TODAY, warehouseId: NIL, groupId: null, notes: null },
   [`put ${C}/counts/{countId}`]: { lines: [{ lineNo: 1, counted: '0' }] },
+  [`post ${C}/requisitions`]: { date: TODAY, warehouseId: NIL, neededBy: null, notes: null, lines: [GOODS] },
+  [`post ${C}/requisitions/{requisitionId}/cancel`]: {},
+  [`post ${C}/rfqs`]: { date: TODAY, requisitionId: null, warehouseId: NIL, replyBy: null, notes: null, supplierIds: [NIL], lines: [GOODS] },
+  [`post ${C}/rfqs/{rfqId}/cancel`]: {},
+  [`post ${C}/rfqs/{rfqId}/quotes`]: {
+    partyId: NIL, date: TODAY, reference: null, validUntil: null, deliveryDays: null, paymentTerms: null, notes: null, lines: [{ rfqLineId: NIL, price: '1' }],
+  },
+  [`post ${C}/rfqs/{rfqId}/order`]: { quoteId: NIL, date: TODAY, reason: null },
+  [`post ${C}/rfqs/{rfqId}/send`]: { partyId: NIL },
   [`post ${C}/purchase-orders`]: { date: TODAY, partyId: NIL, warehouseId: NIL, expectedDate: null, notes: null, lines: [{ ...GOODS, price: '1' }] },
   [`post ${C}/goods-receipts`]: {
     date: TODAY, partyId: NIL, warehouseId: NIL, orderId: null, reference: null, notes: null,
@@ -594,6 +604,16 @@ beforeAll(async () => {
   await b.send('post', `production-orders/${outside.id}/release`);
   await b.send('post', `production-orders/${outside.id}/entries`, { date: TODAY, used: [{ itemId: goods.itemId, quantity: '1' }], close: true, made: { quantity: '1' } });
   const staff = await paidStaff(b, secondOwner, 'Secret person');
+  const lineOfSecret = { itemId: goods.itemId, unitId: goods.unitId, quantity: '3' };
+  const requisition = await b.send<{ id: string }>('post', 'requisitions', { date: TODAY, warehouseId, neededBy: null, notes: 'Secret', lines: [lineOfSecret] });
+  const rfq = await b.send<{ id: string }>('post', 'rfqs', {
+    date: TODAY, requisitionId: requisition.id, warehouseId, replyBy: null, notes: 'Secret', supplierIds: [supplierId], lines: [lineOfSecret],
+  });
+  const [askedLine] = (await b.get<{ lines: { id: string }[] }>(`rfqs/${rfq.id}`)).lines;
+  await b.send('post', `rfqs/${rfq.id}/quotes`, {
+    partyId: supplierId, date: TODAY, reference: 'Secret', validUntil: null, deliveryDays: 3, paymentTerms: 'Secret', notes: 'Secret',
+    lines: [{ rfqLineId: askedLine?.id, price: '4' }],
+  });
   const count = await b.send<{ id: string }>('post', 'counts', { date: TODAY, warehouseId, groupId: null, notes: 'Secret' });
   const exported = await b.send<{ id: string }>('post', 'exports', { kind: 'full' });
   await withTenant(companyB, { userId: bob.userId }, (tx) => makeExport(tx, companyB, { exportId: exported.id }, { userId: bob.userId }));
@@ -617,6 +637,8 @@ beforeAll(async () => {
     salespersonId,
     partyId,
     importId,
+    requisitionId: requisition.id,
+    rfqId: rfq.id,
     orderId: order.id,
     salesOrderId: salesOrder.id,
     deliveryId: delivery.id,
@@ -703,6 +725,8 @@ describe('every company endpoint keeps companies apart', () => {
   }
 
   it('answers contain nothing from another company', async () => {
+    // The calls above are many; the limit on requests is not what is tested here.
+    await redis.del(`rate:user:${alice.userId}`);
     const a = new Company(companyA, alice);
     const ownParty = await a.party('Mine');
     const own = await a.item('Mine');

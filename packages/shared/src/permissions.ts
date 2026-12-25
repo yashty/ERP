@@ -45,6 +45,11 @@ export const PERMISSIONS = [
   'stock.count',
   'stock.adjust',
   'stock.approve',
+  'requisitions.view',
+  'requisitions.create',
+  'requisitions.approve',
+  'rfqs.view',
+  'rfqs.manage',
   'purchase_orders.view',
   'purchase_orders.post',
   'purchase_orders.approve',
@@ -115,6 +120,8 @@ const LEDGER_VIEW = [
 ] as const;
 
 const PURCHASES_VIEW = [
+  'requisitions.view',
+  'rfqs.view',
   'costs.view',
   'stock.view',
   'purchase_orders.view',
@@ -129,6 +136,9 @@ const SALES_VIEW = ['sales_orders.view', 'picking.view', 'deliveries.view', 'inv
 export const ROLE_PERMISSIONS: Record<RoleCode, readonly Permission[]> = {
   owner: PERMISSIONS,
   manager: [
+    'requisitions.create',
+    'requisitions.approve',
+    'rfqs.manage',
     ...ACCOUNTS_VIEW,
     ...MASTERS_VIEW,
     'customers.manage',
@@ -204,6 +214,8 @@ export const ROLE_PERMISSIONS: Record<RoleCode, readonly Permission[]> = {
     'production.view',
   ],
   sales: [
+    'requisitions.view',
+    'requisitions.create',
     'customers.view',
     'customers.manage',
     'credit.view',
@@ -225,6 +237,8 @@ export const ROLE_PERMISSIONS: Record<RoleCode, readonly Permission[]> = {
   /** Out selling. Sees only the customers that were given to them. */
   field: ['field.order'],
   purchase: [
+    'requisitions.create',
+    'rfqs.manage',
     'suppliers.view',
     'suppliers.manage',
     'items.view',
@@ -238,6 +252,8 @@ export const ROLE_PERMISSIONS: Record<RoleCode, readonly Permission[]> = {
     'production.view',
   ],
   warehouse: [
+    'requisitions.view',
+    'requisitions.create',
     'customers.view',
     'suppliers.view',
     'items.view',

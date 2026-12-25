@@ -12,6 +12,8 @@ const SEES: Record<(typeof FOUND_DOCUMENTS)[number], Permission> = {
   delivery: 'deliveries.view',
   credit_note: 'credit_notes.view',
   debit_note: 'credit_notes.view',
+  purchase_requisition: 'requisitions.view',
+  rfq: 'rfqs.view',
   purchase_order: 'purchase_orders.view',
   goods_receipt: 'goods_receipts.view',
   supplier_bill: 'bills.view',

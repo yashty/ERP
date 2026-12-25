@@ -57,6 +57,9 @@ const NOT_AUDITED = new Set([
   'bank_statement_line',
   // Written once with their document, which is audited, and never changed.
   'purchase_order_line',
+  'purchase_requisition_line',
+  'rfq_line',
+  'supplier_quote_line',
   'goods_receipt_line',
   'supplier_bill_line',
   'purchase_return_line',

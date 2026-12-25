@@ -10,7 +10,7 @@ touches the database).
 |---|---|---|---|
 | identity | tenants, users, password hashes, memberships, roles, support-access grants | `authorize`, `getMembership`, `grantSupportAccess` | Let another module read password hashes |
 | masters | company, GST registrations, parties, items, units, warehouses, price lists, imports | `getItem`, `getPartySnapshot` | Hold balances or stock quantities |
-| procurement | purchase order, goods receipt, supplier bill, purchase return, 3-way match | `postGoodsReceipt`, `postBill` | Write journals or stock rows directly |
+| procurement | requisition, request for quotation, supplier quote, purchase order, goods receipt, supplier bill, purchase return, 3-way match | `postGoodsReceipt`, `postBill` | Write journals or stock rows directly |
 | sales | quotation, sales order, pick list, boxes, delivery, invoice, credit note, debit note, credit-limit check | `postInvoice`, `postCreditNote` | Same |
 | inventory | stock movements, stock positions, batches, transfers, adjustments, counts, costing | `issue`, `receive`, `revalue`, `getAvailability` | Know about invoices or tax |
 | production | recipes, Make goods, production orders, work in progress, goods with job workers | `doneWork`: what a job worker may bill | Set the cost of goods other than what it made |

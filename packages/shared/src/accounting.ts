@@ -50,6 +50,7 @@ export const APPROVAL_TYPES = [
   'write_off',
   'supplier_bank',
   'period_reopen',
+  'purchase_requisition',
   'purchase_order',
   'supplier_bill',
   'stock_adjustment',

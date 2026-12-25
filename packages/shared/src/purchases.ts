@@ -22,6 +22,10 @@ export const createPurchaseOrderSchema = z
     warehouseId: id,
     expectedDate: dateSchema.nullable(),
     notes: documentTextSchema(1000),
+    /** The quote the order is made from. Its prices must be kept. */
+    supplierQuoteId: id.nullable().default(null),
+    /** Why the quote is not the cheapest one. */
+    choiceReason: documentTextSchema(300).default(null),
     lines: z
       .array(z.strictObject({ itemId: id, unitId: id, quantity: quantitySchema, price: priceSchema, discount }))
       .min(1)

@@ -40,6 +40,8 @@ export const joinSql = Prisma.join;
 type DocumentTable =
   | 'stock_transfer'
   | 'stock_adjustment'
+  | 'purchase_requisition'
+  | 'rfq'
   | 'purchase_order'
   | 'goods_receipt'
   | 'supplier_bill'

@@ -98,6 +98,8 @@ export async function listAuditEvents(
       case 'sales_invoice':
       case 'sales_note':
       case 'input_document':
+      case 'rfq_supplier':
+      case 'supplier_quote':
       case 'purchase_order':
       case 'goods_receipt':
       case 'supplier_bill':
@@ -136,6 +138,8 @@ export async function listAuditEvents(
       case 'production_entry':
       case 'stock_adjustment':
       case 'company_profile':
+      case 'purchase_requisition':
+      case 'rfq':
         return { name: null, role: null };
       case 'support_visit':
         return { name: value.staff_name ?? null, role: null };

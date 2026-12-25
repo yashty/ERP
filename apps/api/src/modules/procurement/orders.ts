@@ -20,6 +20,7 @@ import { issueNumber } from '../../kernel/numbering.ts';
 import { postJournalIfAny } from '../accounting/index.ts';
 import { batchFor, planStock, undoPosted } from '../inventory/index.ts';
 import { readItemLines, readParty, readWarehouse } from '../masters/index.ts';
+import { assertQuoteKept } from './quotes.ts';
 
 type Decimal = ReturnType<typeof decimal>;
 
@@ -44,6 +45,8 @@ export const orderCommand = defineCommand<PurchaseOrderInput>({
     await readParty(ctx, input.partyId, 'supplier');
     await readWarehouse(ctx, input.warehouseId);
     const lines = await readItemLines(ctx, input.lines);
+    const { supplierQuoteId } = input;
+    if (supplierQuoteId) await assertQuoteKept(ctx, { ...input, supplierQuoteId });
     const id = uuidv7();
     await tx.purchaseOrder.create({
       data: {
@@ -55,6 +58,8 @@ export const orderCommand = defineCommand<PurchaseOrderInput>({
         expectedDate: input.expectedDate ? toDate(input.expectedDate) : null,
         notes: input.notes,
         total: orderTotal(input),
+        supplierQuoteId,
+        choiceReason: supplierQuoteId ? input.choiceReason : null,
         createdBy: actor.userId,
       },
     });
