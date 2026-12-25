@@ -64,7 +64,7 @@ export function NewTransfer({ start, onClose, onDone }: TransferFormProps & { st
         <CheckField label={t('transfers.arrived')} checked={values.received} onCheck={(received) => set({ received })} />
         <ErrorNote error={failed} onRetry={reload} />
         <ErrorNote error={error} />
-        <button type="submit" className="primary" disabled={busy}>
+        <button type="submit" className="primary" disabled={busy || list.length === 0}>
           {t('app.save')}
         </button>
       </form>

@@ -302,7 +302,7 @@ function InvoiceForm({ start, keep, onNew }: { start: Draft; keep: (draft: Draft
         <ErrorNote error={error} />
         <div className="bar row between">
           <span className="total">{preview.data ? t('sales.total', { amount: rupees(preview.data.total) }) : '₹–'}</span>
-          <button ref={save} type="submit" className="primary" disabled={busy}>
+          <button ref={save} type="submit" className="primary" disabled={busy || !warehouses.list}>
             {t('sales.post')}
           </button>
         </div>

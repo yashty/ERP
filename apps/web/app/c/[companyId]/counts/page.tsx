@@ -85,7 +85,7 @@ function Start({ onClose, onDone }: { onClose: () => void; onDone: (id: string) 
   const t = useTranslations();
   const { path } = useCompany();
   const { busy, error, run } = useChange();
-  const { list = [], usual } = useWarehouses();
+  const { list = [], usual, error: failed, reload } = useWarehouses();
   const groups = useLoad<ItemGroup[]>(`${path}/item-groups`);
   const { values, set, wrong, check } = useForm({ date: todayInIndia(), warehouseId: null as string | null, groupId: null as string | null, place: null as string | null, notes: '' });
   const warehouseId = values.warehouseId ?? usual;
@@ -125,8 +125,9 @@ function Start({ onClose, onDone }: { onClose: () => void; onDone: (id: string) 
         />
         <TextField name="date" type="date" max={todayInIndia()} value={values.date} wrong={wrong.has('date')} onText={(date) => set({ date })} />
         <TextField name="narration" value={values.notes} wrong={wrong.has('notes')} onText={(notes) => set({ notes })} />
+        <ErrorNote error={failed} onRetry={reload} />
         <ErrorNote error={error ?? groups.error ?? shelves.error} />
-        <button type="submit" className="primary" disabled={busy}>
+        <button type="submit" className="primary" disabled={busy || list.length === 0}>
           {t('counts.start')}
         </button>
       </form>

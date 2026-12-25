@@ -182,10 +182,16 @@ test('orders from the shop: a salesman on a phone, and a customer with a link', 
   await go(page, 'Sales', 'Orders from customers');
   await page.getByRole('row', { name: /Ravi Kirana/ }).getByRole('button').first().click();
   await expect(page.getByText('Before noon')).toBeVisible();
+  // On a slow connection the warehouses come late. Saving waits for them.
+  await page.route('**/warehouses', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 700));
+    await route.continue();
+  });
   await page.getByRole('button', { name: 'Accept: make an order' }).click();
   await expect(page.getByLabel('Quantity, Green tea')).toHaveValue('3');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByText(/SO\/.*/).first()).toBeVisible();
+  await page.unroute('**/warehouses');
   await shop.reload();
   await expect(shop.getByText('Accepted')).toBeVisible();
   await shop.getByRole('button', { name: 'Order this again' }).click();

@@ -292,7 +292,7 @@ export function SalesOrderDialog({ kind, start, onClose, onDone }: FormProps & {
         </p>
         <ErrorNote error={warehouses.error ?? schemes.error} onRetry={warehouses.reload} />
         <ErrorNote error={error} />
-        <button type="submit" className="primary" disabled={busy}>
+        <button type="submit" className="primary" disabled={busy || !warehouses.list}>
           {t('app.save')}
         </button>
       </form>
@@ -376,7 +376,7 @@ export function DeliveryDialog({ start, onClose, onDone }: FormProps & { start?:
         </div>
         <ErrorNote error={warehouses.error ?? schemes.error} onRetry={warehouses.reload} />
         <ErrorNote error={error} />
-        <button type="submit" className="primary" disabled={busy}>
+        <button type="submit" className="primary" disabled={busy || !warehouses.list}>
           {t('app.save')}
         </button>
       </form>

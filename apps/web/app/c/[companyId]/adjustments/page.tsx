@@ -119,7 +119,7 @@ function NewAdjustment({ onClose, onDone }: Props) {
         )}
         <ErrorNote error={failed} onRetry={reload} />
         <ErrorNote error={error} />
-        <button type="submit" className="primary" disabled={busy}>
+        <button type="submit" className="primary" disabled={busy || list.length === 0}>
           {t('app.save')}
         </button>
       </form>

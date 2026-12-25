@@ -95,7 +95,7 @@ export function OrderDialog({ start, onClose, onDone }: FormProps & { start?: Or
         </p>
         <ErrorNote error={warehouses.error} onRetry={warehouses.reload} />
         <ErrorNote error={error} />
-        <button type="submit" className="primary" disabled={busy}>
+        <button type="submit" className="primary" disabled={busy || !warehouses.list}>
           {t('app.save')}
         </button>
       </form>
@@ -172,7 +172,7 @@ export function ReceiptDialog({ start, onClose, onDone }: FormProps & { start?: 
         </div>
         <ErrorNote error={warehouses.error} onRetry={warehouses.reload} />
         <ErrorNote error={error} />
-        <button type="submit" className="primary" disabled={busy}>
+        <button type="submit" className="primary" disabled={busy || !warehouses.list}>
           {t('app.save')}
         </button>
       </form>
@@ -545,7 +545,7 @@ function BillForm(props: { party: Picked; unbilled: Unbilled; work: UnbilledWork
       </div>
       <ErrorNote error={warehouses.error} onRetry={warehouses.reload} />
       <ErrorNote error={error} />
-      <button type="submit" className="primary" disabled={busy}>
+      <button type="submit" className="primary" disabled={busy || !warehouses.list}>
         {t('app.save')}
       </button>
     </form>

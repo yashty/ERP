@@ -323,7 +323,7 @@ function BatchPicker(props: { line: DraftItem; warehouseId: string | null; onPic
   );
 }
 
-/** Warehouses in use, and the one to start with. */
+/** Warehouses in use, and the one to start with. Forms wait with "Save" until the list is there. */
 export function useWarehouses() {
   const { path } = useCompany();
   const { data, error, reload } = useLoad<Warehouse[]>(`${path}/warehouses`);

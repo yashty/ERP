@@ -15,7 +15,7 @@ export async function register(inbox: Inbox, page: Page, email: string, name: st
   const tab = await page.context().newPage();
   await tab.goto(await inbox.waitForLink(email, '/set-password#'));
   await tab.getByLabel('New password').fill(PASSWORD);
-  expect(tab.url()).not.toContain('#');
+  await expect(tab).not.toHaveURL(/#/);
   await tab.keyboard.press('Enter');
   await expect(tab).not.toHaveURL(/set-password/);
   await page.close();

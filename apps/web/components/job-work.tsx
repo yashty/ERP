@@ -60,7 +60,7 @@ export function ChallanForm({ start, onClose, onDone }: { start?: ChallanStart; 
         <p className="small muted">{t('jobWork.ewayHelp')}</p>
         <ErrorNote error={warehouses.error} onRetry={warehouses.reload} />
         <ErrorNote error={error} />
-        <button type="submit" className="primary" disabled={busy}>
+        <button type="submit" className="primary" disabled={busy || !warehouses.list}>
           {t('app.save')}
         </button>
       </form>
