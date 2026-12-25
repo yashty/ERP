@@ -77,5 +77,5 @@ test('a photo of a bill fills the form, and a person saves it', async ({ page: s
   await expect(page.getByLabel('Quantity, Lux soap')).toHaveValue('20', { timeout: 20_000 });
   expect(problems).toEqual([]);
   await page.getByRole('button', { name: 'Save' }).click();
-  await expect(page.getByRole('alert')).toBeVisible();
+  await expect(page.getByRole('dialog').getByRole('alert')).toBeVisible();
 });
