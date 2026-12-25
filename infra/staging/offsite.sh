@@ -4,6 +4,7 @@
 #   offsite.sh send            what is not there yet. It never deletes anything there
 #   offsite.sh fetch <folder>  brings the newest copy and the log back, unlocked. With a name after it: that copy
 #   offsite.sh test            restores from there, beside the running database, and compares
+#   offsite.sh recover         on a new server, without a database: brings everything back
 set -euo pipefail
 cd "$(dirname "$0")"
 umask 077
@@ -89,10 +90,28 @@ test_it() {
   return "$result"
 }
 
+# Only into nothing: a database that is there is never replaced.
+recover() {
+  local project
+  project=$(dc config --format json | sed -n 's/^  "name": "\(.*\)",$/\1/p')
+  [ -z "$(docker volume ls -q --filter "name=^${project}_postgres$")" ] || stop "There is a database on this server already (${project}_postgres)"
+  fetch "$work/back"
+  # Copies made by postgres, so that they belong to it. It works in the two volumes of the real database.
+  dc run --rm --no-deps -T -v "$PWD/../backup:/erp/backup:ro" -v "${project}_postgres:/new" -v "${project}_backup:/backup" --user root --entrypoint bash postgres -c '
+    set -euo pipefail
+    tar -x -C /backup
+    chown -R postgres:postgres /backup /new
+    export BACKUP_DIR=/backup
+    exec setpriv --reuid postgres --regid postgres --clear-groups bash -c "bash /erp/backup/restore.sh newest /new/data && find /new/data -mindepth 1 -maxdepth 1 -exec mv -t /new {} + && rmdir /new/data"
+  ' < <(tar -C "$work/back" -c .) || stop "It did not work. Look at the lines above. Before another try: docker volume rm ${project}_postgres ${project}_backup"
+  echo 'The database is back. Start everything with: staging.sh update'
+}
+
 case "${1:-}" in
   hello) hello ;;
   send) hello; send ;;
   fetch) [ -n "${2:-}" ] || stop "Usage: $0 fetch <new folder> [copy]"; fetch "$2" "${3:-}" ;;
   test) test_it ;;
-  *) sed -n '2,6p' "$(basename "$0")" | sed 's/^# \{0,1\}//'; exit 1 ;;
+  recover) recover ;;
+  *) sed -n '2,7p' "$(basename "$0")" | sed 's/^# \{0,1\}//'; exit 1 ;;
 esac

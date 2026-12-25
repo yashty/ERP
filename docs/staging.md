@@ -1,7 +1,7 @@
 # Staging
 
 One server that runs everything, for trying a version before customers get it. A script does the work. It fits any host
-that rents Linux servers.
+that rents Linux servers. The [pilot](pilot-server.md) has a server of its own.
 
 **It is not production:** one server, backups on the same disk, made-up GST rates. Do not put real customers' data on it.
 

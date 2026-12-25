@@ -5,6 +5,7 @@
 #   infra/staging/staging.sh update                      after git pull
 #   infra/staging/staging.sh check | restore-test | logs [program]
 #   infra/staging/staging.sh offsite | offsite-test      copy the backup to the other machine; restore from there
+#   infra/staging/staging.sh recover                     on a new server: bring the pilot back from the other machine
 #   infra/staging/staging.sh staff add <email> "<name>"  who may use the staff console
 #   infra/staging/staging.sh rules <file>                GST rules that a CA signed
 #   infra/staging/staging.sh payroll-rules <file>        salary rates that a CA signed
@@ -185,6 +186,7 @@ case "${1:-}" in
   watch) need_settings; watch ;;
   offsite) need_settings; ./offsite.sh send ;;
   offsite-test) need_settings; ./offsite.sh test ;;
+  recover) need_settings; need_pilot; ./offsite.sh recover ;;
   logs) need_settings; shift; dc logs --tail 200 "$@" ;;
   staff) need_settings; shift; dc run --rm tools node apps/api/dist/operator.js "$@" ;;
   rules)
@@ -197,5 +199,5 @@ case "${1:-}" in
     [ -f "${2:-}" ] || stop "Usage: $0 payroll-rules <file, with its full path>"
     dc run --rm -T tools sh -c 'cat > /tmp/rules.json && node apps/api/dist/load-payroll-rules.js /tmp/rules.json' < "$2"
     ;;
-  *) sed -n '2,11p' "$(basename "$0")" | sed 's/^# \{0,1\}//'; exit 1 ;;
+  *) sed -n '2,12p' "$(basename "$0")" | sed 's/^# \{0,1\}//'; exit 1 ;;
 esac

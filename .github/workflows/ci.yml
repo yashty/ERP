@@ -163,5 +163,15 @@ jobs:
           grep -q '"GET / HTTP' /tmp/heartbeat.log
           crontab -l | grep -q 'staging.sh watch'
       - run: infra/staging/staging.sh offsite-test
+      - name: The server is lost, and comes back from the other machine
+        run: |
+          cd infra/staging
+          rules() { docker compose --env-file .env -f compose.yml exec -T postgres psql -U postgres -At erp -c 'SELECT code FROM tax_rule_set'; }
+          before=$(rules)
+          if ./staging.sh recover; then exit 1; fi
+          docker compose --env-file .env -f compose.yml down -v
+          ./staging.sh recover
+          BUILD=no ./staging.sh update
+          [ -n "$before" ] && [ "$before" = "$(rules)" ]
       - if: failure()
         run: infra/staging/staging.sh logs

@@ -43,6 +43,7 @@ For a lawyer and for whoever runs the service. The law meant here is the Digital
 
 | Who | What |
 |---|---|
+| Provider of the second machine, for the pilot | Copies of everything, locked with a key that it does not have |
 | Hosting provider | Everything, encrypted at rest by the provider |
 | Mail provider | Email address, name, company name. For payment reminders also the customer's name, bills and amounts |
 | Meta (WhatsApp), if switched on | The customer's number, name and amount overdue, and the company's name |

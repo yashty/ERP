@@ -19,7 +19,7 @@ start when a needed one is missing.
 
 ## Set up staging or production
 
-**For staging, one script does all of this on one server: [staging](staging.md).** It has its own secrets, made-up data and
+**For the pilot, one script does it too: [pilot server](pilot-server.md).** **For staging, one script does all of this on one server: [staging](staging.md).** It has its own secrets, made-up data and
 Razorpay's test mode. By hand, and for production:
 
 1. As the database superuser, run `infra/postgres/roles.sql`, then **give each role a new password**.
