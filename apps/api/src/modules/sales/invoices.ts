@@ -9,6 +9,7 @@ import {
   isOtherState,
   lineAmount,
   Money,
+  needsBuyerAddress,
   NO_TAX,
   placeOfSupply,
   type PrintAddress,
@@ -154,6 +155,11 @@ async function readInvoice(ctx: Ctx, input: InvoiceInput): Promise<ReadInvoice> 
       deliveredCost: costs[i] ?? null,
     };
   });
+  const taxable = Money.sum(read.filter((line) => line.rate?.treatment === 'taxable').map((line) => line.amount.plus(line.charge)));
+  const known = (address: PrintAddress) => address.lines.length > 0 && address.stateCode !== null;
+  if (rules && needsBuyerAddress(rules, { treatment: party.gstTreatment, taxable }) && !(known(billTo) && (!shipTo || known(shipTo)))) {
+    throw new AppError('buyer_address_missing', 'An invoice of this size needs the address and state of the customer');
+  }
   const tax = sumParts(read.map((line) => line.tax));
   const exact = Money.sum([goodsTotal, charges, ...GST_PARTS.map((part) => tax[part])]);
   const total = (await getSalesSetting(ctx)).roundTotal ? exact.toNearestRupee() : exact;

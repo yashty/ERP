@@ -42,6 +42,11 @@ export const taxRulesSchema = z.strictObject({
     /** What to do when the address has no state. */
     noAddress: z.enum(['seller', 'refuse']),
   }),
+  /**
+   * From this taxable value on, an invoice to an unregistered buyer needs their address and state.
+   * `null`: never. A file that says nothing asks for it on every invoice.
+   */
+  buyerAddressFrom: moneySchema.nullable().default('0'),
   /** Freight and packing on an invoice carry the tax of the goods. Otherwise they are refused. */
   chargesTaxedWithGoods: z.boolean(),
   /** Goods given free on an invoice beside goods that are paid for carry no GST of their own. Otherwise they are refused. */
@@ -75,6 +80,13 @@ export function placeOfSupply(
   const state = choice === 'ship_to' ? (sale.shipTo ?? sale.billTo) : sale.billTo;
   return state ?? (rules.placeOfSupply.noAddress === 'seller' ? sale.seller : null);
 }
+
+/** Whether the invoice must show where the buyer is. Registered buyers are known by their GSTIN. */
+export const needsBuyerAddress = (rules: TaxRules, sale: { treatment: string; taxable: Money }): boolean =>
+  sale.treatment === 'unregistered' &&
+  rules.buyerAddressFrom !== null &&
+  !sale.taxable.isZero() &&
+  sale.taxable.compare(Money.of(rules.buyerAddressFrom)) >= 0;
 
 export const isOtherState = (rules: TaxRules, sale: { treatment: string; seller: string; place: string }): boolean =>
   sale.seller !== sale.place || rules.alwaysOtherState.some((t) => t === sale.treatment);

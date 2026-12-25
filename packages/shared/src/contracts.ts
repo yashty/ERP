@@ -69,6 +69,7 @@ export const ERROR_CODES = [
   'item_in_use',
   'quantity_left',
   'free_goods_unconfirmed',
+  'buyer_address_missing',
   'shop_closed',
   'too_many_waiting',
   'no_address',

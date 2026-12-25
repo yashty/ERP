@@ -144,6 +144,9 @@ describe('e-invoices and e-way bills', () => {
     await runJobs(company, 'e_document.submit');
     const [done] = await list(id);
     expect(done).toMatchObject({ status: 'accepted', referenceNumber: expect.stringMatching(/^TEST-/) as string });
+    // An e-invoice has no copies for the transporter and the supplier.
+    const paper = await company.owner.get(`/companies/${company.id}/invoices/${id}/pdf?copies=all`).buffer(true).parse(asBuffer).expect(200);
+    expect((paper.body as Buffer).toString('latin1')).toMatch(/\/Count 1\b/);
     await runJobs(company, 'e_document.submit');
     expect((await list(id))[0]?.acknowledgedAt).toBe(done?.acknowledgedAt);
     const undo = { date: TODAY, reason: 'Undo it' };

@@ -107,6 +107,10 @@ test('a GST invoice in under a minute with the keyboard only, then print, return
   await press(page, 'p');
   expect((await paper).status()).toBe(200);
   await page.bringToFront();
+  const copies = page.context().waitForEvent('response', (response) => response.url().includes('copies=all'));
+  await page.getByRole('button', { name: 'Print all copies' }).click();
+  expect((await copies).status()).toBe(200);
+  await page.bringToFront();
   await press(page, 'n');
   await pick(page, 'asha');
   await expect(page.getByText('Owes ₹1,640.00.')).toBeVisible();

@@ -36,6 +36,7 @@ up and production refuses it. **No real rule file exists yet.** For each entry t
 | `sameState`, `otherState` | How a rate splits into CGST, SGST and IGST | T7 |
 | `alwaysOtherState` | Buyers who always get IGST | T11 |
 | `placeOfSupply` | Billing or delivery address, by type of buyer, and when goods go to someone else | T8, T9, T10 |
+| `buyerAddressFrom` | From which taxable value an invoice to an unregistered buyer needs their address and state (`null`: never). Without this entry every such invoice needs it | T38 |
 | `chargesTaxedWithGoods` | Whether freight carries the tax of the goods. If not, freight is refused | T5 |
 | `freeGoodsWithSale` | Whether goods given free beside paid goods carry no GST of their own. If not, free lines are refused | T35 |
 | `creditNoteUntil` | Last day for a credit note with GST | T15 |
@@ -46,8 +47,7 @@ up and production refuses it. **No real rule file exists yet.** For each entry t
 taken (T18), and cancelling an invoice only within its month. See [ADR 0015](adr/0015-sales-and-tax.md).
 
 **Not built:** retail-price valuation (T2), discounts after the sale that reduce GST (T14), the 180-day check (T19), the
-e-invoice time limit (T26), e-invoices for purchases (T28), e-way bill thresholds and expiry (T29 to T31), and two
-details on invoices (T38, T39).
+e-invoice time limit (T26), e-invoices for purchases (T28), and e-way bill thresholds and expiry (T29 to T31).
 
 ## Rates and value
 
@@ -83,8 +83,8 @@ sent to a third person: s.10(1)(ca) overrides clauses (a) and (c), but does not 
 | T13 | Invoice for goods is due at or before removal; a challan alone only in listed cases | Dispatch creates the invoice | CGST s.31, Rule 55 | Unchecked |
 | T14 | From 1 Nov 2026 a discount after sale reduces GST if a credit note is issued and the buyer reverses the credit; a prior agreement is no longer needed | **Not built:** a credit note for a discount is always made without GST | CGST s.15(3)(b) and s.34 as changed by Finance Act 2026 s.153-154; [article](https://taxguru.in/goods-and-service-tax/post-sale-discounts-credit-notes-section-15-3-november-2026-gst-amendments.html) | Date: Excerpt. Wording: Secondary |
 | T15 | GST credit notes have a cut-off: 30 November after the financial year, or the annual return if earlier | Blocks or converts to a commercial credit note | CGST s.34(2) | Secondary |
-| T38 | An invoice of ₹50,000 or more (taxable value) to an unregistered buyer shows name, address, delivery address and state with code | **Not built:** the invoice can be made without an address | Rule 46(e), [CGST Rules, 2022 text](https://cbic-gst.gov.in/pdf/amended-01012022-CGST-Rules-2017-Part-A.pdf) | Read (2022 text) |
-| T39 | The invoice says whether tax is payable on reverse charge; copies are marked for recipient, transporter and supplier, except on e-invoices | **Not built:** neither is printed | Rules 46(p) and 48, [CGST Rules, 2022 text](https://cbic-gst.gov.in/pdf/amended-01012022-CGST-Rules-2017-Part-A.pdf) | Read (2022 text) |
+| T38 | An invoice of ₹50,000 or more (taxable value) to an unregistered buyer shows name, address, delivery address and state with code | `buyerAddressFrom`. An invoice from that amount on is refused without an address with a state | Rule 46(e), [CGST Rules, 2022 text](https://cbic-gst.gov.in/pdf/amended-01012022-CGST-Rules-2017-Part-A.pdf) | Read (2022 text) |
+| T39 | The invoice says whether tax is payable on reverse charge; copies are marked for recipient, transporter and supplier, except on e-invoices | Tax invoices print "No", as the program makes no sales under reverse charge. *Print* gives the original, *Print all copies* gives all three. The customer's link shows the original | Rules 46(p) and 48, [CGST Rules, 2022 text](https://cbic-gst.gov.in/pdf/amended-01012022-CGST-Rules-2017-Part-A.pdf) | Read (2022 text) |
 | T16 | HSN: 4 digits up to ₹5 crore turnover, 6 above it; separate B2B and B2C tables in GSTR-1 | HSN length check; report layout | [GSTN advisory](https://www.mahagst.gov.in/public/uploads/gstnadvisory/1760596735_345%20Reporting%20of%20HSN%20codes%20in%20Table%2012%20and%20list%20of%20documents%20in%20table%2013%20of%20GSTR%201%201A.pdf) | Secondary |
 | T17 | No GST on advances for goods (regular taxpayers) | Advance receipts post no tax | Notification 66/2017-Central Tax | Unchecked |
 

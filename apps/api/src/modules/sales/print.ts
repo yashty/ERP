@@ -22,12 +22,16 @@ import { getSalesSetting } from './terms.ts';
  * stored.
  */
 
+export const PRINT_COPIES = ['original', 'all'] as const;
+export type PrintCopies = (typeof PRINT_COPIES)[number];
 export type PrintedType = 'sales_invoice' | 'sales_note' | 'sales_order';
 type Reader = Pick<Ctx, 'tx' | 'tenantId' | 'actor' | 'permissions'>;
 
 const isZero = (amount: string) => Number(amount) === 0;
 
 interface Sheet {
+  /** Copies that carry a name. Without any, the document is printed once. */
+  copies?: (keyof PrintWords)[];
   title: keyof PrintWords;
   marks: (keyof PrintWords)[];
   seller: PrintAddress;
@@ -64,11 +68,10 @@ function qrSvg(text: string): string {
 
 function htmlOf(sheet: Sheet, language: PrintLanguage): string {
   const w = WORDS[language];
-  const texts = new Set<string>(['item', 'hsn', 'batch']);
-  const cls = (column: string) => (texts.has(column) ? '' : ' class="n"');
   return `<!doctype html><html lang="${language}"><meta charset="utf-8"><title>${w[sheet.title]}</title><style>
   body{font:10pt "Noto Sans","Noto Sans Devanagari",Arial,sans-serif;color:#111;margin:0}
   header,.two{display:flex;justify-content:space-between;gap:8mm} h1{font-size:15pt;margin:0 0 2mm;text-align:right}
+  section+section{break-before:page} .copy{text-align:right;font-size:8.5pt;font-weight:bold}
   .mark{border:2px solid #b00020;color:#b00020;font-weight:bold;padding:2mm;text-align:center;margin-bottom:4mm}
   .facts td{padding:0 0 0 4mm} .facts td:last-child{font-weight:bold} .two{margin:5mm 0} .two>div{flex:1}
   h2{font-size:8.5pt;text-transform:uppercase;color:#555;margin:0 0 1mm}
@@ -77,7 +80,13 @@ function htmlOf(sheet: Sheet, language: PrintLanguage): string {
   .n,.lines th.n{text-align:right;white-space:nowrap} .foot{display:flex;gap:8mm;margin-top:4mm;break-inside:avoid} .foot>div{flex:1}
   .totals{margin-left:auto} .totals td{padding:.6mm 0 .6mm 6mm;text-align:right} .totals tr:last-child td{font-size:12pt;font-weight:bold;border-top:1.5px solid #111}
   .block{margin-bottom:3mm;white-space:pre-line;overflow-wrap:anywhere} .sign{text-align:right;margin-top:16mm} svg{width:32mm;height:32mm}
-  </style><body>${sheet.marks.map((mark) => `<div class="mark">${w[mark]}</div>`).join('')}
+  </style><body>${(sheet.copies?.length ? sheet.copies : [null]).map((copy) => `<section>${pageOf(sheet, w, language, copy)}</section>`).join('')}</body></html>`;
+}
+
+function pageOf(sheet: Sheet, w: PrintWords, language: PrintLanguage, copy: keyof PrintWords | null): string {
+  const texts = new Set<string>(['item', 'hsn', 'batch']);
+  const cls = (column: string) => (texts.has(column) ? '' : ' class="n"');
+  return `${copy ? `<div class="copy">${w[copy]}</div>` : ''}${sheet.marks.map((mark) => `<div class="mark">${w[mark]}</div>`).join('')}
   <header><div>${addressHtml(w, sheet.seller)}</div><div><h1>${w[sheet.title]}</h1><table class="facts">${sheet.facts
     .filter((fact): fact is [keyof PrintWords, string] => fact[1] !== null && fact[1] !== '')
     .map(([label, value]) => `<tr><td>${w[label]}</td><td>${escape(value)}</td></tr>`)
@@ -97,13 +106,13 @@ function htmlOf(sheet: Sheet, language: PrintLanguage): string {
     .filter(([label, amount]) => label === 'goods' || !isZero(amount))
     .map(([label, amount]) => `<tr><td>${w[label]}</td><td>${show(amount)}</td></tr>`)
     .join('')}<tr><td>${w.total}</td><td>₹ ${show(sheet.total)}</td></tr></table>
-  <div class="sign">${escape(sheet.seller.name)}<br><br><br>${w.signature}</div></div></div></body></html>`;
+  <div class="sign">${escape(sheet.seller.name)}<br><br><br>${w.signature}</div></div></div>`;
 }
 
 const stateName = (code: StateCode | null) => (code ? `${STATE_NAMES[code]} (${code})` : null);
 const only = <T>(condition: boolean, ...items: T[]) => (condition ? items : []);
 
-async function invoiceSheet(ctx: Reader, id: string, language: PrintLanguage): Promise<{ sheet: Sheet; number: string | null }> {
+async function invoiceSheet(ctx: Reader, id: string, language: PrintLanguage, copies: PrintCopies): Promise<{ sheet: Sheet; number: string | null }> {
   const invoice = await getInvoice(ctx, id);
   const setting = await getSalesSetting(ctx);
   const portal = await acceptedEDocuments(ctx, id);
@@ -112,9 +121,12 @@ async function invoiceSheet(ctx: Reader, id: string, language: PrintLanguage): P
   const batches = invoice.lines.some((line) => line.batch);
   const discounts = invoice.lines.some((line) => !isZero(line.discount));
   const eInvoice = portal.find((row) => row.kind === 'e_invoice');
+  const isTaxInvoice = rules !== null && taxed;
   return {
     number: invoice.number,
     sheet: {
+      // An e-invoice has no named copies.
+      copies: !isTaxInvoice || eInvoice ? [] : copies === 'all' ? ['original', 'duplicate', 'triplicate'] : ['original'],
       title: !rules ? 'invoice' : taxed ? 'tax_invoice' : 'bill_of_supply',
       marks: [...only(rules?.fictional === true || portal.some((row) => row.isTest), 'test' as const), ...only(invoice.state === 'cancelled', 'cancelled' as const)],
       seller: invoice.seller,
@@ -126,6 +138,8 @@ async function invoiceSheet(ctx: Reader, id: string, language: PrintLanguage): P
         ['dueDate', day(invoice.dueDate)],
         ['reference', invoice.reference],
         ['place', stateName(invoice.placeOfSupply)],
+        // Every tax invoice made here charges the tax itself.
+        ['reverseCharge', isTaxInvoice ? WORDS[language].no : null],
         ['eWayBill', portal.find((row) => row.kind === 'e_way_bill')?.referenceNumber ?? null],
       ],
       columns: ['item', 'hsn', ...only(batches, 'batch' as const), 'quantity', 'price', ...only(discounts, 'discount' as const), 'amount', ...only(taxed, 'gst' as const)],
@@ -250,8 +264,8 @@ async function orderSheet(ctx: Reader, id: string, language: PrintLanguage): Pro
 const SHEETS = { sales_invoice: invoiceSheet, sales_note: noteSheet, sales_order: orderSheet };
 
 /** Reads the document now, and draws it once the transaction is over. */
-export async function printed(ctx: Reader, type: PrintedType, id: string, language: PrintLanguage) {
-  const { sheet, number } = await SHEETS[type](ctx, id, language);
+export async function printed(ctx: Reader, type: PrintedType, id: string, language: PrintLanguage, copies: PrintCopies = 'original') {
+  const { sheet, number } = await SHEETS[type](ctx, id, language, copies);
   const html = htmlOf(sheet, language);
   return { fileName: `${(number ?? 'document').replaceAll(/[^A-Za-z0-9]+/g, '-')}.pdf`, data: () => pdfOf(html) };
 }
@@ -277,7 +291,7 @@ export async function createShareLink(ctx: Ctx, { type, id: documentId, range }:
   const { tx, tenantId, actor } = ctx;
   // Fails here, and not when the customer opens it, if there is nothing to show.
   if (type === 'customer_statement') await printedStatement(ctx, documentId, range ?? { from: '', to: '' }, 'en');
-  else await SHEETS[type](ctx, documentId, 'en');
+  else await SHEETS[type](ctx, documentId, 'en', 'original');
   const id = uuidv7();
   const expiresAt = new Date(Date.now() + LINK_DAYS * 86_400_000);
   await tx.shareLink.create({ data: { id, tenantId, documentType: type, documentId, expiresAt, ...(range ? { fromDate: toDate(range.from), toDate: toDate(range.to) } : {}), createdBy: actor.userId } });

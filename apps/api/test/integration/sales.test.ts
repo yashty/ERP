@@ -74,6 +74,33 @@ describe('GST on an invoice', () => {
     expect(await seller.company.try('post', 'invoices/preview', seller.invoiceBody(two, lines, { shipTo: 5 }))).toBe('validation_failed');
   });
 
+  it('needs the address of an unregistered buyer on a large invoice', async () => {
+    const own = await Seller.create();
+    const rice = await own.goods('Rice', '100', '10');
+    const salt = await own.goods('Salt', '100', '10', {}, null);
+    await own.rate(salt.itemId, '0', '0', 'exempt');
+    const { company } = own;
+    const walkIn = await own.customer('Walk-in', { addresses: [] });
+    const noState = await own.customer('No state', { addresses: [{ ...Seller.HOME, stateCode: null }] });
+    const onlyState = await own.customer('Only a state', { addresses: [{ ...Seller.HOME, line1: null, city: null, pincode: null }] });
+    const known = await own.customer('Known');
+    const twoPlaces = await own.customer('Two places', { addresses: [Seller.HOME, { ...Seller.HOME, label: 'Site', stateCode: null }] });
+    const post = (party: string, amount: string, more: object = {}, item = rice) =>
+      company.try('post', 'invoices', own.invoiceBody(party, [line(item, '1', amount)], more));
+    // The made-up rules ask from 40000 on, before tax and with freight.
+    expect(await post(walkIn, '39999.99')).toBe('ok');
+    expect(await post(walkIn, '40000')).toBe('buyer_address_missing');
+    expect(await post(walkIn, '39999', { charges: '1' })).toBe('buyer_address_missing');
+    expect(await company.try('post', 'invoices/preview', own.invoiceBody(walkIn, [line(rice, '1', '40000')]))).toBe('buyer_address_missing');
+    expect(await post(walkIn, '40000', {}, salt)).toBe('ok');
+    expect(await post(noState, '40000')).toBe('buyer_address_missing');
+    expect(await post(onlyState, '40000')).toBe('buyer_address_missing');
+    expect(await post(twoPlaces, '40000', { shipTo: 1 })).toBe('buyer_address_missing');
+    expect(await post(twoPlaces, '40000')).toBe('ok');
+    expect(await post(known, '40000')).toBe('ok');
+    expect(await post(await own.registered('Has a GSTIN', '27', { addresses: [] }), '40000')).toBe('ok');
+  });
+
   it('names items without a rate, and accepts only rates of the loaded rules', async () => {
     const bare = await seller.goods('Bare item', '5', '10', {}, null);
     const res = await seller.company.owner.send('post', `/companies/${seller.company.id}/invoices`, seller.invoiceBody(local, [line(bare, '1', '20')]));
@@ -362,6 +389,15 @@ describe('printing and sharing', () => {
     const pdf = await seller.company.owner.get(`${path}/pdf?language=hi`).buffer(true).parse(asBuffer).expect(200);
     expect((pdf.body as Buffer).subarray(0, 5).toString()).toBe('%PDF-');
     expect(pdf.headers['content-disposition']).toMatch(/INV-.*\.pdf/);
+    const pagesOf = async (query: string, invoice = path) => {
+      const file = await seller.company.owner.get(`${invoice}/pdf?${query}`).buffer(true).parse(asBuffer).expect(200);
+      return Number(/\/Count (\d+)/.exec((file.body as Buffer).toString('latin1'))?.[1]);
+    };
+    expect([await pagesOf('language=en'), await pagesOf('copies=all')]).toEqual([1, 3]);
+    // A bill without tax has no copies with a name.
+    await seller.rate(item.itemId, '0', '0', 'exempt');
+    const exempt = await seller.invoice(await seller.customer('Exempt Shop'), [line(item, '1', '100')]);
+    expect(await pagesOf('copies=all', path.replace(id, exempt.id))).toBe(1);
     const { url } = await seller.company.send<{ url: string }>('post', `invoices/${id}/link`);
     const route = new URL(url).pathname;
     const open = (to: string) => request(app).get(to).buffer(true).parse(asBuffer);

@@ -75,7 +75,7 @@ import {
   shopOrder,
   shopPrice,
 } from './ordering.ts';
-import { createShareLink, openShareLink, printed } from './print.ts';
+import { createShareLink, openShareLink, PRINT_COPIES, printed } from './print.ts';
 import { PRINT_LANGUAGES } from './print-words.ts';
 import { printedStatement } from './statement.ts';
 import { customerTerms, getSalesSetting, salePrice, updateSalesSetting } from './terms.ts';
@@ -85,6 +85,8 @@ const PDF = 'application/pdf';
 const done = z.object({ ok: z.literal(true) });
 const OK = { ok: true } as const;
 const printQuery = z.object({ language: z.enum(PRINT_LANGUAGES).default('en') });
+/** `all`: a tax invoice that is not an e-invoice also gets its copies for the transporter and the supplier. */
+const invoicePrintQuery = printQuery.extend({ copies: z.enum(PRINT_COPIES).default('original') });
 const orderQuery = documentQuerySchema.extend({ kind: z.enum(['quotation', 'order', 'request']) });
 
 async function requestEWayBill(ctx: Ctx, id: string, transport: z.output<typeof eWayBillSchema>): Promise<{ id: string }> {
@@ -299,10 +301,10 @@ export const salesRoutes: RouteInfo[] = [
     summary: 'Invoice as PDF',
     permission: 'invoices.view',
     params: z.object({ invoiceId: z.uuid() }),
-    query: printQuery,
+    query: invoicePrintQuery,
     response: downloadSchema,
     download: { contentType: PDF },
-    handler: ({ params, query, ...ctx }) => printed(ctx, 'sales_invoice', params.invoiceId, query.language),
+    handler: ({ params, query, ...ctx }) => printed(ctx, 'sales_invoice', params.invoiceId, query.language, query.copies),
   }),
   companyRoute(loadPermissions, {
     method: 'post',

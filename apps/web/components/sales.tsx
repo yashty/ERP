@@ -180,7 +180,7 @@ export function useSharing(resource: string, statement?: { from: string; to: str
   const base = (id: string) => `${path}/${resource}/${id}${statement ? '/statement' : ''}`;
   return {
     error,
-    print: (id: string) => window.open(`/api/v1${base(id)}/pdf?${new URLSearchParams({ language: locale, ...statement })}`, '_blank'),
+    print: (id: string, copies?: 'all') => window.open(`/api/v1${base(id)}/pdf?${new URLSearchParams({ language: locale, ...statement, ...(copies ? { copies } : {}) })}`, '_blank'),
     whatsapp: (document: { id: string; number: string | null; phone: string | null }) => {
       setError(undefined);
       // Opened at once: browsers block windows that open after waiting for the server.
@@ -208,6 +208,11 @@ export function ShareButtons(props: { resource: string; mayShare: boolean; state
       <button type="button" onClick={() => print(document.id)}>
         {t('print')}
       </button>
+      {props.resource === 'invoices' ? (
+        <button type="button" onClick={() => print(document.id, 'all')}>
+          {t('printAll')}
+        </button>
+      ) : null}
       {props.mayShare ? (
         <button type="button" onClick={() => whatsapp({ ...document, phone: document.phone ?? null })}>
           WhatsApp

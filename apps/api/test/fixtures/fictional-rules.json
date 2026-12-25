@@ -15,6 +15,7 @@
     "sentToAnother": { "registered": "bill_to", "unregistered": "ship_to" },
     "noAddress": "seller"
   },
+  "buyerAddressFrom": "40000",
   "chargesTaxedWithGoods": true,
   "freeGoodsWithSale": true,
   "creditNoteUntil": "09-15",
