@@ -64,4 +64,4 @@ On the last day, your CA also compares **GST of a month** with the return from t
 | Phone, Monday to Saturday | *(we fill this in)* |
 | Email | *(we fill this in)* |
 
-We cannot look into your company unless you allow it under **Support access**, and you see everything we looked at.
+We cannot look into your company unless you allow it under **Support access**, and the audit log shows you each visit, with the name of the person. They can only look, not change anything.
