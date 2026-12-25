@@ -1,6 +1,7 @@
 import {
   DEFAULT_PREFIXES,
   DOCUMENT_TYPES,
+  LATER_TYPES,
   type Permission,
   ROLE_CODES,
   ROLE_PERMISSIONS,
@@ -11,6 +12,7 @@ import { type Actor, type Tx, withTenant } from '../../kernel/db.ts';
 import { entitlement } from '../../kernel/entitlements.ts';
 import { AppError, notFound } from '../../kernel/errors.ts';
 import { hashRequest, once } from '../../kernel/idempotency.ts';
+import { partsOf } from '../../kernel/parts.ts';
 
 const COMPANY_NAMESPACE = 'b0a3b5a6-6a57-4b53-9d6e-7d6f0f2f3c11';
 
@@ -44,7 +46,7 @@ export async function createCompany(
         data: { tenantId: id, membershipId: membership.id, roleId: owner.id },
       });
       await tx.numberSeries.createMany({
-        data: DOCUMENT_TYPES.map((documentType) => ({
+        data: DOCUMENT_TYPES.filter((type) => !LATER_TYPES.includes(type)).map((documentType) => ({
           tenantId: id,
           documentType,
           prefix: DEFAULT_PREFIXES[documentType],
@@ -70,6 +72,7 @@ export async function getCompany(tx: Tx, tenantId: string, permissions: Readonly
     rowVersion: tenant.rowVersion,
     permissions: [...permissions],
     account: { state, until: until?.toISOString() ?? null, features },
+    parts: await partsOf(tx, tenantId),
   };
 }
 

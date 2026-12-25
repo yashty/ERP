@@ -284,7 +284,7 @@ export const searchQuerySchema = z.object({ q: z.string().trim().min(1).max(100)
 /** Documents that the search box finds by their number. */
 export const FOUND_DOCUMENTS = [
   'sales_invoice', 'sales_order', 'quotation', 'delivery', 'credit_note', 'debit_note', 'purchase_order', 'goods_receipt',
-  'supplier_bill', 'purchase_return', 'pick_list',
+  'supplier_bill', 'purchase_return', 'pick_list', 'production_order', 'production_entry',
 ] as const;
 export const searchResultSchema = z.array(
   z.object({

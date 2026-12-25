@@ -81,6 +81,12 @@ export const ERROR_CODES = [
   'picking_over',
   'being_picked',
   'no_code',
+  'production_off',
+  'production_open',
+  'production_stage',
+  'production_no_materials',
+  'byproducts_too_high',
+  'more_than_used',
   'item_in_use',
   'warehouse_in_use',
   'registration_in_use',
@@ -174,10 +180,16 @@ export const clientErrorSchema = z.strictObject({
 
 export const companyNameSchema = z.string().trim().min(2).max(200);
 export const createCompanySchema = z.strictObject({ name: companyNameSchema });
+/** Extra parts. Until one is switched on, nobody sees its pages. */
+export const COMPANY_PARTS = ['production'] as const;
+export type CompanyPart = (typeof COMPANY_PARTS)[number];
+
 export const companySchema = companySummarySchema.extend({
   rowVersion: z.number().int(),
   permissions: z.array(z.enum(PERMISSIONS)),
   account: companyAccountSchema,
+  /** Parts that this company has switched on. */
+  parts: z.array(z.enum(COMPANY_PARTS)),
 });
 export type Company = z.infer<typeof companySchema>;
 export const updateCompanySchema = z.strictObject({
@@ -352,6 +364,11 @@ export const AUDITED_TABLES = [
   'shelf',
   'warehouse_level',
   'pick_list',
+  'production_setting',
+  'recipe',
+  'recipe_version',
+  'production_order',
+  'production_entry',
   'purchase_order',
   'goods_receipt',
   'supplier_bill',

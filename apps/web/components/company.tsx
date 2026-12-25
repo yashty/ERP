@@ -1,5 +1,5 @@
 'use client';
-import type { Company, Permission } from '@erp/shared';
+import type { Company, CompanyPart, Permission } from '@erp/shared';
 import { createContext, use } from 'react';
 
 /**
@@ -58,6 +58,15 @@ export const NAV = [
     ],
   },
   {
+    section: 'production',
+    pages: [
+      { key: 'make', permission: 'production.view', part: 'production' },
+      { key: 'production-orders', label: 'productionOrders', permission: 'production.view', part: 'production' },
+      { key: 'recipes', permission: 'production.view', part: 'production' },
+      { key: 'trace', permission: 'production.view', part: 'production' },
+    ],
+  },
+  {
     section: 'accounts',
     pages: [
       { key: 'day-book', label: 'dayBook', permission: 'accounts.view' },
@@ -113,6 +122,8 @@ interface NavItem {
   label?: string;
   /** `null`: every member may open it. */
   permission: Permission | null;
+  /** Hidden until the company switches this part on. */
+  part?: CompanyPart;
 }
 
 interface Value {

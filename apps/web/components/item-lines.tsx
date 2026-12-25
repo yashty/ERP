@@ -111,7 +111,7 @@ function priceIn(line: DraftItem, unitId: string): string {
   return price.decimalPlaces() <= 4 ? price.toFixed() : '';
 }
 
-type Extra = 'free' | 'price' | 'discount' | 'unitCost' | 'newBatch' | 'batch' | 'stock';
+type Extra = 'free' | 'price' | 'discount' | 'unitCost' | 'newBatch' | 'batch' | 'stock' | 'waste' | 'byproductRate' | 'costShare';
 
 export const sumOf = (lines: readonly DraftItem[]) => Money.sum(lines.map(amountOf));
 
@@ -238,6 +238,9 @@ export function ItemLines(props: {
             {show.includes('price') && !line.free ? cell(line, index, 'price', line.price, 'price') : null}
             {show.includes('unitCost') ? cell(line, index, 'unitCost', line.price, 'price', { path: 'unitCost' }) : null}
             {show.includes('discount') && !line.free ? cell(line, index, 'discountPercent', line.discount, 'discount') : null}
+            {show.includes('waste') ? cell(line, index, 'wastePercent', line.discount, 'discount', { path: 'waste' }) : null}
+            {show.includes('byproductRate') ? cell(line, index, 'byproductRate', line.price, 'price', { path: 'rate' }) : null}
+            {show.includes('costShare') ? cell(line, index, 'costShare', line.discount, 'discount', { path: 'share' }) : null}
             {show.includes('newBatch') && line.trackBatch ? (
               <>
                 {cell(line, index, 'batchNumber', line.batchNumber, 'batchNumber', { path: 'batch.number' })}

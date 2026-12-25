@@ -22,7 +22,8 @@
       "features": [
         "approvals",
         "bank_matching",
-        "gst_matching"
+        "gst_matching",
+        "production"
       ],
       "razorpayPlanId": "plan_test_full",
       "isActive": true

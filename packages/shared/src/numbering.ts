@@ -19,6 +19,8 @@ export const DOCUMENT_TYPES = [
   'transfer_invoice',
   'stock_adjustment',
   'pick_list',
+  'production_order',
+  'production_entry',
 ] as const;
 export type DocumentType = (typeof DOCUMENT_TYPES)[number];
 
@@ -41,7 +43,12 @@ export const DEFAULT_PREFIXES: Record<DocumentType, string> = {
   transfer_invoice: 'TI',
   stock_adjustment: 'SA',
   pick_list: 'PL',
+  production_order: 'MO',
+  production_entry: 'PE',
 };
+
+/** Not every company uses these. They get their series when the part is switched on. */
+export const LATER_TYPES: readonly DocumentType[] = ['production_order', 'production_entry'];
 
 /** Within a series these may not go back in time. Other entries may be added late. */
 export const DATE_ORDERED_TYPES: readonly DocumentType[] = [

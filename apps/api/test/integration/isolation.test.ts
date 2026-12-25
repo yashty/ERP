@@ -69,6 +69,7 @@ const QUERIES: Record<string, string> = {
   [`get ${C}/unbilled`]: `?partyId=${NIL}`,
   [`get ${C}/uninvoiced`]: `?partyId=${NIL}`,
   [`get ${C}/pick-lists/waiting`]: `?warehouseId=${NIL}`,
+  [`get ${C}/recipes/{recipeId}/need`]: `?warehouseId=${NIL}&unitId=${NIL}&quantity=1`,
   [`get ${C}/sale-price`]: `?itemId=${NIL}`,
   [`get ${C}/sales-orders`]: '?kind=order',
   [`get ${C}/gst-month`]: `?month=${TODAY.slice(0, 7)}`,
@@ -91,6 +92,11 @@ const UPLOADS: Record<string, string | undefined> = {
 
 const REGISTRATION = { gstin: '07ABCDE1234F2Z4', line1: 'Taken over', line2: null, city: null, pincode: null };
 /** Valid bodies, so a request fails because of isolation and not validation. */
+const RECIPE = {
+  kind: 'make', name: 'Mine now', itemId: NIL, unitId: NIL, quantity: '1', workRate: null, notes: null,
+  lines: [{ role: 'material', itemId: '00000000-0000-4000-8000-000000000001', unitId: NIL, quantity: '1' }],
+};
+const MAKE = { date: TODAY, warehouseId: NIL, recipeId: NIL, unitId: NIL, quantity: '1', notes: null };
 const BODIES: Record<string, object> = {
   'put /companies/{companyId}': { name: 'Taken over', rowVersion: 1 },
   'put /companies/{companyId}/members/{memberId}': { roles: ['sales'] },
@@ -159,6 +165,14 @@ const BODIES: Record<string, object> = {
   [`post ${C}/warehouses/{warehouseId}/shelves`]: { codes: ['EVIL'] },
   [`put ${C}/shelves/{shelfId}`]: { code: 'EVIL', isActive: true, rowVersion: 1 },
   [`post ${C}/warehouses/{warehouseId}/shelf-moves`]: { lines: [{ itemId: NIL, batchId: null, fromShelfId: null, toShelfId: randomUUID(), quantity: '1' }] },
+  [`put ${C}/production-settings`]: { on: false, rowVersion: 1 },
+  [`post ${C}/recipes`]: RECIPE,
+  [`put ${C}/recipes/{recipeId}`]: { ...RECIPE, isActive: true, rowVersion: 1 },
+  [`post ${C}/production-entries`]: MAKE,
+  [`post ${C}/production-entries/{entryId}/cancel`]: { date: TODAY, reason: 'Mine now' },
+  [`post ${C}/production-orders`]: MAKE,
+  [`put ${C}/production-orders/{productionOrderId}`]: { ...MAKE, rowVersion: 1 },
+  [`post ${C}/production-orders/{productionOrderId}/entries`]: { date: TODAY, used: [{ itemId: NIL, quantity: '1' }] },
   [`post ${C}/pick-lists`]: { warehouseId: NIL, orderIds: [NIL] },
   [`post ${C}/pick-lists/{pickListId}/picks`]: { lines: [{ lineId: NIL, add: '1' }] },
   [`post ${C}/pick-lists/{pickListId}/finish`]: { short: [] },
@@ -281,6 +295,14 @@ const TABLES = [
   'warehouse_level',
   'pick_list',
   'pick_line',
+  'production_setting',
+  'recipe',
+  'recipe_version',
+  'recipe_line',
+  'production_order',
+  'production_order_line',
+  'production_entry',
+  'production_entry_line',
   'package',
   'package_line',
   'purchase_order',
@@ -338,6 +360,7 @@ async function snapshot(tenantId: string, userId: string): Promise<string> {
 beforeAll(async () => {
   [alice, bob] = await Promise.all([Person.create(), Person.create()]);
   [companyA, companyB] = await Promise.all([alice.createCompany(), bob.createCompany()]);
+  await new Company(companyA, alice).send('put', 'production-settings', { on: true, rowVersion: 0 });
   await addMember(bob, companyB, ['accountant']);
   const invited = await bob
     .send('post', `/companies/${companyB}/invitations`, { email: 'c@example.test', roles: ['sales'] })
@@ -483,6 +506,16 @@ beforeAll(async () => {
   const { rowVersion } = await b.get<{ rowVersion: number }>(`pick-lists/${picked.id}`);
   await b.send('put', `pick-lists/${picked.id}/orders/${salesOrder.id}/boxes`, { boxes: [[{ lineId: pickLine?.id, quantity: '1' }]], rowVersion });
   await b.send('put', `stock/${goods.itemId}/warehouse-level`, { warehouseId, rule: { minimum: '900', fillTo: '1000' } });
+  await b.send('put', 'production-settings', { on: true, rowVersion: 0 });
+  const madeItem = await b.item('Secret mix');
+  const recipe = await b.send<{ id: string }>('post', 'recipes', {
+    kind: 'make', name: 'Secret recipe', itemId: madeItem.itemId, unitId: madeItem.unitId, quantity: '1', workRate: null, notes: 'Secret',
+    lines: [{ role: 'material', itemId: goods.itemId, unitId: goods.unitId, quantity: '1' }],
+  });
+  const work = { date: TODAY, warehouseId, recipeId: recipe.id, unitId: madeItem.unitId, quantity: '1', notes: 'Secret' };
+  const productionOrder = await b.send<{ id: string }>('post', 'production-orders', work);
+  await b.send('post', `production-orders/${productionOrder.id}/release`);
+  const madeGoods = await b.send<{ id: string }>('post', 'production-entries', work);
   const count = await b.send<{ id: string }>('post', 'counts', { date: TODAY, warehouseId, groupId: null, notes: 'Secret' });
   const exported = await b.send<{ id: string }>('post', 'exports', { kind: 'full' });
   await withTenant(companyB, { userId: bob.userId }, (tx) => makeExport(tx, companyB, { exportId: exported.id }, { userId: bob.userId }));
@@ -525,6 +558,10 @@ beforeAll(async () => {
     countId: count.id,
     shelfId: shelf?.id ?? '',
     pickListId: picked.id,
+    recipeId: recipe.id,
+    productionOrderId: productionOrder.id,
+    entryId: madeGoods.id,
+    batchId: batch?.batchId ?? '',
     exportId: exported.id,
     // Not an id: every company has the same reports. What they show is tested below.
     report: 'sales_register',

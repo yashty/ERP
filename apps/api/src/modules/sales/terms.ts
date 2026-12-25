@@ -6,6 +6,7 @@ import type { Ctx } from '../../kernel/context.ts';
 import { sql } from '../../kernel/documents.ts';
 import { AppError, notFound } from '../../kernel/errors.ts';
 import { openCheques, outstanding } from '../accounting/index.ts';
+import { promisedQuantities } from '../inventory/index.ts';
 import { salePrices, stale } from '../masters/index.ts';
 
 /** What is agreed with customers: credit, prices, and the company's own sales settings. */
@@ -130,7 +131,7 @@ export async function stockFree(ctx: Pick<Ctx, 'tx' | 'tenantId'>, itemIds: stri
       AND (${warehouseId}::uuid IS NULL OR p.warehouse_id = ${warehouseId}::uuid)
     GROUP BY p.item_id`;
   const there = new Map(rows.map((row) => [row.id, row.there]));
-  const kept = await promisedAt(ctx, itemIds, warehouseId);
+  const kept = await promisedQuantities(ctx, itemIds, warehouseId);
   return new Map(itemIds.map((id) => [id, decimal(there.get(id) ?? '0').minus(kept.get(id) ?? '0').toFixed()]));
 }
 

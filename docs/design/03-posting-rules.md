@@ -98,6 +98,23 @@ Putting goods on a shelf, or moving them to another shelf of the same warehouse,
 Picking and packing post nothing either and leave the stock as it is. The invoice or delivery made from the
 picked goods posts as any other.
 
+## Production
+
+Not reviewed by a chartered accountant yet. See [ADR 0031](../adr/0031-production.md).
+
+| # | Document | Debit | Credit | Stock |
+|---|---|---|---|---|
+| M1 | Material used | Work in progress | Inventory at average cost | − quantity |
+| | Material brought back | Inventory, at the cost it went in with | Work in progress | + quantity |
+| M3 | Own work, only if the recipe has a rate | Work in progress | Production cost recovered | none |
+| M4 | Finished goods, or parts of goods taken apart | Inventory at cost | Work in progress | + quantity |
+| M5 | By-product, at the rate in the recipe | Inventory | Work in progress | + quantity |
+| M6 | Loss when an order is closed | Production loss | Work in progress | none |
+
+Make goods posts M1, M3, M4 and M5 in one journal, so nothing stays in work. For orders, Work in progress always equals
+the cost in the started orders. M2 and M7 are kept for goods sent to a job worker, which is not built.
+Releasing or cancelling an order posts nothing.
+
 ## Bank, tax and close
 
 | # | Document | Debit | Credit |

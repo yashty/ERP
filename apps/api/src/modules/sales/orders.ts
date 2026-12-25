@@ -26,7 +26,7 @@ import { creditProblems, promisedAt, TAKEN } from './terms.ts';
 type Decimal = ReturnType<typeof decimal>;
 type Kind = SalesOrder['kind'];
 
-onPromised((ctx, itemIds) => promisedAt(ctx, itemIds, null));
+onPromised(promisedAt);
 
 // Quotations and orders ------------------------------------------------------------------
 

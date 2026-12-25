@@ -12,6 +12,7 @@ export {
   postJournalIfAny,
   reverseJournal,
 } from './ledger.ts';
+export { ensureAccounts } from './accounts.ts';
 export { openCheques } from './cheques.ts';
 export { openingStatus } from './journals.ts';
 export { ledger, onRecordCheck } from './reports.ts';

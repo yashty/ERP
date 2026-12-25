@@ -40,6 +40,8 @@ the customers given to them, and their own orders. The login must also be chosen
 | Payment to supplier | VCPAX | VAX | VCP | – | V | – | V |
 | Stock transfer | VCPX | VCPX | V | – | V | VCP | V |
 | Stock adjustment and count | VCPAX | VCPAX | V | – | – | VC | V |
+| Recipes (`production.recipes`) | VC | VC | V | – | V | V | V |
+| Make goods, production orders (`production.manage`), trace a batch (`production.view`) | VCPX | VCPX | V | – | V | VCPX | V |
 | Manual journal | VCPAX | VA | VCPX | – | – | – | V |
 | Bank reconciliation | VCP | V | VCP | – | – | – | V |
 | Close period | VCP | – | VCP | – | – | – | V |

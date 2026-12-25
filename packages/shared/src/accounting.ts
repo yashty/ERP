@@ -57,6 +57,7 @@ export const APPROVAL_TYPES = [
   'sales_invoice',
   'delivery',
   'sales_note',
+  'production_entry',
 ] as const;
 export type ApprovalType = (typeof APPROVAL_TYPES)[number];
 /** `no_right`: the person may prepare this document, but not post it. */
@@ -200,6 +201,7 @@ export const JOURNAL_SOURCES = [
   'purchase_return',
   'stock_adjustment',
   'stock_transfer',
+  'production',
   'delivery',
   'sales_invoice',
   'credit_note',

@@ -1,4 +1,6 @@
 import {
+  batchFoundSchema,
+  batchSearchSchema,
   createExportSchema,
   exportJobSchema,
   hideSetupSchema,
@@ -8,6 +10,7 @@ import {
   reportResultSchema,
   REPORTS,
   setupSchema,
+  traceSchema,
 } from '@erp/shared';
 import { z } from 'zod';
 import { companyRoute, downloadSchema, type RouteInfo } from '../../kernel/http.ts';
@@ -16,12 +19,42 @@ import { XLSX } from '../masters/index.ts';
 import { downloadExport, listExports, requestExport } from './exports.ts';
 import { hideSetup, home, setup } from './home.ts';
 import { exportReport, listReports, runReport } from './library.ts';
+import { exportTrace, searchBatches, trace } from './trace.ts';
 
 const C = '/companies/{companyId}';
 const reportParams = z.object({ report: z.enum(REPORTS) });
+const batchParams = z.object({ batchId: z.uuid() });
 const exportParams = z.object({ exportId: z.uuid() });
 
 export const reportingRoutes: RouteInfo[] = [
+  companyRoute(loadPermissions, {
+    method: 'get',
+    path: `${C}/trace/batches`,
+    summary: 'Find a batch by its number or item, also one that is sold out',
+    permission: 'production.view',
+    query: batchSearchSchema,
+    response: batchFoundSchema,
+    handler: ({ query, ...ctx }) => searchBatches(ctx, query.q),
+  }),
+  companyRoute(loadPermissions, {
+    method: 'get',
+    path: `${C}/trace/batches/{batchId}`,
+    summary: 'Where a batch came from, what it went into, and who got it',
+    permission: 'production.view',
+    params: batchParams,
+    response: traceSchema,
+    handler: ({ params, ...ctx }) => trace(ctx, params.batchId),
+  }),
+  companyRoute(loadPermissions, {
+    method: 'get',
+    path: `${C}/trace/batches/{batchId}/export`,
+    summary: 'The trace of a batch as an Excel file',
+    permission: 'data.export',
+    params: batchParams,
+    response: downloadSchema,
+    download: { contentType: XLSX },
+    handler: ({ params, ...ctx }) => exportTrace(ctx, params.batchId),
+  }),
   companyRoute(loadPermissions, {
     method: 'get',
     path: `${C}/home`,

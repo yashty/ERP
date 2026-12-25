@@ -12,6 +12,7 @@ import { identityRoutes } from './modules/identity/index.ts';
 import { inventoryRoutes } from './modules/inventory/index.ts';
 import { mastersRoutes } from './modules/masters/index.ts';
 import { procurementRoutes } from './modules/procurement/index.ts';
+import { productionRoutes } from './modules/production/index.ts';
 import { reportingRoutes } from './modules/reporting/index.ts';
 import { salesRoutes } from './modules/sales/index.ts';
 import { settingsRoutes } from './modules/settings/index.ts';
@@ -24,6 +25,7 @@ export const routes: RouteInfo[] = [
   ...inventoryRoutes,
   ...procurementRoutes,
   ...salesRoutes,
+  ...productionRoutes,
   ...taxRoutes,
   ...reportingRoutes,
   ...billingRoutes,

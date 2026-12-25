@@ -4,7 +4,7 @@ import { financialYearOf, todayInIndia } from '@erp/shared';
 import { AppError, notFound } from '../../kernel/errors.ts';
 import { stale } from '../masters/index.ts';
 import { type Ctx, toDate } from '../../kernel/context.ts';
-import { ensureYear } from './ledger.ts';
+import { type AccountRole, ensureYear } from './ledger.ts';
 
 onCompanyCreated(async (tx, tenantId, { userId: createdBy }) => {
   await tx.$executeRaw`SELECT add_default_accounts()`;
@@ -12,6 +12,20 @@ onCompanyCreated(async (tx, tenantId, { userId: createdBy }) => {
   await tx.accountingSetting.create({ data: { tenantId, booksFrom: toDate(`${year}-04-01`), createdBy } });
   await ensureYear(tx, tenantId, createdBy, year);
 });
+
+/** Adds accounts that only some companies need. A name that is taken gets a number behind it. */
+export async function ensureAccounts(
+  { tx, tenantId, actor }: Ctx,
+  wanted: readonly { role: AccountRole; name: string; category: AccountCategory }[],
+): Promise<void> {
+  const names = new Set((await tx.account.findMany({ where: { tenantId } })).map((account) => account.name.toLowerCase()));
+  for (const { role, name, category } of wanted) {
+    if ((await tx.accountRole.count({ where: { tenantId, role } })) > 0) continue;
+    const free = [name, ...Array.from({ length: 99 }, (_, i) => `${name} ${i + 2}`)].find((n) => !names.has(n.toLowerCase())) ?? name;
+    const { id } = await tx.account.create({ data: { tenantId, name: free, category, isControl: true, createdBy: actor.userId } });
+    await tx.accountRole.create({ data: { tenantId, role, accountId: id } });
+  }
+}
 
 /** `balance` is null unless asked for by someone who sees the accounts. */
 export async function listAccounts(ctx: Ctx, withBalances: boolean): Promise<Account[]> {

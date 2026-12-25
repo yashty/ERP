@@ -54,6 +54,11 @@ browser; the rest must stay usable there but are designed for a desktop.
 | Sales invoice | Create, print, share | 5 | ✓ |
 | Credit note, debit note | Correct a sale | 5 | |
 | Customer dues and ageing | Chase payments, share a statement | 5 | ✓ |
+| **Production** (hidden until switched on) | | | |
+| Make goods | Make, pack or take goods apart in one step from a recipe | later | |
+| Production orders | Plan, use materials, take in goods, order what is missing, close | later | ✓ |
+| Recipes | Write recipes; look at earlier versions | later | |
+| Trace a batch | See its materials, and every customer who got it | later | ✓ |
 | **GST** | | | |
 | E-invoice and e-way bill queue | See failures in plain words; fix or retry | 5 | |
 | GSTR-1, GSTR-3B | Review, drill down, export | 5 | |

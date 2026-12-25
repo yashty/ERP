@@ -78,6 +78,7 @@ export async function listAuditEvents(
       case 'item_tax_rate':
       case 'reorder_rule':
       case 'warehouse_level':
+      case 'production_order':
         return { name: named.get(value.item_id ?? '') ?? null, role: null };
       case 'batch':
         return { name: [named.get(value.item_id ?? ''), value.batch_number].filter(Boolean).join(' '), role: null };
@@ -117,6 +118,9 @@ export async function listAuditEvents(
       case 'stock_transfer':
       case 'stock_count':
       case 'pick_list':
+      case 'production_setting':
+      case 'recipe_version':
+      case 'production_entry':
       case 'stock_adjustment':
       case 'company_profile':
         return { name: null, role: null };

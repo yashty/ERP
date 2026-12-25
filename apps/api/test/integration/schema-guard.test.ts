@@ -15,6 +15,10 @@ const NOT_TENANT_OWNED: Record<string, string> = {
 };
 /** Business tables must be audited. These hold plumbing, or are logs themselves. */
 const NOT_AUDITED = new Set([
+  // Written with the recipe version, order or entry, which are audited.
+  'recipe_line',
+  'production_order_line',
+  'production_entry_line',
   'app_user',
   'user_credential',
   // Who signs in how. The person gets an email about each change.
@@ -168,6 +172,7 @@ describe('database rules that every table must follow', () => {
       'party_address DELETE',
       'pick_line DELETE',
       'price_list_line DELETE',
+      'production_order_line DELETE',
       'reorder_rule DELETE',
       'user_credential DELETE',
       'user_second_step DELETE',

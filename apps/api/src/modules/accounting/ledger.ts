@@ -23,7 +23,9 @@ export const ACCOUNT_ROLES = [
   'stock_written_off', 'freight_expense', 'discount_allowed', 'bad_debts', 'bank_charges', 'sales_promotion',
   'round_off', 'interest_late_fee',
 ] as const;
-export type AccountRole = (typeof ACCOUNT_ROLES)[number];
+/** Only in companies that make goods, added by ensureAccounts() when they switch that on. */
+export const PRODUCTION_ROLES = ['work_in_progress', 'production_loss', 'production_recovered'] as const;
+export type AccountRole = (typeof ACCOUNT_ROLES)[number] | (typeof PRODUCTION_ROLES)[number];
 
 /** The control account that holds each kind of open item. */
 export const ROLE_OF_SIDE: Record<OpenItemSide, AccountRole> = {

@@ -21,3 +21,4 @@ export * from './order-book.ts';
 export * from './reminders.ts';
 export * from './cheques.ts';
 export * from './bill-photos.ts';
+export * from './production.ts';

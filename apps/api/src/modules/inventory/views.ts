@@ -22,13 +22,19 @@ onCompanyCreated(async (tx, tenantId, { userId }) => {
   await tx.inventorySetting.create({ data: { tenantId, createdBy: userId } });
 });
 
-/** Quantities promised to customers, by item. The sales module knows them. */
-type Promised = (ctx: Ctx, itemIds: string[]) => Promise<Map<string, string>>;
-let promised: Promised = () => Promise.resolve(new Map<string, string>());
+/** Quantities promised, by item, in one warehouse or in all. Sales knows its customers, and production its orders. */
+type Promised = (ctx: Pick<Ctx, 'tx' | 'tenantId'>, itemIds: string[], warehouseId: string | null) => Promise<Map<string, string>>;
+const promises: Promised[] = [];
 export const onPromised = (find: Promised) => {
-  promised = find;
+  promises.push(find);
 };
-export const promisedQuantities: Promised = (ctx, itemIds) => promised(ctx, itemIds);
+export const promisedQuantities: Promised = async (ctx, itemIds, warehouseId) => {
+  const sum = new Map<string, string>();
+  for (const find of promises) {
+    for (const [id, quantity] of await find(ctx, itemIds, warehouseId)) sum.set(id, decimal(sum.get(id) ?? '0').plus(quantity).toFixed());
+  }
+  return sum;
+};
 
 /** Stock movements, both totals and the ledger must agree to the paisa. */
 onRecordCheck(async ({ tx, tenantId }) => {
@@ -83,7 +89,7 @@ async function stockRows(ctx: Ctx, query: StockQuery, limit: number): Promise<St
       AND CASE ${show} WHEN 'in_stock' THEN coalesce(p.quantity, 0) <> 0
         WHEN 'low' THEN i.is_active AND coalesce(p.quantity, 0) < r.level ELSE i.is_active END
     ORDER BY i.name, i.id LIMIT ${limit} OFFSET ${Number(query.after ?? 0)}`;
-  const kept = await promised(ctx, rows.map((row) => row.itemId));
+  const kept = await promisedQuantities(ctx, rows.map((row) => row.itemId), null);
   return rows.map((row) => ({
     ...row,
     value: permissions.has('costs.view') ? row.value : null,

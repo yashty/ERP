@@ -81,6 +81,9 @@ export const PERMISSIONS = [
   'salespeople.manage',
   'field.order',
   'reminders.manage',
+  'production.view',
+  'production.manage',
+  'production.recipes',
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
@@ -163,6 +166,9 @@ export const ROLE_PERMISSIONS: Record<RoleCode, readonly Permission[]> = {
     'salespeople.manage',
     'field.order',
     'reminders.manage',
+    'production.view',
+    'production.manage',
+    'production.recipes',
   ],
   accountant: [
     ...ACCOUNTS_VIEW,
@@ -191,6 +197,7 @@ export const ROLE_PERMISSIONS: Record<RoleCode, readonly Permission[]> = {
     'credit_notes.post',
     'gst.manage',
     'reminders.manage',
+    'production.view',
   ],
   sales: [
     'customers.view',
@@ -224,6 +231,7 @@ export const ROLE_PERMISSIONS: Record<RoleCode, readonly Permission[]> = {
     'goods_receipts.post',
     'bills.create',
     'purchase_returns.post',
+    'production.view',
   ],
   warehouse: [
     'customers.view',
@@ -243,8 +251,10 @@ export const ROLE_PERMISSIONS: Record<RoleCode, readonly Permission[]> = {
     'deliveries.view',
     'deliveries.post',
     'invoices.view',
+    'production.view',
+    'production.manage',
   ],
-  auditor: [...ACCOUNTS_VIEW, 'users.view', ...MASTERS_VIEW, 'data.export', ...LEDGER_VIEW, ...PURCHASES_VIEW, ...SALES_VIEW],
+  auditor: [...ACCOUNTS_VIEW, 'users.view', ...MASTERS_VIEW, 'data.export', ...LEDGER_VIEW, ...PURCHASES_VIEW, ...SALES_VIEW, 'production.view'],
 };
 
 /** Adds the right to see a thing to every right to change it. */

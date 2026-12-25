@@ -7,7 +7,7 @@ export const GRACE_DAYS = 7;
 const DAY = 24 * 60 * 60 * 1000;
 
 /** Parts that a plan may leave out. Taking your own data out is never one of them. */
-export const FEATURES = ['approvals', 'bank_matching', 'gst_matching'] as const;
+export const FEATURES = ['approvals', 'bank_matching', 'gst_matching', 'production'] as const;
 export type Feature = (typeof FEATURES)[number];
 
 export const ACCOUNT_STATES = ['off', 'trial', 'active', 'grace', 'read_only'] as const;

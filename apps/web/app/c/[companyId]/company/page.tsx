@@ -7,6 +7,7 @@ import { useCompany } from '../../../../components/company.tsx';
 import { DetailsForm } from '../../../../components/company-details.tsx';
 import { CheckField } from '../../../../components/form.tsx';
 import { GstinSettings } from '../../../../components/gstins.tsx';
+import { ProductionSettings } from '../../../../components/production.tsx';
 import { Done, ErrorNote, Loading } from '../../../../components/ui.tsx';
 import { useChange, useLoad } from '../../../../lib/hooks.ts';
 
@@ -37,6 +38,7 @@ export default function CompanyPage() {
       )}
       <GstinSettings key={`gstins-${data?.rowVersion}`} />
       <StockSettings />
+      <ProductionSettings />
       <BillReaderSettings />
     </>
   );

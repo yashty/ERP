@@ -43,6 +43,10 @@ export const DOCUMENT_STATES = [
   'posted',
   'sent',
   'received',
+  // Stages of a production order.
+  'draft',
+  'released',
+  'started',
 ] as const;
 export type DocumentState = (typeof DOCUMENT_STATES)[number];
 

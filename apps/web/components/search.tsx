@@ -199,6 +199,8 @@ const PAGE: Record<Result['kind'], string> = {
   supplier_bill: 'bills',
   purchase_return: 'purchase-returns',
   pick_list: 'picking',
+  production_order: 'production-orders',
+  production_entry: 'make',
 };
 
 export function GlobalSearch({ companyId }: { companyId: string }) {

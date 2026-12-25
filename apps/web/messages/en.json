@@ -128,7 +128,13 @@
     "not_picked_yet": "Some goods are not picked yet. Give a reason for each one.",
     "picking_over": "This pick list is finished or cancelled already. Load the page again.",
     "being_picked": "Someone is picking goods for this order now. Finish or cancel the pick list first.",
-    "no_code": "This item has no code or barcode yet. Add one first."
+    "no_code": "This item has no code or barcode yet. Add one first.",
+    "production_off": "Making goods is switched off. An owner or manager can switch it on under Settings, Company.",
+    "production_open": "Some production orders are still open. Close or cancel them first.",
+    "production_stage": "This is not possible at this stage of the order. Open it again to see where it is now.",
+    "production_no_materials": "Record the materials that were used first. Without them the finished goods would have no cost.",
+    "byproducts_too_high": "The by-products are worth more than everything that was used. Check their quantity, or their value in the recipe.",
+    "more_than_used": "More would come back than was used. The number after the item shows how much can come back."
   },
   "auth": {
     "password": "Password",
@@ -186,7 +192,8 @@
       "settings": "Settings",
       "gst": "GST",
       "home": "Home",
-      "reports": "Reports"
+      "reports": "Reports",
+      "production": "Production"
     },
     "receipts": "Money received",
     "payments": "Money paid",
@@ -244,7 +251,11 @@
     "chequesReceived": "Cheques received",
     "chequesIssued": "Cheques given",
     "shelves": "Shelves",
-    "picking": "Pick and pack"
+    "picking": "Pick and pack",
+    "make": "Make goods",
+    "productionOrders": "Production orders",
+    "recipes": "Recipes",
+    "trace": "Trace a batch"
   },
   "roles": {
     "owner": "Owner",
@@ -312,7 +323,9 @@
       "stock_transfer": "Stock transfer",
       "stock_adjustment": "Stock adjustment",
       "transfer_invoice": "Tax invoice to own branch",
-      "pick_list": "Pick list"
+      "pick_list": "Pick list",
+      "production_order": "Production order",
+      "production_entry": "Production entry"
     }
   },
   "audit": {
@@ -457,7 +470,19 @@
       "every_days": "Days between two",
       "minimum": "At least",
       "language": "Language",
-      "fill_to": "Fill up to"
+      "fill_to": "Fill up to",
+      "is_on": "Switched on",
+      "version_no": "Version",
+      "unit_quantity": "Quantity",
+      "work_rate": "Own work per unit (₹)",
+      "entry_date": "Date",
+      "material_value": "Materials (₹)",
+      "work_value": "Own work (₹)",
+      "goods_value": "Finished goods (₹)",
+      "byproduct_value": "By-products (₹)",
+      "loss_value": "Loss (₹)",
+      "lost_quantity": "Spoiled",
+      "closes_order": "Closed the order"
     },
     "values": {
       "yes": "Yes",
@@ -482,7 +507,12 @@
       "refused": "Refused",
       "cancelling": "Being cancelled",
       "quotation": "Quotation",
-      "order": "Order"
+      "order": "Order",
+      "make": "Made",
+      "apart": "Taken apart",
+      "draft": "Draft",
+      "released": "Ready to start",
+      "started": "Started"
     },
     "tables": {
       "tenant": "company",
@@ -547,7 +577,12 @@
       "post_dated_cheque": "post-dated cheque",
       "shelf": "shelf",
       "warehouse_level": "minimum in a warehouse",
-      "pick_list": "pick list"
+      "pick_list": "pick list",
+      "production_setting": "production settings",
+      "recipe": "recipe",
+      "recipe_version": "version of a recipe",
+      "production_order": "production order",
+      "production_entry": "production entry"
     },
     "system": "The system"
   },
@@ -691,7 +726,15 @@
     "warehouseMinimum": "Keep at least",
     "fillTo": "Fill up to",
     "labelSize": "Paper in the printer",
-    "copies": "How many labels"
+    "copies": "How many labels",
+    "recipe": "Recipe",
+    "version": "Version",
+    "workRate": "Own work per unit (₹)",
+    "wastePercent": "Waste %",
+    "byproductRate": "Worth per unit (₹)",
+    "costShare": "Share of the cost %",
+    "finishBy": "Finish by",
+    "lostGoods": "Spoiled goods"
   },
   "hints": {
     "name": "Enter a name of 2 to 200 letters.",
@@ -833,7 +876,15 @@
     "warehouseMinimum": "Enter a number above zero.",
     "fillTo": "Enter a number not below the minimum.",
     "labelSize": "Choose the paper.",
-    "copies": "Enter 1 to 500."
+    "copies": "Enter 1 to 500.",
+    "recipe": "Choose a recipe that is in use.",
+    "version": "Choose one.",
+    "workRate": "Enter an amount like 2.50, or leave it empty.",
+    "wastePercent": "Enter 0 to 100.",
+    "byproductRate": "Enter an amount like 3.50.",
+    "costShare": "Enter 0 to 100.",
+    "finishBy": "Use the date of the order or later.",
+    "lostGoods": "Enter a number above zero, or leave it empty."
   },
   "masters": {
     "search": "Search",
@@ -1117,7 +1168,8 @@
       "gst_2b": "GST credit taken",
       "gst_setoff": "GST credit used",
       "tax_payment": "Tax payment",
-      "stock_transfer": "Goods to own branch"
+      "stock_transfer": "Goods to own branch",
+      "production": "Production"
     }
   },
   "reports": {
@@ -1232,7 +1284,8 @@
       "stock_count": "Stock count",
       "sales_invoice": "Sales invoice",
       "delivery": "Goods sent without invoice",
-      "sales_note": "Credit or debit note"
+      "sales_note": "Credit or debit note",
+      "production_entry": "Production order with a loss"
     },
     "reasons": {
       "payment_amount": "Large payment",
@@ -1307,7 +1360,8 @@
       "salespeople": "Salespeople and commission",
       "field": "Taking orders in the shop, from their own customers",
       "reminders": "Payment reminders to customers",
-      "picking": "Picking and packing"
+      "picking": "Picking and packing",
+      "production": "Making goods and production orders"
     },
     "actions": {
       "view": "See",
@@ -1322,7 +1376,8 @@
       "adjust": "Correct stock",
       "cancel": "Cancel",
       "export_all": "Take a full copy of all data",
-      "order": "Take orders"
+      "order": "Take orders",
+      "recipes": "Change recipes"
     }
   },
   "supplierBank": {
@@ -1359,7 +1414,10 @@
       "cancelled": "Cancelled",
       "posted": "Posted",
       "sent": "On the way",
-      "received": "Arrived"
+      "received": "Arrived",
+      "draft": "Draft",
+      "released": "Ready to start",
+      "started": "Started"
     },
     "onlyOpen": "Still open",
     "reference": "Reference",
@@ -1411,7 +1469,8 @@
       "stock_adjustment": "Adjustment",
       "delivery": "Delivery",
       "sales_invoice": "Sales invoice",
-      "credit_note": "Returned by customer"
+      "credit_note": "Returned by customer",
+      "production": "Production"
     },
     "cancelled": "cancelled",
     "days": "Expiring within",
@@ -1971,7 +2030,8 @@
     "features": {
       "approvals": "Approval rules",
       "bank_matching": "Bank matching",
-      "gst_matching": "Matching with GSTR-2B"
+      "gst_matching": "Matching with GSTR-2B",
+      "production": "Making goods and production orders"
     },
     "users": "Users",
     "usersHelp": "Your company has {now} now, with open invitations. Choose from {min} to {max}.",
@@ -2356,5 +2416,124 @@
     "beingPicked": "Being picked now:",
     "isReady": "Picked and ready to send:",
     "waitingGoods": "picked for orders: {quantity}"
+  },
+  "production": {
+    "setting": "Making goods",
+    "switch": "This company makes, packs or takes goods apart",
+    "switchHelp": "Adds recipes, Make goods, production orders and batch tracing to the menu.",
+    "findRecipe": "Find a recipe",
+    "findItem": "Find an item",
+    "make": "Make goods",
+    "makeEmpty": "Record here what you made, packed or took apart. Write a recipe first.",
+    "makeHelp": "How many of “{item}” do you make? The materials are filled in from the recipe.",
+    "apartHelp": "How many of “{item}” do you take apart? The parts are filled in from the recipe.",
+    "missing": "Not enough in this warehouse. Missing: {list}.",
+    "used": "Used",
+    "takenApart": "Batch that is taken apart",
+    "materials": "Materials",
+    "byproducts": "By-products",
+    "parts": "Parts",
+    "did": "What",
+    "roles": {
+      "material": "Used",
+      "returned": "Came back",
+      "product": "Made",
+      "byproduct": "By-product"
+    },
+    "apartRoles": {
+      "material": "Taken apart",
+      "returned": "Came back",
+      "product": "Part",
+      "byproduct": "Part"
+    },
+    "recipeRoles": {
+      "material": "Material",
+      "byproduct": "By-product",
+      "part": "Part"
+    },
+    "cost": {
+      "materials": "Materials",
+      "work": "Own work",
+      "byproducts": "By-products taken off",
+      "loss": "Loss",
+      "goods": "Cost of the finished goods",
+      "inWork": "Still in work"
+    },
+    "kinds": {
+      "make": "Make or pack",
+      "apart": "Take apart"
+    },
+    "addRecipe": "New recipe",
+    "changeRecipe": "Change recipe",
+    "recipeSaved": "Recipe saved.",
+    "showOff": "Also those switched off",
+    "recipesEmpty": "Write down what goes into the goods you make. For example 1 pouch and 500 g of tea for a pack.",
+    "version": "Version",
+    "versionOf": "{number}, {date}, {name}",
+    "makes": "For {quantity} {unit} of {item}",
+    "takesApart": "{quantity} {unit} of {item} becomes",
+    "workOf": "Own work: ₹{amount} per unit",
+    "workHelp": "Your own labour and machines. Leave it empty if you do not count them.",
+    "byproductHelp": "What else comes out, such as husk or cake. Its worth is taken off the cost of the goods.",
+    "shareHelp": "Say how much of the cost each part carries. Together they make 100.",
+    "sharesWrong": "The shares must add up to 100.",
+    "twice": "Each item can be in a recipe once, and the finished item cannot be in its own list.",
+    "recipeOn": "Recipe is in use",
+    "versionHelp": "Other quantities or materials make a new version. Orders that are open keep the old one.",
+    "addOrder": "New production order",
+    "changeOrder": "Change order",
+    "cancelOrder": "Cancel order",
+    "ordersEmpty": "For work that takes days: open an order, use materials, and take in the goods as they are finished.",
+    "materialsHelp": "You can change these for this order. The recipe stays as it is.",
+    "progress": "{made} of {quantity} {unit} finished.",
+    "finishBy": "finish by {date}",
+    "fromRecipe": "Recipe: {name}, version {version}",
+    "stageHelp": {
+      "draft": "A draft can still be changed. Release it when the work is certain.",
+      "released": "The materials are promised to this order. It starts when the first material is used.",
+      "started": "Record materials and finished goods as they come. Close the order with the last goods."
+    },
+    "release": "Release",
+    "released": "The order is released.",
+    "useMaterials": "Use materials",
+    "useHelp": "What leaves the warehouse for this order now. The rest of the plan is filled in.",
+    "bringBack": "Bring back materials",
+    "backHelp": "Materials that were not needed go back into the warehouse at the cost they left with.",
+    "comesBack": "Comes back",
+    "nothingEntered": "Enter how many come back.",
+    "finish": "Take in finished goods",
+    "finishHelp": "How many {unit} of “{item}” are finished now.",
+    "close": "This order is finished. Close it",
+    "closeHelp": "What the order still holds goes into the cost of these goods. If some were spoiled, enter how many, and their part becomes a loss. If nothing was made, leave the quantity empty.",
+    "unusedNote": "Not all planned materials were used. That is fine. If some were taken but are left over, bring them back before you close.",
+    "orderMissing": "Order what is missing",
+    "planned": "Planned",
+    "usedSoFar": "Used",
+    "stillNeeded": "Still needed",
+    "free": "Free here",
+    "short": "Missing",
+    "soFar": "So far",
+    "perUnit": "₹{amount} for each {unit}",
+    "entries": "What happened",
+    "spoiled": "Spoiled: {quantity} {unit}"
+  },
+  "trace": {
+    "help": "Find a batch to see what it was made from, what it went into, and which customers got it.",
+    "find": "Batch number or item",
+    "noBatch": "No batch, so not followed",
+    "customers": "Customers who got it",
+    "noCustomers": "No customer got it.",
+    "hiddenCustomers": "Your role does not show customers. Ask an owner or manager for the list.",
+    "inStock": "Still in stock",
+    "noStock": "Nothing of it is left.",
+    "wentInto": "Went into",
+    "wentNowhere": "Nothing was made with it.",
+    "madeFrom": "Made from",
+    "notMade": "It was not made here.",
+    "suppliers": "Bought from",
+    "noSuppliers": "No purchase is recorded.",
+    "returned": "Came back",
+    "documents": "Documents",
+    "note": "An order that used several batches counts as made from all of them. Goods that customers sent back are taken off."
   }
 }

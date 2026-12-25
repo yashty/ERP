@@ -34,6 +34,7 @@ function Shell({ children }: { children: ReactNode }) {
       (page) =>
         company &&
         (page.permission === null || can(page.permission)) &&
+        !('part' in page && !company.parts.includes(page.part)) &&
         !(page.key === 'billing' && company.account.state === 'off'),
     ),
   })).filter(({ pages }) => pages.length > 0);

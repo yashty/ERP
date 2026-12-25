@@ -28,7 +28,7 @@ export async function listDocuments(
     FROM (${select}) d
     LEFT JOIN document_number n ON n.tenant_id = ${tenantId}::uuid AND n.document_id = d.id
     WHERE (${partyId ?? null}::uuid IS NULL OR d.party_id = ${partyId ?? null}::uuid)
-      AND (${show} = 'all' OR d.state IN ('open', 'part', 'sent'))
+      AND (${show} = 'all' OR d.state IN ('open', 'part', 'sent', 'draft', 'released', 'started'))
       AND (${q} = '' OR d.name ILIKE ${likeText(q)} OR n.formatted ILIKE ${likeText(q)} OR d.reference ILIKE ${likeText(q)})
     ORDER BY d.date DESC, d.id DESC LIMIT ${PAGE + 1} OFFSET ${Number(after ?? 0)}`;
   return pageOf(options.showTotal ? rows : rows.map((row) => ({ ...row, total: null })), after);
@@ -48,6 +48,7 @@ type DocumentTable =
   | 'delivery'
   | 'sales_invoice'
   | 'sales_note'
+  | 'production_entry'
   | 'gst_setoff'
   | 'tax_payment';
 

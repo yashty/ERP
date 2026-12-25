@@ -35,6 +35,7 @@ export const STOCK_SOURCES = [
   'purchase_return',
   'stock_transfer',
   'stock_adjustment',
+  'production',
   'delivery',
   'sales_invoice',
   'credit_note',
