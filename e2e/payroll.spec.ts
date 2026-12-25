@@ -41,7 +41,7 @@ test('add staff, mark a month, have the salaries approved by someone else, pay t
   await settings.getByLabel('The company pays into the provident fund (PF)').check();
   await settings.getByLabel('PF number of the company').fill('MHBAN0012345000');
   await settings.getByLabel('The company pays ESI').check();
-  await settings.getByRole('button', { name: 'Save' }).click();
+  await settings.getByRole('button', { name: 'Save salary settings' }).click();
   await expect(page.getByRole('navigation', { name: 'Menu' }).getByRole('link', { name: 'Staff and salaries', exact: true })).toBeVisible();
 
   // Two people: one by bank with an allowance and an advance, one in cash.
@@ -171,7 +171,11 @@ test('add staff, mark a month, have the salaries approved by someone else, pay t
   await sunil.getByRole('button', { name: 'Approve' }).click();
   await sunil.getByRole('dialog').getByRole('button', { name: 'Approve' }).click();
   await expect(sunil.getByText('Approved.', { exact: true })).toBeVisible();
-  expect(await sunil.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  const fits = async () => expect(await sunil.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  await fits();
+  await sunil.getByRole('navigation', { name: 'Staff and salaries' }).getByRole('link', { name: 'Attendance' }).click();
+  await expect(sunil.getByLabel('Asha Patil, day 1', { exact: true })).toBeVisible();
+  await fits();
 
   // Pay by bank, then in cash.
   await page.reload();

@@ -124,10 +124,10 @@ function SettingForm({ setting, onDone }: { setting: PayrollSetting; onDone: (on
         </>
       ) : null}
       <ErrorNote error={error} />
-      {can('payroll.manage') ? (
+      {can('payroll.manage') && (values.on || setting.on) ? (
         <div>
           <button type="submit" disabled={busy}>
-            {t('app.save')}
+            {t('payroll.saveSetting')}
           </button>
         </div>
       ) : null}

@@ -312,6 +312,9 @@ Production has `production_setting`, `recipe`, `recipe_version`, `recipe_line`, 
 `production_entry` and `production_entry_line`. Versions and entries cannot be changed. See [ADR 0031](../adr/0031-production.md).
 Job work has `job_work_challan`, `job_work_return`, their lines, and `job_work_use`, which says which challan used materials went
 out with. See [ADR 0032](../adr/0032-job-work.md).
+Payroll has `payroll_setting`, `employee`, `salary_structure`, `attendance`, `leave_entry`, `staff_advance`, `staff_payment`,
+`pay_run`, `payroll_extra`, `payslip` and `payslip_line`. `payroll_rule_set` holds the rates and belongs to no company. An approved
+payslip cannot be changed. See [ADR 0033](../adr/0033-payroll.md).
 
 `ITEM_COST` and `STOCK_POSITION` are totals that a trigger writes in the same transaction
 as the movement. The app may not write to them. Closing a month recomputes them and

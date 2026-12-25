@@ -42,6 +42,8 @@ the customers given to them, and their own orders. The login must also be chosen
 | Stock adjustment and count | VCPAX | VCPAX | V | – | – | VC | V |
 | Recipes (`production.recipes`) | VC | VC | V | – | V | V | V |
 | Make goods, production orders, job work (`production.manage`), trace a batch (`production.view`) | VCPX | VCPX | V | – | V | VCPX | V |
+| Staff, attendance, pay runs, paying (`payroll.view`, `payroll.manage`) | VCPX | – | – | – | – | – | – |
+| Approve a pay run (`payroll.approve`) | A | – | – | – | – | – | – |
 | Manual journal | VCPAX | VA | VCPX | – | – | – | V |
 | Bank reconciliation | VCP | V | VCP | – | – | – | V |
 | Close period | VCP | – | VCP | – | – | – | V |
@@ -56,6 +58,8 @@ the customers given to them, and their own orders. The login must also be chosen
 
 With `billing.*` and `support.*` as the names in the code. Support staff who were let in can only read.
 
+- Only the owner sees pay, until an owner gives a role the right under Roles. Whoever sent a pay run cannot approve it, not even an
+  owner. Support staff who were let in do not see pay either.
 - An Excel import also needs the right to change that list. An Accountant can import customers
   and suppliers, but not items. Credit columns need the credit right.
 - A party that is both customer and supplier can be changed only by someone with both rights.

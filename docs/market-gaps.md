@@ -29,7 +29,7 @@ search did not show it, **not** that it is missing. Try the products, or ask thr
 | Making goods, recipes, tracing a batch | Yes, since this review | ? | ? | ? | ? | ? |
 | Goods sent to a job worker | Yes, since this review. With GST it waits for a CA. ITC-04 as a list to copy | ? | ? | ? | ? | ? |
 | TDS | Recorded only | Yes | Yes | ? | ? | ? |
-| Payroll | No | Yes | In higher editions | ? | ? | ? |
+| Payroll | Yes, since this review. It waits for rates a CA has signed. Returns are not filed | Yes | In higher editions | ? | ? | ? |
 | Several GSTINs in one company | Yes, since this review. Taxed transfers between them wait for a CA | ? | ? | ? | ? | ? |
 
 ## Prices to compare with
@@ -73,7 +73,7 @@ As quoted, without GST where the source says so. Resellers disagree, so ask befo
 
 ### Leave out for now
 
-Payroll, fixed assets, budgets, cost centres, many currencies. Few distributors of this size choose a product for them, and
+Fixed assets, budgets, cost centres, many currencies. Few distributors of this size choose a product for them, and
 "Export to Tally" covers their accountant.
 
 ## Where we are strong

@@ -152,7 +152,7 @@
     "code_taken": "Another employee has this code.",
     "not_leaving": "Enter the last day of this person first.",
     "attendance_sheet": "This is not the attendance sheet of this month. Download the sheet here and fill it in.",
-    "office_number_missing": "Enter the PF or ESI number of the company first, under Company."
+    "office_number_missing": "The UAN or ESI number of these people is missing. Enter it under Staff, then make the file again."
   },
   "auth": {
     "password": "Password",
@@ -1518,7 +1518,8 @@
     "not_enough_stock": "{name}: only {left} there",
     "quantity_left": "{name}: only {left} left",
     "total_differs": "The lines add up to ₹{left}",
-    "gst_rate_missing": "{name}"
+    "gst_rate_missing": "{name}",
+    "office_number_missing": "{left}"
   },
   "documents": {
     "states": {
@@ -2936,6 +2937,7 @@
       "advance_return": "Advance came back",
       "office": "Dues"
     },
-    "nothingDue": "Nothing due"
+    "nothingDue": "Nothing due",
+    "saveSetting": "Save salary settings"
   }
 }

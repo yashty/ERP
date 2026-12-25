@@ -60,6 +60,11 @@ browser; the rest must stay usable there but are designed for a desktop.
 | Job work | Send goods with a challan, see what is out and until when, goods back unused, list for ITC-04 | later | ✓ |
 | Recipes | Write recipes; look at earlier versions | later | |
 | Trace a batch | See its materials, and every customer who got it | later | ✓ |
+| **Staff and salaries** (hidden until switched on) | | | |
+| Staff | People, their salaries, leave, advances, payslips, and what is owed when they leave | later | |
+| Attendance | Mark a month by keyboard, or bring it in from Excel | later | |
+| Pay runs | Check a month, have it approved, pay it, print payslips | later | ✓ |
+| PF, ESI and tax dues | What is owed to each office, the files for them, and all payments | later | |
 | **GST** | | | |
 | E-invoice and e-way bill queue | See failures in plain words; fix or retry | 5 | |
 | GSTR-1, GSTR-3B | Review, drill down, export | 5 | |

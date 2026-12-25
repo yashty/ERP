@@ -118,6 +118,24 @@ the cost in the started orders. The job worker's bill then posts like a bill for
 and a difference changes the value of the goods. See [ADR 0032](../adr/0032-job-work.md).
 Releasing or cancelling an order posts nothing.
 
+## Payroll
+
+Not reviewed by a chartered accountant yet. See [ADR 0033](../adr/0033-payroll.md) and [payroll rules](../payroll-rules.md).
+
+| # | Document | Debit | Credit |
+|---|---|---|---|
+| Y1 | Pay run approved | Salaries from pay runs; Employer's PF and ESI, with the PF insurance and administration charge | Salaries payable; PF, ESI, professional tax and TDS payable; Staff advances, for what is taken back |
+| Y2 | Salaries paid | Salaries payable | Bank or Cash |
+| Y3 | Advance given | Staff advances | Bank or Cash |
+| | Money came back from an advance | Bank or Cash | Staff advances |
+| | Advance from before this software was used | Staff advances | Opening balance difference |
+| Y4 | Paid to the PF, ESI or a tax office | PF, ESI, professional tax or TDS payable | Bank or Cash |
+
+Y1 is one entry with totals only, so nobody reads one person's salary from the accounts. If one person alone is paid, the entry shows
+that amount, but no name. **A deduction the company agreed with a person**, such as rent for a room, makes the salary expense
+smaller. There is no account of its own for money that has to be passed on, such as an insurance premium: enter that by journal.
+A pay run nobody was paid from can be cancelled, which reverses Y1. After that, a mistake becomes a line in the next month.
+
 ## Bank, tax and close
 
 | # | Document | Debit | Credit |

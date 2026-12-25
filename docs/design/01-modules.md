@@ -14,6 +14,7 @@ touches the database).
 | sales | quotation, sales order, pick list, boxes, delivery, invoice, credit note, debit note, credit-limit check | `postInvoice`, `postCreditNote` | Same |
 | inventory | stock movements, stock positions, batches, transfers, adjustments, counts, costing | `issue`, `receive`, `revalue`, `getAvailability` | Know about invoices or tax |
 | production | recipes, Make goods, production orders, work in progress, goods with job workers | `doneWork`: what a job worker may bill | Set the cost of goods other than what it made |
+| payroll | employees, salaries, attendance, leave, advances, pay runs, payslips, payments to staff and offices | none: only its own pages | Show one person's pay outside its own pages and files |
 | accounting | accounts, journals, periods, open items, receipts, payments, bank reconciliation | `postJournal`, `openItem`, `allocate`, `assertPeriodOpen` | Decide which accounts a sale uses without a posting rule |
 | tax | rates, place of supply, tax calculation, GSTR data, 2B reconciliation, e-invoice, e-way bill | `calculate`, `submitEInvoice` | Post stock |
 | reporting | read-only report queries, exports, Tally export, global search, tracing of batches | `runReport`, `requestExport` | Write business data |
@@ -42,6 +43,9 @@ flowchart TD
   production --> masters
   production --> tax
   procurement --> production
+  payroll --> accounting
+  payroll --> masters
+  payroll -. "commission" .-> reporting
   inventory --> accounting
   accounting --> masters
   inventory --> masters

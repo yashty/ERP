@@ -152,7 +152,7 @@
     "code_taken": "यह कोड किसी और कर्मचारी का है।",
     "not_leaving": "पहले इस व्यक्ति का आखिरी दिन भरें।",
     "attendance_sheet": "यह इस महीने की हाज़िरी शीट नहीं है। शीट यहाँ से डाउनलोड करके भरें।",
-    "office_number_missing": "पहले कंपनी पेज पर कंपनी का PF या ESI नंबर भरें।"
+    "office_number_missing": "इन लोगों का UAN या ESI नंबर नहीं भरा है। स्टाफ पेज पर भरें, फिर फ़ाइल दोबारा बनाएँ।"
   },
   "auth": {
     "password": "पासवर्ड",
@@ -1518,7 +1518,8 @@
     "not_enough_stock": "{name}: सिर्फ़ {left} है",
     "quantity_left": "{name}: सिर्फ़ {left} बाकी",
     "total_differs": "लाइनों का जोड़ ₹{left} है",
-    "gst_rate_missing": "{name}"
+    "gst_rate_missing": "{name}",
+    "office_number_missing": "{left}"
   },
   "documents": {
     "states": {
@@ -2936,6 +2937,7 @@
       "advance_return": "एडवांस वापस आया",
       "office": "बकाया"
     },
-    "nothingDue": "कुछ बकाया नहीं"
+    "nothingDue": "कुछ बकाया नहीं",
+    "saveSetting": "वेतन की सेटिंग सेव करें"
   }
 }

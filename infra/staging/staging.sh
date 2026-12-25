@@ -5,6 +5,7 @@
 #   infra/staging/staging.sh check | restore-test | logs [program]
 #   infra/staging/staging.sh staff add <email> "<name>"  who may use the staff console
 #   infra/staging/staging.sh rules <file>                GST rules that a CA signed
+#   infra/staging/staging.sh payroll-rules <file>        salary rates that a CA signed
 set -euo pipefail
 cd "$(dirname "$0")"
 umask 077
@@ -120,5 +121,5 @@ case "${1:-}" in
     [ -f "${2:-}" ] || stop "Usage: $0 payroll-rules <file, with its full path>"
     dc run --rm -T tools sh -c 'cat > /tmp/rules.json && node apps/api/dist/load-payroll-rules.js /tmp/rules.json' < "$2"
     ;;
-  *) sed -n '2,8p' "$(basename "$0")" | sed 's/^# \{0,1\}//'; exit 1 ;;
+  *) sed -n '2,9p' "$(basename "$0")" | sed 's/^# \{0,1\}//'; exit 1 ;;
 esac

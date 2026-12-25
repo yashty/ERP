@@ -77,6 +77,7 @@ e-invoice provider (12) and prices (17).
 - Goods sent between two GSTINs of one company: which value to use, and T40 to T45.
 - Rounding the invoice total to a whole rupee, with tax kept in paise per line.
 - Reversing GST credit on lost, expired and free-sample goods.
+- The [payroll rules](../payroll-rules.md), and a sheet of twelve months for 50 people to compare with.
 
 ## For a lawyer
 
@@ -86,6 +87,8 @@ e-invoice provider (12) and prices (17).
 - **Deletion against retention:** tax and company law require books to be kept for
   years. The design blanks out personal details that are no longer needed but keeps
   the financial record. Is that enough?
+- **Staff data:** employees' pay, bank accounts, PAN and attendance are kept for a company. What notice must it give them, may it keep
+  the data after they leave, and for how long?
 - **After cancellation:** how long do we keep a tenant's data, and who is
   responsible for statutory retention?
 - Terms of service, liability for wrong tax figures, support-access consent wording,

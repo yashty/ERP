@@ -4,7 +4,7 @@ import { type ReactNode, useEffect, useRef } from 'react';
 import type { ApiError } from '../lib/api.ts';
 
 /** Errors that can say what is short, and by how much. */
-const DETAILED = ['not_enough_stock', 'quantity_left', 'total_differs', 'gst_rate_missing'] as const;
+const DETAILED = ['not_enough_stock', 'quantity_left', 'total_differs', 'gst_rate_missing', 'office_number_missing'] as const;
 
 export function ErrorNote({ error, onRetry }: { error?: ApiError | undefined; onRetry?: () => void }) {
   const t = useTranslations();
@@ -16,7 +16,7 @@ export function ErrorNote({ error, onRetry }: { error?: ApiError | undefined; on
       {detail && error.fields.length > 0 ? (
         <ul>
           {error.fields.map(({ path, message }) => (
-            <li key={path}>{t(`errorDetails.${detail}`, { name: path, left: message })}</li>
+            <li key={`${path} ${message}`}>{t(`errorDetails.${detail}`, { name: path, left: message })}</li>
           ))}
         </ul>
       ) : null}

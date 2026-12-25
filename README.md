@@ -10,7 +10,8 @@ companies use it is in the [pilot guide](docs/pilot.md).
 
 **Not ready for real invoices.** GST rates and rules come from a file that a CA must confirm, and
 none exists yet: see [tax rules](docs/tax-rules.md). E-invoices go to a test provider only. The Tally
-files have not been tried in a real Tally, and payment not with the real Razorpay.
+files have not been tried in a real Tally, and payment not with the real Razorpay. Salaries wait for rates that
+a CA has signed too: see [payroll rules](docs/payroll-rules.md).
 
 ## Run it
 
@@ -97,7 +98,7 @@ as root. [Backup](docs/backup.md).
 - Every company endpoint is tested with another company's ids.
 - No floating-point columns.
 - New migrations keep the release before them working.
-- GST rules marked as made up are refused in production.
+- GST rules and salary rates marked as made up are refused in production.
 - Modules import each other only as [allowed](docs/design/01-modules.md).
 - English and Hindi have the same messages.
 
@@ -110,6 +111,7 @@ as root. [Backup](docs/backup.md).
 - [Screens](docs/design/05-screens.md)
 - [Open questions](docs/design/06-open-questions.md)
 - [Tax rules and sources](docs/tax-rules.md)
+- [Payroll rules and sources](docs/payroll-rules.md)
 - [Runbook: set up, release, roll back, alerts](docs/runbook.md)
 - [Staging on one server](docs/staging.md)
 - [Backup and restore](docs/backup.md)

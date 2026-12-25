@@ -20,6 +20,7 @@ For a lawyer and for whoever runs the service. The law meant here is the Digital
 | Audit log | PostgreSQL | Not deleted. See question 2 |
 | Reminders to customers, with their email or number | `payment_reminder` | Not deleted. See question 2 |
 | Customers' names, towns, phone numbers and prices, for orders without internet | On the phone of who takes orders | Until sign-out; not used after three days without the server |
+| Employees: name, phone, pay, attendance, leave, UAN and ESI number; bank account and PAN encrypted. Aadhaar is never asked for | `employee`, `payslip` and others | Not deleted. See question 13 |
 | Photos of supplier bills, and what was read from them | `bill_photo` | Until the bill is saved, 30 days at most |
 | Uploaded Excel lines | `import_row` | 90 days |
 | Export files | `export_file` | 7 days |
@@ -69,3 +70,5 @@ For a lawyer and for whoever runs the service. The law meant here is the Digital
 11. May photos of supplier bills go to an AI company outside India, on the owner's agreement alone? What must the
     contract with it say about keeping them and about training?
 12. Do we need a data protection officer, and what do we do about users under 18?
+13. Employees' data: which notice must the company give, how long must wage records be kept, and when must bank account and PAN be deleted
+    after someone leaves?
