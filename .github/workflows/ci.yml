@@ -100,3 +100,24 @@ jobs:
         run: |
           docker compose up -d --wait postgres
           docker run --rm --network host erp-migrate
+
+  # The same script and images that make the staging server, from nothing.
+  staging:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - run: infra/staging/staging.sh setup localhost
+      - uses: actions/setup-node@v4
+        with: { node-version-file: .nvmrc, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Emails go to the browser tests, on the address of this machine
+        run: |
+          echo 'SMTP_URL=smtp://172.17.0.1:1025' >> infra/staging/.env
+          BUILD=no infra/staging/staging.sh update
+      - name: Sign up, make an invoice, print it, take orders without internet
+        run: npx playwright test -c e2e/staging.config.ts sales.spec ordering.spec -g "GST invoice in under|orders from the shop"
+      - run: infra/staging/staging.sh restore-test
+      - if: failure()
+        run: infra/staging/staging.sh logs

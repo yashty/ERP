@@ -110,6 +110,7 @@ as root. [Backup](docs/backup.md).
 - [Open questions](docs/design/06-open-questions.md)
 - [Tax rules and sources](docs/tax-rules.md)
 - [Runbook: set up, release, roll back, alerts](docs/runbook.md)
+- [Staging on one server](docs/staging.md)
 - [Backup and restore](docs/backup.md)
 - [Security checklist](docs/security-checklist.md)
 - [Privacy and retention](docs/privacy.md)

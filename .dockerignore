@@ -3,7 +3,7 @@
 **/dist
 **/.next
 **/generated
-.env*
-!.env.example
+**/.env*
+!**/.env.example
 test-results
 playwright-report

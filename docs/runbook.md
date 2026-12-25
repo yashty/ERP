@@ -19,7 +19,8 @@ start when a needed one is missing.
 
 ## Set up staging or production
 
-Staging is the same as production, smaller, with its own secrets, made-up data and Razorpay's test mode.
+**For staging, one script does all of this on one server: [staging](staging.md).** It has its own secrets, made-up data and
+Razorpay's test mode. By hand, and for production:
 
 1. As the database superuser, run `infra/postgres/roles.sql`, then **give each role a new password**.
 2. Create the database, owned by `erp_owner`.

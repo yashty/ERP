@@ -1,0 +1,7 @@
+# Gets and renews the certificate by itself, and sends http to https.
+{$DOMAIN} {
+	encode zstd gzip
+	# Staging must not turn up in a search.
+	header X-Robots-Tag "noindex, nofollow"
+	reverse_proxy web:3000
+}
