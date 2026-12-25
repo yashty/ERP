@@ -42,7 +42,7 @@ without goods, and claims. **Numbers 1 to 6 will probably be met in the first we
 | 10 | **Small suppliers** (Udyam) who must be paid within 15 or 45 days, or the expense counts only when paid | No mark on the supplier, no list | Code |
 | 11 | **Warning when selling below cost** | Only a discount off the list price is checked. Without a list price, goods that cost ₹50 were sold at ₹1 without a word | Tried |
 | 12 | **Orders that are late,** from suppliers and to customers, as a list with dates and quantities | Open orders are listed, but no report shows what is late | Code |
-| 13 | **Change an order** after saving | Cancel or close it, and enter it again | Tried for purchases, code for sales |
+| 13 | **Change an order** after saving | Cancel or close it, and enter it again | Code |
 | 14 | **Files kept with a document,** such as the supplier's bill | Photos are erased after 30 days at the latest | Code |
 | 15 | **GST credit given back** when a supplier is not paid within 180 days | Known, T19 in [tax rules](tax-rules.md) | Code |
 
