@@ -202,7 +202,8 @@
     "balanceSheet": "Balance sheet",
     "billing": "Plan and payment",
     "support": "Support access",
-    "schemes": "Schemes"
+    "schemes": "Schemes",
+    "salespeople": "Salespeople"
   },
   "roles": {
     "owner": "Owner",
@@ -401,7 +402,8 @@
       "buy_quantity": "When this many are bought",
       "free_quantity": "Free quantity",
       "valid_from": "From",
-      "valid_to": "To"
+      "valid_to": "To",
+      "commission": "Commission %"
     },
     "values": {
       "yes": "Yes",
@@ -483,7 +485,9 @@
       "subscription": "Subscription",
       "support_access": "Support access",
       "support_visit": "Visit by support",
-      "scheme": "Scheme"
+      "scheme": "Scheme",
+      "salesperson": "Salesperson",
+      "route": "Route"
     },
     "system": "The system"
   },
@@ -607,7 +611,11 @@
     "buyQuantity": "When this many are bought",
     "schemeKind": "The customer gets",
     "freeItem": "Free item",
-    "freeQuantity": "Free quantity"
+    "freeQuantity": "Free quantity",
+    "salesperson": "Salesperson",
+    "route": "Route or area",
+    "commission": "Commission %",
+    "login": "Login"
   },
   "hints": {
     "name": "Enter a name of 2 to 200 letters.",
@@ -729,7 +737,11 @@
     "buyQuantity": "Enter a quantity above zero that fits the unit.",
     "schemeKind": "Choose one.",
     "freeItem": "Choose the item that is free.",
-    "freeQuantity": "Enter a quantity above zero that fits the unit."
+    "freeQuantity": "Enter a quantity above zero that fits the unit.",
+    "salesperson": "Choose a salesperson from your list.",
+    "route": "Choose a route from your list.",
+    "commission": "Enter 0 to 100.",
+    "login": "Choose someone who works here and is not another salesperson."
   },
   "masters": {
     "search": "Search",
@@ -1198,7 +1210,8 @@
       "credit_notes": "Credit and debit notes",
       "gst": "GST",
       "billing": "Plan and payment",
-      "support": "Support access"
+      "support": "Support access",
+      "salespeople": "Salespeople and commission"
     },
     "actions": {
       "view": "See",
@@ -1680,7 +1693,9 @@
       "money_register": "Money received and paid",
       "stock_value": "Stock value",
       "stock_summary": "Stock in and out",
-      "slow_items": "Slow items"
+      "slow_items": "Slow items",
+      "sales_by_salesperson": "Sales by salesperson",
+      "sales_by_route": "Sales by route"
     },
     "about": {
       "sales_register": "Every invoice, credit note and debit note.",
@@ -1693,7 +1708,9 @@
       "money_register": "Every receipt and payment that was not cancelled.",
       "stock_value": "What your stock cost, on any day.",
       "stock_summary": "Opening stock, what came in, what went out, and what is left.",
-      "slow_items": "Items in stock that have not sold for the longest time."
+      "slow_items": "Items in stock that have not sold for the longest time.",
+      "sales_by_salesperson": "What each person sold less returns, the money that came in for their invoices, and their commission.",
+      "sales_by_route": "Sales less returns, by the route each customer is on now."
     },
     "columns": {
       "date": "Date",
@@ -1723,7 +1740,12 @@
       "out": "Out",
       "closing": "Closing",
       "lastSold": "Last sold",
-      "days": "Days since"
+      "days": "Days since",
+      "salesperson": "Salesperson",
+      "route": "Route",
+      "customers": "Customers",
+      "collected": "Money received",
+      "commission": "Commission"
     }
   },
   "exports": {
@@ -1909,5 +1931,18 @@
     "offerDiscount": "{discount}% off from {buy} {unit}",
     "offerSame": "Buy {buy} {unit}, get {free} free",
     "offerOther": "Buy {buy} {unit}, get {free} {freeUnit} of {item} free"
+  },
+  "salespeople": {
+    "help": "Who sells for you. Give each customer a salesperson, and every sale counts for them by itself.",
+    "add": "Add salesperson",
+    "commissionNote": "Percent of what they sold before GST, less returns. It is shown in the report and not paid or booked by itself.",
+    "noLogin": "No login",
+    "loginNote": "To take orders on their phone. Invite them under Users first.",
+    "nobody": "Nobody",
+    "noRoute": "No route",
+    "routes": "Routes and areas",
+    "routesHelp": "Give each customer a route to see sales by route.",
+    "addRoute": "Add route",
+    "soldBy": "Sold by {name}"
   }
 }

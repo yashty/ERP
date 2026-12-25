@@ -79,6 +79,7 @@ const SCHEME = {
   name: 'Taken over', itemId: NIL, buyQuantity: '1', freeItemId: NIL, freeQuantity: '1', discount: null, priceListId: null,
   validFrom: TODAY, validTo: null, isActive: true,
 };
+const SALESPERSON = { name: 'Taken over', phone: null, userId: null, commission: '0', isActive: true };
 const CANCEL = { date: TODAY, reason: 'Taken over' };
 const UPLOADS: Record<string, string | undefined> = {
   [`post ${C}/bank-statements`]: `bank-statements?accountId=${NIL}&fileName=a.xlsx`,
@@ -112,6 +113,10 @@ const BODIES: Record<string, object> = {
   [`post ${C}/price-lists`]: { name: 'Taken over', isActive: true },
   [`put ${C}/price-lists/{priceListId}`]: { name: 'Taken over', isActive: true, rowVersion: 1 },
   [`put ${C}/price-lists/{priceListId}/prices/{itemId}`]: { price: '1' },
+  [`post ${C}/routes`]: { name: 'Taken over', isActive: true },
+  [`put ${C}/routes/{routeId}`]: { name: 'Taken over', isActive: true, rowVersion: 1 },
+  [`post ${C}/salespeople`]: SALESPERSON,
+  [`put ${C}/salespeople/{salespersonId}`]: { ...SALESPERSON, rowVersion: 1 },
   [`post ${C}/schemes`]: SCHEME,
   [`put ${C}/schemes/{schemeId}`]: { ...SCHEME, rowVersion: 1 },
   [`post ${C}/schemes/apply`]: { partyId: NIL, date: TODAY, lines: [GOODS] },
@@ -210,6 +215,8 @@ const TABLES = [
   'price_list',
   'price_list_line',
   'scheme',
+  'route',
+  'salesperson',
   'party',
   'party_address',
   'import_job',
@@ -309,8 +316,10 @@ beforeAll(async () => {
   const priceListId = await made('price-lists', { name: 'Secret prices', isActive: true });
   await bob.send('put', `/companies/${companyB}/price-lists/${priceListId}/prices/${itemId}`, { price: '9' }).expect(200);
   const schemeId = await made('schemes', { ...SCHEME, name: 'Secret scheme', itemId, freeItemId: itemId, priceListId });
+  const routeId = await made('routes', { name: 'Secret route', isActive: true });
+  const salespersonId = await made('salespeople', { ...SALESPERSON, name: 'Secret seller', userId: bob.userId });
   const partyId = await made('parties', {
-    ...PARTY, name: 'Secret customer', priceListId, addresses: [{ label: 'Main', ...PLACE, line2: null, city: 'Pune' }],
+    ...PARTY, name: 'Secret customer', priceListId, salespersonId, routeId, addresses: [{ label: 'Main', ...PLACE, line2: null, city: 'Pune' }],
   });
   await bob
     .send('put', `/companies/${companyB}/details`, { ...DETAILS, gstScheme: 'unregistered', rowVersion: 1 })
@@ -379,7 +388,7 @@ beforeAll(async () => {
   });
   // B sells with GST, under the made-up rules.
   const s = await Seller.of(b);
-  const buyer = await s.registered('Secret buyer');
+  const buyer = await s.registered('Secret buyer', '27', { salespersonId, routeId });
   await s.rate(goods.itemId);
   const sale = { date: TODAY, partyId: buyer, warehouseId, reference: 'Secret', lines: [{ ...line, quantity: '1', price: '20' }] };
   const setting = await b.get<{ rowVersion: number }>('sales-settings');
@@ -423,6 +432,8 @@ beforeAll(async () => {
     itemId,
     priceListId,
     schemeId,
+    routeId,
+    salespersonId,
     partyId,
     importId,
     orderId: order.id,

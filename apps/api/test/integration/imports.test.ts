@@ -204,6 +204,19 @@ describe('importing customers and suppliers', () => {
     expect(errorCode(res)).toBe('validation_failed');
     expect(errorCode(await upload(clerk, company, 'items', await makeExcel(file)))).toBe('forbidden');
   });
+
+  it('finds the salesperson and the route by name', async () => {
+    await newCompany();
+    await owner.send('post', `${base()}/salespeople`, { name: 'Sunil', phone: null, userId: null, commission: '0', isActive: true }).expect(201);
+    await owner.send('post', `${base()}/routes`, { name: 'Station road', isActive: true }).expect(201);
+    const job = await start('customers', [['Name', 'Salesperson', 'Route'], ['Asha Stores', 'sunil', 'STATION ROAD'], ['Meena', 'Nobody we know', '']]);
+    await map(job);
+    expect(await problems(job)).toEqual({ 3: ['salesperson:unknown'] });
+    await fix(job, 3, { skip: true }).expect(200);
+    await finish(job);
+    const rows = await asTenant(company, null, `SELECT p.name, s.name AS seller, r.name AS route FROM party p JOIN salesperson s ON s.id = p.salesperson_id JOIN route r ON r.id = p.route_id`);
+    expect(rows).toEqual([{ name: 'Asha Stores', seller: 'Sunil', route: 'Station road' }]);
+  });
 });
 
 describe('uploading', () => {

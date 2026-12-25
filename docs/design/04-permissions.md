@@ -15,6 +15,7 @@ person can hold several roles.
 | Approval limits | VC | V | V | – | – | – | V |
 | Customers | VC | VC | VC | VC | – | V | V |
 | Customer credit limit | VC | VC | V | V | – | – | V |
+| Salespeople, routes, commission | VC | VC | V (no commission) | V (no commission) | – | – | V (no commission) |
 | Suppliers | VC | VC | VC | – | VC | V | V |
 | Supplier bank details | VCA | VA | VC | – | – | – | V |
 | Items and price lists | VC | VC | V | V | VC | V | V |

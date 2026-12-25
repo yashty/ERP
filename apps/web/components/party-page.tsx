@@ -8,6 +8,8 @@ import {
   type PartyKind,
   partyInputSchema,
   type PriceList,
+  type Route,
+  type Salesperson,
   stateOfGstin,
 } from '@erp/shared';
 import { useTranslations } from 'next-intl';
@@ -127,11 +129,17 @@ const EMPTY_ADDRESS: PartyAddress = {
   pincode: null,
 };
 
+/** What can still be chosen, and what was chosen before. */
+const optionsOf = (rows: { id: string; name: string; isActive: boolean }[], chosen: string | null) =>
+  rows.filter((row) => row.isActive || row.id === chosen).map(({ id, name }) => ({ value: id, label: name }));
+
 function PartyForm({ party, kind, onDone }: DialogProps & { party?: Party }) {
   const t = useTranslations();
   const { path, can } = useCompany();
   const { busy, error, run } = useChange();
   const lists = useLoad<PriceList[]>(`${path}/price-lists`);
+  const salespeople = useLoad<Salesperson[]>(can('customers.view') ? `${path}/salespeople` : null);
+  const routes = useLoad<Route[]>(can('customers.view') ? `${path}/routes` : null);
   const form = useForm({
     name: party?.name ?? '',
     isCustomer: party?.isCustomer ?? kind === 'customer',
@@ -142,6 +150,8 @@ function PartyForm({ party, kind, onDone }: DialogProps & { party?: Party }) {
     phone: party?.phone ?? '',
     email: party?.email ?? '',
     priceListId: party?.priceListId ?? null,
+    salespersonId: party?.salespersonId ?? null,
+    routeId: party?.routeId ?? null,
     addresses: party?.addresses.length ? party.addresses : [EMPTY_ADDRESS],
     isActive: party?.isActive ?? true,
     creditLimit: party?.credit?.limit ?? '',
@@ -216,12 +226,30 @@ function PartyForm({ party, kind, onDone }: DialogProps & { party?: Party }) {
             <SelectField
               name="priceList"
               value={values.priceListId}
-              options={(lists.data ?? [])
-                .filter((list) => list.isActive || list.id === values.priceListId)
-                .map((list) => ({ value: list.id, label: list.name }))}
+              options={optionsOf(lists.data ?? [], values.priceListId)}
               empty={t('parties.standardPrices')}
               onEmpty={() => set({ priceListId: null })}
               onPick={(priceListId) => set({ priceListId })}
+            />
+          ) : null}
+          {values.isCustomer && salespeople.data?.length ? (
+            <SelectField
+              name="salesperson"
+              value={values.salespersonId}
+              options={optionsOf(salespeople.data, values.salespersonId)}
+              empty={t('salespeople.nobody')}
+              onEmpty={() => set({ salespersonId: null })}
+              onPick={(salespersonId) => set({ salespersonId })}
+            />
+          ) : null}
+          {values.isCustomer && routes.data?.length ? (
+            <SelectField
+              name="route"
+              value={values.routeId}
+              options={optionsOf(routes.data, values.routeId)}
+              empty={t('salespeople.noRoute')}
+              onEmpty={() => set({ routeId: null })}
+              onPick={(routeId) => set({ routeId })}
             />
           ) : null}
         </div>

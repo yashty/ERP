@@ -51,6 +51,8 @@ export type SalePrice = z.infer<typeof salePriceSchema>;
 
 // Quotations and orders -------------------------------------------------------------------
 
+/** Leave out for the one of the order or the customer. `null`: nobody. */
+const salespersonId = id.nullable().optional();
 const orderLine = z.strictObject({
   itemId: id,
   unitId: id,
@@ -81,6 +83,7 @@ export const createSalesOrderSchema = z
     dueDate: dateSchema.nullable(),
     reference: documentTextSchema(50),
     notes: documentTextSchema(500),
+    salespersonId,
     lines: z.array(orderLine).min(1).max(200),
   })
   .refine((o) => o.dueDate === null || o.dueDate >= o.date, { path: ['dueDate'], message: 'Before the date' })
@@ -97,6 +100,8 @@ export const salesOrderSchema = z.object({
   warehouse: z.string(),
   dueDate: dateSchema.nullable(),
   reference: z.string().nullable(),
+  salesperson: z.string().nullable(),
+  salespersonId: id.nullable(),
   total: money,
   lines: z.array(z.object({ ...lineHead, price: money, discount: money, amount: money, free: z.boolean(), pending: z.string(), trackBatch: z.boolean() })),
 });
@@ -168,6 +173,7 @@ const invoiceFields = {
   /** That address belongs to someone else, who gets the goods on the customer's word. */
   sentToAnother: z.boolean(),
   charges: moneySchema.default('0.00'),
+  salespersonId,
   lines: z
     .array(
       orderLine.extend({
@@ -221,6 +227,7 @@ export const salesInvoiceSchema = z.object({
   seller: address,
   billTo: address,
   shipTo: address.nullable(),
+  salesperson: z.string().nullable(),
   ruleSet: z.string().nullable(),
   placeOfSupply: z.enum(STATE_CODES).nullable(),
   goodsTotal: money,

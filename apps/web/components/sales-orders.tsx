@@ -48,7 +48,7 @@ function View({ id, onClose, onDone }: ViewProps) {
     return (
       <SalesOrderDialog
         kind={task === 'order' ? 'order' : order.kind}
-        start={{ party: { id: order.partyId, name: order.party }, lines, ...(task === 'order' ? { quotationId: order.id } : {}) }}
+        start={{ party: { id: order.partyId, name: order.party }, lines, ...(task === 'order' ? { quotationId: order.id, salespersonId: order.salespersonId } : {}) }}
         onClose={onClose}
         onDone={onDone}
       />
@@ -86,6 +86,7 @@ function View({ id, onClose, onDone }: ViewProps) {
           <>
             {order.dueDate ? <p>{t(isOrder ? 'sales.wanted' : 'sales.valid', { date: format.date(order.dueDate) })}</p> : null}
             {order.quotation ? <p>{t('sales.fromQuotation', { number: order.quotation })}</p> : null}
+            {order.salesperson ? <p>{t('salespeople.soldBy', { name: order.salesperson })}</p> : null}
             <LinesTable
               lines={order.lines}
               name={(line) => line.item}

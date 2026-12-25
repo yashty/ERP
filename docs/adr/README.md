@@ -25,3 +25,4 @@
 | [0019](0019-operations-and-privacy.md) | Clean-up, monitoring and privacy |
 | [0020](0020-load-and-restore.md) | Proof of speed and of the backup |
 | [0021](0021-free-goods-and-schemes.md) | Free goods and schemes |
+| [0022](0022-salespeople-and-routes.md) | Salespeople, routes and commission |

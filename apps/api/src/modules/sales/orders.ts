@@ -19,7 +19,7 @@ import { AppError, notFound } from '../../kernel/errors.ts';
 import { issueNumber } from '../../kernel/numbering.ts';
 import { onRecordCheck, postJournalIfAny } from '../accounting/index.ts';
 import { chooseBatches, onPromised, planStock, undoPosted } from '../inventory/index.ts';
-import { type ItemLine, readItemLines, readParty, readWarehouse } from '../masters/index.ts';
+import { type ItemLine, readItemLines, readParty, readWarehouse, salespersonFor } from '../masters/index.ts';
 import { creditProblems, promisedAt, TAKEN } from './terms.ts';
 
 type Decimal = ReturnType<typeof decimal>;
@@ -31,8 +31,9 @@ onPromised((ctx, itemIds) => promisedAt(ctx, itemIds, null));
 
 export async function createOrder(ctx: Ctx, input: SalesOrderInput): Promise<{ id: string; number: string }> {
   const { tx, tenantId, actor } = ctx;
-  await readParty(ctx, input.partyId, 'customer');
+  const party = await readParty(ctx, input.partyId, 'customer');
   await readWarehouse(ctx, input.warehouseId);
+  let quoted: string | null = null;
   if (input.quotationId) {
     await lockDocument(ctx, 'sales_order', input.quotationId);
     const quotation = await tx.salesOrder.findFirst({
@@ -41,6 +42,7 @@ export async function createOrder(ctx: Ctx, input: SalesOrderInput): Promise<{ i
     });
     if (!quotation) throw invalid('quotationId', 'Choose a quotation of this customer');
     if (quotation.salesOrder_quotation.length > 0) throw new AppError('nothing_to_post', 'This quotation already became an order');
+    quoted = quotation.salespersonId;
   }
   const lines = await readItemLines(ctx, input.lines);
   const id = uuidv7();
@@ -53,6 +55,7 @@ export async function createOrder(ctx: Ctx, input: SalesOrderInput): Promise<{ i
       quotationId: input.quotationId,
       partyId: input.partyId,
       warehouseId: input.warehouseId,
+      salespersonId: await salespersonFor(ctx, input.salespersonId, quoted ?? party.salespersonId),
       orderDate: toDate(input.date),
       dueDate: input.dueDate ? toDate(input.dueDate) : null,
       reference: input.reference,
@@ -112,7 +115,7 @@ export async function getOrder(ctx: Ctx, id: string): Promise<SalesOrder> {
   const { tx, tenantId } = ctx;
   const row = await tx.salesOrder.findUnique({
     where: { tenantId_id: { tenantId, id } },
-    include: { party: true, warehouse: true, salesOrderLine_order: { include: { item: true, unit: true }, orderBy: { lineNo: 'asc' } } },
+    include: { party: true, warehouse: true, salesperson: true, salesOrderLine_order: { include: { item: true, unit: true }, orderBy: { lineNo: 'asc' } } },
   });
   if (!row) throw notFound();
   const [status] = await tx.$queryRaw<{ state: DocumentState }[]>`
@@ -134,6 +137,8 @@ export async function getOrder(ctx: Ctx, id: string): Promise<SalesOrder> {
     warehouse: row.warehouse.name,
     dueDate: row.dueDate ? fromDate(row.dueDate) : null,
     reference: row.reference,
+    salesperson: row.salesperson?.name ?? null,
+    salespersonId: row.salespersonId,
     total: row.total.toFixed(2),
     lines: row.salesOrderLine_order.map((line) => {
       const left = decimal(plain(line.quantity)).minus(taken.get(line.id) ?? '0');

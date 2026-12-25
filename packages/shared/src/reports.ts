@@ -45,6 +45,8 @@ export const REPORTS = [
   'sales_by_customer',
   'sales_by_item',
   'sales_by_month',
+  'sales_by_salesperson',
+  'sales_by_route',
   'purchase_register',
   'purchases_by_supplier',
   'purchases_by_item',
@@ -58,7 +60,7 @@ export type ReportKey = (typeof REPORTS)[number];
 export const REPORT_COLUMNS = [
   'date', 'month', 'number', 'supplierNumber', 'party', 'gstin', 'item', 'unit', 'mode', 'reference', 'invoices',
   'quantity', 'taxable', 'gst', 'total', 'cost', 'profit', 'margin', 'rate', 'value', 'received', 'paid',
-  'opening', 'in', 'out', 'closing', 'lastSold', 'days',
+  'salesperson', 'route', 'customers', 'collected', 'commission', 'opening', 'in', 'out', 'closing', 'lastSold', 'days',
 ] as const;
 export type ReportColumn = (typeof REPORT_COLUMNS)[number];
 export const COLUMN_KINDS = ['text', 'date', 'month', 'money', 'quantity', 'count', 'percent'] as const;

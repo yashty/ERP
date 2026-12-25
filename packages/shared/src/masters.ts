@@ -152,6 +152,37 @@ export const priceListLineSchema = z.object({
 export type PriceListLine = z.infer<typeof priceListLineSchema>;
 export const setPriceSchema = z.strictObject({ price });
 
+// Salespeople and routes ----------------------------------------------------------------
+
+const routeFields = { name: text(100).min(2), isActive: z.boolean() };
+export const createRouteSchema = z.strictObject(routeFields);
+export const updateRouteSchema = z.strictObject({ ...routeFields, rowVersion });
+export const routeSchema = z.object({ id, ...routeFields, rowVersion });
+export type Route = z.infer<typeof routeSchema>;
+const percent = z.string().trim().regex(/^\d{1,3}(\.\d{1,2})?$/).refine((v) => Number(v) <= 100);
+const salespersonFields = {
+  name: nameSchema,
+  phone: optional(phone),
+  /** Their own login, for taking orders on the phone. */
+  userId: id.nullable(),
+  /** Percent of what they sold before GST. */
+  commission: percent,
+  isActive: z.boolean(),
+};
+export const createSalespersonSchema = z.strictObject(salespersonFields);
+export const updateSalespersonSchema = z.strictObject({ ...salespersonFields, rowVersion });
+export type SalespersonInput = z.infer<typeof createSalespersonSchema>;
+export const salespersonSchema = z.object({
+  id,
+  ...salespersonFields,
+  /** `null`: only people who manage salespeople see it. */
+  commission: z.string().nullable(),
+  rowVersion,
+});
+export type Salesperson = z.infer<typeof salespersonSchema>;
+/** Members whose login can be given to a salesperson. */
+export const salespersonLoginsSchema = z.array(z.object({ userId: id, name: z.string() }));
+
 // Customers and suppliers --------------------------------------------------------------
 
 export const PARTY_KINDS = ['customer', 'supplier'] as const;
@@ -193,14 +224,23 @@ const partyRules = <S extends z.ZodType<PartyFields>>(schema: S) =>
     .refine((p) => p.isCustomer || p.isSupplier, { path: ['isCustomer'] })
     .refine((p) => (p.gstin !== null) === (p.gstTreatment !== 'unregistered'), { path: ['gstin'] });
 /** Leave `credit` out to keep it as it is; sending it needs its own permission. */
-export const partyInputSchema = partyRules(z.strictObject({ ...partyFields, credit: credit.optional() }));
+const partyInput = z.strictObject({
+  ...partyFields,
+  credit: credit.optional(),
+  /** Who sells to this customer, and where they live on the round. Leave out to keep. */
+  salespersonId: id.nullable().optional(),
+  routeId: id.nullable().optional(),
+});
+export const partyInputSchema = partyRules(partyInput);
 export type PartyInput = z.infer<typeof partyInputSchema>;
 export const updatePartySchema = partyRules(
-  z.strictObject({ ...partyFields, credit: credit.optional(), rowVersion }),
+  partyInput.extend({ rowVersion }),
 );
 export const partySchema = z.object({
   id,
   ...partyFields,
+  salespersonId: id.nullable(),
+  routeId: id.nullable(),
   /** `null` when the reader may not see credit terms. */
   credit: credit.nullable(),
   rowVersion,
@@ -256,7 +296,7 @@ export const IMPORT_COLUMNS = {
   supplier_dues: DUES_COLUMNS,
   opening_stock: ['itemName', 'warehouse', 'batchNumber', 'expiryDate', 'quantity', 'unitCost'],
   gstr2b: ['supplierGstin', 'supplierName', 'documentKind', 'billNumber', 'billDate', 'taxable', 'igst', 'cgst', 'sgst', 'cess'],
-  customers: [...PARTY_COLUMNS, 'creditLimit', 'creditDays', 'priceList'],
+  customers: [...PARTY_COLUMNS, 'creditLimit', 'creditDays', 'priceList', 'salesperson', 'route'],
   suppliers: PARTY_COLUMNS,
   items: [
     'name',

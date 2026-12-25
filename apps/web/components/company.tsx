@@ -17,6 +17,7 @@ export const NAV = [
       { key: 'deliveries', permission: 'deliveries.view' },
       { key: 'sales-notes', label: 'salesNotes', permission: 'credit_notes.view' },
       { key: 'customers', permission: 'customers.view' },
+      { key: 'salespeople', permission: 'salespeople.manage' },
       { key: 'receipts', permission: 'receipts.view' },
       { key: 'customer-dues', label: 'customerDues', permission: 'receipts.view' },
     ],

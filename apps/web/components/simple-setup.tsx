@@ -1,4 +1,5 @@
 'use client';
+import type { Permission } from '@erp/shared';
 import { useTranslations } from 'next-intl';
 import { type FormEvent, type ReactNode, useState } from 'react';
 import { useChange, useLoad } from '../lib/hooks.ts';
@@ -19,6 +20,8 @@ export function SimpleSetup<T extends Row, V extends object>(props: {
   heading?: 'h1' | 'h2';
   help?: string;
   resource: string;
+  /** Needed to add and change. */
+  permission?: Permission;
   addLabel: string;
   schema: Parameters<Form<V>['check']>[0];
   columns: { label: string; cell: (row: T) => ReactNode }[];
@@ -32,7 +35,7 @@ export function SimpleSetup<T extends Row, V extends object>(props: {
   const { data, error, reload } = useLoad<T[]>(`${path}/${props.resource}`);
   const [editing, setEditing] = useState<T | 'new'>();
   const [saved, setSaved] = useState<string>();
-  const manage = can('items.manage');
+  const manage = can(props.permission ?? 'items.manage');
   const Heading = props.heading ?? 'h1';
   return (
     <>

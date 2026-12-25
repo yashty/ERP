@@ -30,6 +30,8 @@ export const TITLES: Record<ImportColumn, string> = {
   creditLimit: 'Credit limit',
   creditDays: 'Credit days',
   priceList: 'Price list',
+  salesperson: 'Salesperson',
+  route: 'Route',
   sku: 'Item code',
   barcode: 'Barcode',
   hsnCode: 'HSN',

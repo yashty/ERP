@@ -45,6 +45,9 @@ export async function exportItems(tx: Tx, tenantId: string, permissions: Permiss
 
 export async function exportParties(tx: Tx, tenantId: string, permissions: Permissions, filter: PartyFilter) {
   const lists = new Map((await tx.priceList.findMany({ where: { tenantId } })).map((list) => [list.id, list.name]));
+  const names = async (rows: Promise<{ id: string; name: string }[]>) => new Map((await rows).map((row) => [row.id, row.name]));
+  const salespeople = await names(tx.salesperson.findMany({ where: { tenantId } }));
+  const routes = await names(tx.route.findMany({ where: { tenantId } }));
   const parties = await findParties(tx, partyWhere(tenantId, filter, permissions), permissions);
   const name = filter.kind === 'customer' ? 'customers' : 'suppliers';
   return build<Party>(name, IMPORT_COLUMNS[name], parties, (party) => {
@@ -64,6 +67,8 @@ export async function exportParties(tx: Tx, tenantId: string, permissions: Permi
       creditLimit: number(party.credit?.limit),
       creditDays: party.credit?.days ?? null,
       priceList: lists.get(party.priceListId ?? '') ?? null,
+      salesperson: salespeople.get(party.salespersonId ?? '') ?? null,
+      route: routes.get(party.routeId ?? '') ?? null,
     };
   });
 }

@@ -2,10 +2,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, type ApiError, toApiError } from './api.ts';
 
-export function useLoad<T>(path: string) {
-  const [state, setState] = useState<{ path: string; data?: T; error?: ApiError }>({ path });
+/** `null`: nothing to load. */
+export function useLoad<T>(path: string | null) {
+  const [state, setState] = useState<{ path: string | null; data?: T; error?: ApiError }>({ path });
   const [version, setVersion] = useState(0);
   useEffect(() => {
+    if (path === null) return;
     let current = true;
     api<T>(path).then(
       (data) => current && setState({ path, data }),

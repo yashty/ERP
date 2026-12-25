@@ -249,6 +249,10 @@ async function partyReader(
   const priceLists = new Map(
     (await tx.priceList.findMany({ where: { tenantId } })).map((list) => [key(list.name), list.id]),
   );
+  const salespeople = new Map(
+    (await tx.salesperson.findMany({ where: { tenantId } })).map(({ name, id }) => [key(name), id]),
+  );
+  const routes = new Map((await tx.route.findMany({ where: { tenantId } })).map(({ name, id }) => [key(name), id]));
   const seen = new Seen();
 
   return (row) => {
@@ -298,6 +302,8 @@ async function partyReader(
       phone: row.read('phone', same, existing?.phone ?? null),
       email: row.read('email', same, existing?.email ?? null),
       priceListId: row.read('priceList', (text) => priceLists.get(key(text)), existing?.priceListId ?? null, 'unknown'),
+      salespersonId: row.read('salesperson', (text) => salespeople.get(key(text)), existing?.salespersonId ?? null, 'unknown'),
+      routeId: row.read('route', (text) => routes.get(key(text)), existing?.routeId ?? null, 'unknown'),
       addresses: hasAddress ? [address, ...(existing?.addresses.slice(1) ?? [])] : (existing?.addresses ?? []),
       isActive: existing?.isActive ?? true,
       ...(credit ? { credit } : {}),

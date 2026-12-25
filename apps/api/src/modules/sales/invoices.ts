@@ -30,7 +30,7 @@ import { AppError, notFound } from '../../kernel/errors.ts';
 import { issueNumber } from '../../kernel/numbering.ts';
 import { outstanding, type PostLine, postJournalIfAny } from '../accounting/index.ts';
 import { chooseBatches, planStock, undoPosted } from '../inventory/index.ts';
-import { type ItemLine, readItemLines, readParty, readWarehouse, salePrices, schemesFor } from '../masters/index.ts';
+import { type ItemLine, readItemLines, readParty, readWarehouse, salePrices, salespersonFor, schemesFor } from '../masters/index.ts';
 import { assertNoEDocument, cancelOutput, type EDocumentPayload, queueEDocument, ratesOn, recordOutput, sellerOn } from '../tax/index.ts';
 import { batchesOf, checkOrdered, invoicedOfDeliveries } from './orders.ts';
 import { creditedOf } from './credited.ts';
@@ -271,6 +271,8 @@ export const invoiceCommand = defineCommand<InvoiceInput>({
   post: async (input, ctx) => {
     const { tx, tenantId, actor } = ctx;
     const invoice = await readInvoice(ctx, input);
+    const order = input.orderId ? await tx.salesOrder.findUniqueOrThrow({ where: { tenantId_id: { tenantId, id: input.orderId } } }) : null;
+    const salespersonId = await salespersonFor(ctx, input.salespersonId, order ? order.salespersonId : invoice.party.salespersonId);
     const id = uuidv7();
     const ids = invoice.lines.map(() => uuidv7());
     const moves = await chooseBatches(
@@ -304,6 +306,7 @@ export const invoiceCommand = defineCommand<InvoiceInput>({
         partyId: input.partyId,
         warehouseId: input.warehouseId,
         orderId: input.orderId,
+        salespersonId,
         invoiceDate: toDate(input.date),
         dueDate: toDate(input.dueDate),
         reference: input.reference,
@@ -488,6 +491,7 @@ export async function getInvoice(ctx: Ctx, id: string): Promise<SalesInvoice> {
     include: {
       party: true,
       warehouse: true,
+      salesperson: true,
       salesInvoiceLine_invoice: { include: { unit: true, item: { select: { kind: true } } }, orderBy: { lineNo: 'asc' } },
     },
   });
@@ -513,6 +517,7 @@ export async function getInvoice(ctx: Ctx, id: string): Promise<SalesInvoice> {
     seller: row.seller as unknown as PrintAddress,
     billTo: row.billTo as unknown as PrintAddress,
     shipTo: row.shipTo as unknown as PrintAddress | null,
+    salesperson: row.salesperson?.name ?? null,
     ruleSet: row.ruleSet,
     placeOfSupply: row.placeOfSupply as StateCode | null,
     goodsTotal: row.goodsTotal.toFixed(2),

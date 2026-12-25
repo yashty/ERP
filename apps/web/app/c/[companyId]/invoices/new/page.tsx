@@ -23,7 +23,7 @@ import { ItemDialog } from '../../../../../components/item-form.tsx';
 import { type DraftItem, draftOf, draftsFrom, ItemLines, useWarehouses, WarehouseField } from '../../../../../components/item-lines.tsx';
 import { PartyDialog } from '../../../../../components/party-page.tsx';
 import { PartyField, type Picked } from '../../../../../components/pickers.tsx';
-import { ShareButtons, patchLine, useSalePrice, useSchemes, useSharing } from '../../../../../components/sales.tsx';
+import { SalespersonField, ShareButtons, patchLine, useSalePrice, useSchemes, useSharing } from '../../../../../components/sales.tsx';
 import { useSession } from '../../../../../components/session.tsx';
 import { ErrorNote, Loading } from '../../../../../components/ui.tsx';
 import { api, type ApiError, toApiError } from '../../../../../lib/api.ts';
@@ -38,6 +38,9 @@ interface Draft {
   date: string;
   dueDate: string | null;
   warehouseId: string | null;
+  /** `undefined`: the usual one. */
+  salespersonId?: string | null | undefined;
+  orderSalespersonId?: string | null;
   reference: string;
   notes: string;
   shipTo: number | null;
@@ -89,6 +92,7 @@ function Start() {
         orderId: source.id,
         orderNumber: source.number,
         warehouseId: source.warehouseId,
+        orderSalespersonId: source.salespersonId,
         reference: source.reference ?? '',
         lines: lines.flatMap((line, index) => {
           const quantity = source.lines[index]?.pending ?? '0';
@@ -154,6 +158,7 @@ function InvoiceForm({ start, keep, onNew }: { start: Draft; keep: (draft: Draft
     partyId,
     warehouseId,
     orderId: values.orderId,
+    salespersonId: values.salespersonId,
     reference: values.reference,
     notes: values.notes,
     shipTo: values.shipTo,
@@ -247,7 +252,7 @@ function InvoiceForm({ start, keep, onNew }: { start: Draft; keep: (draft: Draft
           }
         }}
       >
-        <PartyField kind="customer" value={values.party} wrong={wrong.has('partyId')} onPick={(party) => set({ party, shipTo: null, sentToAnother: false, dueDate: null })} />
+        <PartyField kind="customer" value={values.party} wrong={wrong.has('partyId')} onPick={(party) => set({ party, salespersonId: undefined, shipTo: null, sentToAnother: false, dueDate: null })} />
         {values.orderNumber ? <p>{t('sales.fromOrder', { number: values.orderNumber })}</p> : null}
         {!values.party && mayAddCustomer ? <p className="small muted wide-only">{t('sales.altCustomer')}</p> : null}
         {terms ? <Terms terms={terms} /> : null}
@@ -279,6 +284,7 @@ function InvoiceForm({ start, keep, onNew }: { start: Draft; keep: (draft: Draft
             <TextField name="charges" inputMode="decimal" className="num" value={values.charges} wrong={wrong.has('charges')} onText={(charges) => set({ charges })} />
             <TextField name="customerReference" value={values.reference} wrong={wrong.has('reference')} onText={(reference) => set({ reference })} />
             <WarehouseField warehouses={warehouses.list ?? []} value={warehouseId} wrong={wrong.has('warehouseId')} onPick={(id) => set({ warehouseId: id })} />
+            <SalespersonField partyId={partyId} usual={values.orderSalespersonId} value={values.salespersonId} onPick={(salespersonId) => set({ salespersonId })} />
             {terms && terms.addresses.length > 0 ? (
               <SelectField
                 name="shipTo"

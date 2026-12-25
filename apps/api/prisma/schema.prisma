@@ -90,6 +90,8 @@ model Tenant {
   exportJobRows ExportJob[]
   exportFileRows ExportFile[]
   schemes Scheme[]
+  routeRows Route[]
+  salespersonRows Salesperson[]
 
   @@map("tenant")
 }
@@ -148,6 +150,7 @@ model Membership {
   tenant Tenant           @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   user   AppUser          @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   roles  MembershipRole[]
+  salesperson Salesperson? @relation("salesperson_user_id")
 
   @@unique([tenantId, id])
   @@unique([tenantId, userId])
@@ -521,6 +524,45 @@ model Scheme {
   @@map("scheme")
 }
 
+model Route {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  tenantId   String   @map("tenant_id") @db.Uuid
+  name       String
+  isActive   Boolean  @default(true) @map("is_active")
+  rowVersion Int      @default(1) @map("row_version")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy  String   @map("created_by") @db.Uuid
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  parties Party[] @relation("party_route_id")
+
+  @@unique([tenantId, id])
+  @@map("route")
+}
+
+model Salesperson {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  tenantId   String   @map("tenant_id") @db.Uuid
+  name       String
+  phone      String?
+  userId     String?  @map("user_id") @db.Uuid
+  commission Decimal  @default(0) @db.Decimal(7, 4)
+  isActive   Boolean  @default(true) @map("is_active")
+  rowVersion Int      @default(1) @map("row_version")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy  String   @map("created_by") @db.Uuid
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  membership Membership? @relation("salesperson_user_id", fields: [tenantId, userId], references: [tenantId, userId], onDelete: Restrict, onUpdate: Restrict)
+  parties Party[] @relation("party_salesperson_id")
+  salesOrders SalesOrder[] @relation("sales_order_salesperson_id")
+  salesInvoices SalesInvoice[] @relation("sales_invoice_salesperson_id")
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, userId])
+  @@map("salesperson")
+}
+
 model Party {
   id           String   @id @default(uuid(7)) @db.Uuid
   tenantId     String   @map("tenant_id") @db.Uuid
@@ -535,6 +577,8 @@ model Party {
   creditLimit  Decimal? @map("credit_limit") @db.Decimal(18, 2)
   creditDays   Int      @default(0) @map("credit_days")
   priceListId  String?  @map("price_list_id") @db.Uuid
+  salespersonId String? @map("salesperson_id") @db.Uuid
+  routeId      String?  @map("route_id") @db.Uuid
   isActive     Boolean  @default(true) @map("is_active")
   rowVersion   Int      @default(1) @map("row_version")
   createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -557,8 +601,11 @@ model Party {
   salesNote_party SalesNote[] @relation("sales_note_party_id")
   taxEntry_party TaxEntry[] @relation("tax_entry_party_id")
   inputDocument_party InputDocument[] @relation("input_document_party_id")
+  salesperson Salesperson? @relation("party_salesperson_id", fields: [tenantId, salespersonId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  route Route? @relation("party_route_id", fields: [tenantId, routeId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
 
   @@unique([tenantId, id])
+  @@index([tenantId, salespersonId], map: "party_salesperson_idx")
   @@map("party")
 }
 
@@ -1485,6 +1532,7 @@ model SalesOrder {
   quotationId String?   @map("quotation_id") @db.Uuid
   partyId     String    @map("party_id") @db.Uuid
   warehouseId String    @map("warehouse_id") @db.Uuid
+  salespersonId String? @map("salesperson_id") @db.Uuid
   orderDate   DateTime  @map("order_date") @db.Date
   dueDate     DateTime? @map("due_date") @db.Date
   reference   String?
@@ -1503,6 +1551,7 @@ model SalesOrder {
   salesOrderLine_order SalesOrderLine[] @relation("sales_order_line_order_id")
   delivery_order Delivery[] @relation("delivery_order_id")
   salesInvoice_order SalesInvoice[] @relation("sales_invoice_order_id")
+  salesperson Salesperson? @relation("sales_order_salesperson_id", fields: [tenantId, salespersonId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
 
   @@unique([tenantId, id])
   @@index([tenantId, partyId], map: "sales_order_party_idx")
@@ -1595,6 +1644,7 @@ model SalesInvoice {
   tenantId      String    @map("tenant_id") @db.Uuid
   partyId       String    @map("party_id") @db.Uuid
   warehouseId   String    @map("warehouse_id") @db.Uuid
+  salespersonId String? @map("salesperson_id") @db.Uuid
   orderId       String?   @map("order_id") @db.Uuid
   invoiceDate   DateTime  @map("invoice_date") @db.Date
   dueDate       DateTime  @map("due_date") @db.Date
@@ -1624,6 +1674,7 @@ model SalesInvoice {
   order SalesOrder? @relation("sales_invoice_order_id", fields: [tenantId, orderId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
   salesInvoiceLine_invoice SalesInvoiceLine[] @relation("sales_invoice_line_invoice_id")
   salesNote_invoice SalesNote[] @relation("sales_note_invoice_id")
+  salesperson Salesperson? @relation("sales_invoice_salesperson_id", fields: [tenantId, salespersonId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
 
   @@unique([tenantId, id])
   @@index([tenantId, partyId], map: "sales_invoice_party_idx")

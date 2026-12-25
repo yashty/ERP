@@ -9,9 +9,11 @@ import {
   type Item,
   type PostResult,
   quantitySchema,
+  type Party,
   type SalePrice,
   type SalesInvoice,
   type SalesOrder,
+  type Salesperson,
   type SchemeResult,
   todayInIndia,
 } from '@erp/shared';
@@ -19,7 +21,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { api, type ApiError, toApiError } from '../lib/api.ts';
 import { rupees } from '../lib/format.ts';
-import { useChange } from '../lib/hooks.ts';
+import { useChange, useLoad } from '../lib/hooks.ts';
 import { useCompany } from './company.tsx';
 import { CheckField, SelectField, TextField, useForm } from './form.tsx';
 import { type DraftItem, draftOf, ItemLines, sumOf, useWarehouses, WarehouseField } from './item-lines.tsx';
@@ -133,6 +135,33 @@ export function useSchemes(
     },
   };
 }
+/** Who made the sale. The customer's own salesperson unless someone chooses. Not there while a company has no salespeople. */
+export function SalespersonField(props: {
+  partyId: string | undefined;
+  /** From the order. `undefined`: ask the customer. */
+  usual?: string | null | undefined;
+  /** `undefined`: nothing chosen here. */
+  value: string | null | undefined;
+  onPick: (id: string | null) => void;
+}) {
+  const t = useTranslations('salespeople');
+  const { path } = useCompany();
+  const { data } = useLoad<Salesperson[]>(`${path}/salespeople`);
+  const party = useLoad<Party>(props.partyId && data?.length && props.usual === undefined ? `${path}/parties/${props.partyId}` : null);
+  if (!data?.length) return null;
+  const value = props.value === undefined ? (props.usual ?? party.data?.salespersonId ?? null) : props.value;
+  return (
+    <SelectField
+      name="salesperson"
+      value={value}
+      options={data.filter((row) => row.isActive || row.id === value).map(({ id, name }) => ({ value: id, label: name }))}
+      empty={t('nobody')}
+      onEmpty={() => props.onPick(null)}
+      onPick={props.onPick}
+    />
+  );
+}
+
 export const patchLine = (lines: DraftItem[], key: string, part: (line: DraftItem) => Partial<DraftItem>) =>
   lines.map((line) => (line.key === key ? { ...line, ...part(line) } : line));
 
@@ -190,6 +219,7 @@ export interface SalesOrderStart {
   party?: Picked;
   lines?: DraftItem[];
   quotationId?: string;
+  salespersonId?: string | null;
 }
 export function SalesOrderDialog({ kind, start, onClose, onDone }: FormProps & { kind: 'quotation' | 'order'; start?: SalesOrderStart | undefined }) {
   const t = useTranslations();
@@ -201,6 +231,7 @@ export function SalesOrderDialog({ kind, start, onClose, onDone }: FormProps & {
     date: todayInIndia(),
     party: start?.party ?? null,
     warehouseId: null as string | null,
+    salespersonId: undefined as string | null | undefined,
     dueDate: '',
     reference: '',
     notes: '',
@@ -224,6 +255,7 @@ export function SalesOrderDialog({ kind, start, onClose, onDone }: FormProps & {
       date: values.date,
       partyId: values.party?.id,
       warehouseId,
+      salespersonId: values.salespersonId,
       dueDate: values.dueDate || null,
       reference: values.reference,
       notes: values.notes,
@@ -236,13 +268,14 @@ export function SalesOrderDialog({ kind, start, onClose, onDone }: FormProps & {
   return (
     <Dialog wide title={t(`sales.add.${kind}`)} onClose={onClose}>
       <form className="stack" noValidate onSubmit={(event) => void submit(event)}>
-        <PartyField kind="customer" value={values.party} wrong={wrong.has('partyId')} onPick={(party) => set({ party })} />
+        <PartyField kind="customer" value={values.party} wrong={wrong.has('partyId')} onPick={(party) => set({ party, salespersonId: undefined })} />
         <ItemLines lines={values.lines} wrong={wrong} show={['price', 'discount', 'stock', 'free']} onPicked={fill} onChange={(lines) => set({ lines })} />
         <div className="grid2">
           <TextField name="date" type="date" value={values.date} wrong={wrong.has('date')} onText={(date) => set({ date })} />
           <TextField name={kind === 'order' ? 'wantedBy' : 'validUntil'} type="date" min={values.date} value={values.dueDate} wrong={wrong.has('dueDate')} onText={(dueDate) => set({ dueDate })} />
           <TextField name="customerReference" value={values.reference} wrong={wrong.has('reference')} onText={(reference) => set({ reference })} />
           <WarehouseField warehouses={warehouses.list ?? []} value={warehouseId} wrong={wrong.has('warehouseId')} onPick={(id) => set({ warehouseId: id })} />
+          <SalespersonField partyId={values.party?.id} usual={start?.salespersonId} value={values.salespersonId} onPick={(salespersonId) => set({ salespersonId })} />
           <TextField span name="narration" value={values.notes} wrong={wrong.has('notes')} onText={(notes) => set({ notes })} />
         </div>
         <p className="num">

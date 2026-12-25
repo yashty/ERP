@@ -64,6 +64,7 @@ function View({ id, onClose, onDone }: { id: string; onClose: () => void; onDone
               {invoice.order ? ` ${t('sales.fromOrder', { number: invoice.order })}` : null}
             </p>
             {invoice.shipTo ? <p className="small">{t('sales.goesTo', { address: [invoice.shipTo.name, ...invoice.shipTo.lines].join(', ') })}</p> : null}
+            {invoice.salesperson ? <p className="small">{t('salespeople.soldBy', { name: invoice.salesperson })}</p> : null}
             <LinesTable
               lines={invoice.lines}
               name={(line) => <ItemName line={line} />}

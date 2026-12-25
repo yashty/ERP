@@ -41,12 +41,13 @@ const profitColumns: Column[] = [
 
 /** Every line sold, less what came back or was taken off. Values are before GST and include freight. */
 const sold = (tenantId: string, from: string, to: string) => Prisma.sql`sold AS (
-  SELECT i.id AS invoice_id, i.invoice_date AS date, i.party_id, l.item_id, l.quantity, l.amount + l.charge AS amount, l.cost
+  SELECT i.id AS invoice_id, i.invoice_date AS date, i.party_id, i.salesperson_id, l.item_id, l.quantity, l.amount + l.charge AS amount, l.cost
   FROM sales_invoice i JOIN sales_invoice_line l ON l.tenant_id = i.tenant_id AND l.invoice_id = i.id
   WHERE i.tenant_id = ${tenantId}::uuid AND NOT i.is_cancelled AND i.invoice_date BETWEEN ${from}::date AND ${to}::date
   UNION ALL
-  SELECT NULL, n.note_date, n.party_id, l.item_id, s.sign * coalesce(l.quantity, 0), s.sign * l.amount, s.sign * l.cost
+  SELECT NULL, n.note_date, n.party_id, o.salesperson_id, l.item_id, s.sign * coalesce(l.quantity, 0), s.sign * l.amount, s.sign * l.cost
   FROM sales_note n JOIN sales_note_line l ON l.tenant_id = n.tenant_id AND l.note_id = n.id
+  JOIN sales_invoice o ON o.tenant_id = n.tenant_id AND o.id = n.invoice_id
   CROSS JOIN LATERAL (SELECT CASE n.kind WHEN 'credit' THEN -1 ELSE 1 END AS sign) s
   WHERE n.tenant_id = ${tenantId}::uuid AND NOT n.is_cancelled AND n.note_date BETWEEN ${from}::date AND ${to}::date)`;
 const profit = Prisma.sql`sum(amount) AS taxable, sum(cost) AS cost, sum(amount) - sum(cost) AS profit,
@@ -114,6 +115,42 @@ const library: Record<ReportKey, Report> = {
     query: (tenantId, from, to) => Prisma.sql`WITH ${sold(tenantId, from, to)}
       SELECT date_trunc('month', date)::date AS month, count(DISTINCT invoice_id) AS invoices, ${profit} FROM sold GROUP BY 1`,
     order: 'month',
+  },
+  sales_by_salesperson: {
+    permission: 'invoices.view',
+    dates: 'range',
+    columns: [
+      text('salesperson', 'Salesperson'), { key: 'invoices', title: 'Invoices', kind: 'count', sum: true }, money('taxable', 'Value before GST'),
+      money('collected', 'Money received'), money('commission', 'Commission', 'salespeople.manage'), ...profitColumns,
+    ],
+    // Money received counts on the day it was set against one of their invoices, whenever that was made.
+    query: (tenantId, from, to) => Prisma.sql`WITH ${sold(tenantId, from, to)}, sums AS (
+        SELECT salesperson_id, count(DISTINCT invoice_id) AS invoices, ${profit} FROM sold GROUP BY 1),
+      paid AS (
+        SELECT i.salesperson_id, sum(s.amount) AS collected FROM settlement s
+        JOIN journal r ON r.tenant_id = s.tenant_id AND r.id = s.journal_id AND r.source_type IN ('receipt', 'allocation')
+        JOIN open_item o ON o.tenant_id = s.tenant_id AND o.id = s.open_item_id AND o.side = 'receivable'
+        JOIN journal j ON j.tenant_id = o.tenant_id AND j.id = o.journal_id AND j.source_type = 'sales_invoice'
+        JOIN sales_invoice i ON i.tenant_id = j.tenant_id AND i.id = j.source_id
+        WHERE s.tenant_id = ${tenantId}::uuid AND r.posting_date BETWEEN ${from}::date AND ${to}::date GROUP BY 1)
+      SELECT p.name AS salesperson, coalesce(sums.invoices, 0) AS invoices, coalesce(taxable, 0) AS taxable, coalesce(collected, 0) AS collected,
+        round(coalesce(taxable, 0) * coalesce(p.commission, 0) / 100, 2) AS commission, coalesce(cost, 0) AS cost, coalesce(profit, 0) AS profit, margin
+      FROM sums FULL JOIN paid ON coalesce(paid.salesperson_id::text, '') = coalesce(sums.salesperson_id::text, '')
+      LEFT JOIN salesperson p ON p.tenant_id = ${tenantId}::uuid AND p.id = coalesce(sums.salesperson_id, paid.salesperson_id)`,
+    order: 'taxable DESC, salesperson',
+  },
+  sales_by_route: {
+    permission: 'invoices.view',
+    dates: 'range',
+    columns: [
+      text('route', 'Route'), { key: 'customers', title: 'Customers', kind: 'count', sum: true },
+      { key: 'invoices', title: 'Invoices', kind: 'count', sum: true }, money('taxable', 'Value before GST'), ...profitColumns,
+    ],
+    query: (tenantId, from, to) => Prisma.sql`WITH ${sold(tenantId, from, to)}
+      SELECT r.name AS route, count(DISTINCT p.id) AS customers, count(DISTINCT invoice_id) AS invoices, ${profit}
+      FROM sold JOIN party p ON p.tenant_id = ${tenantId}::uuid AND p.id = sold.party_id
+      LEFT JOIN route r ON r.tenant_id = p.tenant_id AND r.id = p.route_id GROUP BY r.id, r.name`,
+    order: 'taxable DESC, route',
   },
   purchase_register: {
     permission: 'bills.view',

@@ -1,6 +1,13 @@
 import {
   applySchemesSchema,
+  createRouteSchema,
+  createSalespersonSchema,
   createSchemeSchema,
+  routeSchema,
+  salespersonLoginsSchema,
+  salespersonSchema,
+  updateRouteSchema,
+  updateSalespersonSchema,
   schemeResultSchema,
   schemeSchema,
   updateSchemeSchema,
@@ -54,6 +61,7 @@ import { createItem, getItem, listItems, updateItem } from './items.ts';
 import { createParty, getParty, listParties, updateParty } from './parties.ts';
 import { search } from './search.ts';
 import { createGroup, createPriceList, createUnit, createWarehouse, getCompanyDetails, listGroups, listPriceLists, listPrices, listUnits, listWarehouses, removePrice, setPrice, updateCompanyDetails, updateGroup, updatePriceList, updateUnit, updateWarehouse } from './setup.ts';
+import { createRoute, createSalesperson, listLogins, listRoutes, listSalespeople, updateRoute, updateSalesperson } from './salespeople.ts';
 import { createScheme, listSchemes, previewSchemes, updateScheme } from './schemes.ts';
 
 const done = z.object({ ok: z.literal(true) });
@@ -225,6 +233,70 @@ export const mastersRoutes: RouteInfo[] = [
       await removePrice(tx, tenantId, params);
       return OK;
     },
+  }),
+  companyRoute(loadPermissions, {
+    method: 'get',
+    path: '/companies/{companyId}/routes',
+    summary: 'Routes that customers are on',
+    permission: 'customers.view',
+    response: z.array(routeSchema),
+    handler: (ctx) => listRoutes(ctx),
+  }),
+  companyRoute(loadPermissions, {
+    method: 'post',
+    path: '/companies/{companyId}/routes',
+    summary: 'Add a route',
+    permission: 'salespeople.manage',
+    body: createRouteSchema,
+    response: routeSchema,
+    status: 201,
+    handler: ({ body, ...ctx }) => createRoute(ctx, body),
+  }),
+  companyRoute(loadPermissions, {
+    method: 'put',
+    path: '/companies/{companyId}/routes/{routeId}',
+    summary: 'Change a route',
+    permission: 'salespeople.manage',
+    params: z.object({ routeId: z.uuid() }),
+    body: updateRouteSchema,
+    response: routeSchema,
+    handler: ({ body, params, ...ctx }) => updateRoute(ctx, params.routeId, body),
+  }),
+  companyRoute(loadPermissions, {
+    method: 'get',
+    path: '/companies/{companyId}/salespeople',
+    summary: 'Salespeople',
+    permission: 'customers.view',
+    response: z.array(salespersonSchema),
+    handler: (ctx) => listSalespeople(ctx),
+  }),
+  companyRoute(loadPermissions, {
+    method: 'get',
+    path: '/companies/{companyId}/salespeople/logins',
+    summary: 'Members whose login can be given to a salesperson',
+    permission: 'salespeople.manage',
+    response: salespersonLoginsSchema,
+    handler: (ctx) => listLogins(ctx),
+  }),
+  companyRoute(loadPermissions, {
+    method: 'post',
+    path: '/companies/{companyId}/salespeople',
+    summary: 'Add a salesperson',
+    permission: 'salespeople.manage',
+    body: createSalespersonSchema,
+    response: salespersonSchema,
+    status: 201,
+    handler: ({ body, ...ctx }) => createSalesperson(ctx, body),
+  }),
+  companyRoute(loadPermissions, {
+    method: 'put',
+    path: '/companies/{companyId}/salespeople/{salespersonId}',
+    summary: 'Change a salesperson',
+    permission: 'salespeople.manage',
+    params: z.object({ salespersonId: z.uuid() }),
+    body: updateSalespersonSchema,
+    response: salespersonSchema,
+    handler: ({ body, params, ...ctx }) => updateSalesperson(ctx, params.salespersonId, body),
   }),
   companyRoute(loadPermissions, {
     method: 'get',

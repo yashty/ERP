@@ -290,6 +290,8 @@ export const AUDITED_TABLES = [
   'item_pack',
   'price_list',
   'scheme',
+  'route',
+  'salesperson',
   'price_list_line',
   'party',
   'party_address',
