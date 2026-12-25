@@ -1,4 +1,3 @@
-import { createHmac, timingSafeEqual } from 'node:crypto';
 import { SUBSCRIPTION_STATUSES } from '@erp/shared';
 import { z } from 'zod';
 import { config } from '../../kernel/config.ts';
@@ -71,14 +70,6 @@ export const updateSubscription = (id: string, input: { planId: string; users: n
   call('PATCH', `/${encodeURIComponent(id)}`, { plan_id: input.planId, quantity: input.users, schedule_change_at: input.when });
 export const cancelSubscription = (id: string, atPeriodEnd: boolean) =>
   call('POST', `/${encodeURIComponent(id)}/cancel`, { cancel_at_cycle_end: atPeriodEnd ? 1 : 0 });
-
-/** Compared in constant time, so the right signature cannot be found by measuring. */
-export function isSigned(body: Buffer, signature: string | undefined, secret = config.RAZORPAY_WEBHOOK_SECRET): boolean {
-  if (!secret || !signature) return false;
-  const expected = Buffer.from(createHmac('sha256', secret).update(body).digest('hex'));
-  const given = Buffer.from(signature);
-  return expected.length === given.length && timingSafeEqual(expected, given);
-}
 
 export const webhookSchema = z.object({
   event: z.string().max(100),

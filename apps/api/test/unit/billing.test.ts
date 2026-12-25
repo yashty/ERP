@@ -2,7 +2,7 @@ import { createHmac } from 'node:crypto';
 import { accountState } from '@erp/shared';
 import { describe, expect, it } from 'vitest';
 import { loadConfig } from '../../src/kernel/config.ts';
-import { isSigned } from '../../src/modules/billing/razorpay.ts';
+import { isSigned } from '../../src/kernel/crypto.ts';
 
 const day = (n: number) => new Date(Date.UTC(2026, 3, 1) + n * 24 * 60 * 60 * 1000);
 

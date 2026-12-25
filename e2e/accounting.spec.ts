@@ -59,6 +59,31 @@ test('opening dues, a receipt, a large payment with approval, bank matching and 
   await expect(page.getByText(/^Saved as RCT\//)).toBeVisible();
   await expect(page.getByRole('row', { name: /Asha Stores.*500\.00/ })).toBeVisible();
 
+  // What is left is late. Without an address nobody can be reminded; with one, the email goes out.
+  const shop = newEmail('asha');
+  await page.getByRole('button', { name: 'Asha Stores' }).click();
+  await page.getByRole('button', { name: 'Remind by email now' }).click();
+  await expect(page.getByText('This customer has no email')).toBeVisible();
+  await page.getByRole('button', { name: 'Close' }).click();
+  await page.getByRole('link', { name: 'Customers', exact: true }).click();
+  await page.getByRole('button', { name: 'Asha Stores' }).click();
+  await page.getByLabel('Email').fill(shop);
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByText('Asha Stores saved.')).toBeVisible();
+  await page.getByRole('link', { name: 'Customer dues' }).click();
+  await page.getByRole('button', { name: 'Asha Stores' }).click();
+  await page.getByRole('button', { name: 'Remind by email now' }).click();
+  await expect(page.getByText(shop)).toBeVisible();
+  await page.getByRole('button', { name: 'Close' }).click();
+  expect(await inbox.waitFor(shop)).toContain('OLD-7');
+  await page.getByRole('link', { name: 'Payment reminders' }).click();
+  await expect(page.getByText('WhatsApp is not connected on this server yet.')).toBeVisible();
+  await expect(page.getByText('Sent', { exact: true })).toBeVisible();
+  await page.getByLabel('Send reminders by themselves').check();
+  await page.getByLabel('Then again after this many days').fill('14');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByText('Saved.', { exact: true })).toBeVisible();
+
   // An accountant joins, and a payment above the limit waits for the owner.
   const email = newEmail('ravi');
   await section(page, 'Settings');
@@ -135,5 +160,6 @@ test('opening dues, a receipt, a large payment with approval, bank matching and 
   await page.getByLabel('Credit (₹), Line 2').fill('100');
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByText(/^Saved as JV\//)).toBeVisible();
-  expect(problems).toEqual([]);
+  // The one is the reminder that had no address.
+  expect(problems).toEqual([expect.stringContaining('409')]);
 });

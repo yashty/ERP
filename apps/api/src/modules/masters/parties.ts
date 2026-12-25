@@ -30,6 +30,7 @@ const toParty = (row: Row, permissions: Permissions): Party => ({
   priceListId: row.priceListId,
   salespersonId: row.salespersonId,
   routeId: row.routeId,
+  reminders: row.reminders,
   addresses: row.addresses.map(({ label, line1, line2, city, stateCode, pincode }) => ({
     label,
     line1,

@@ -92,6 +92,8 @@ model Tenant {
   schemes Scheme[]
   routeRows Route[]
   orderLinks OrderLink[]
+  reminderSettings ReminderSetting[]
+  paymentReminders PaymentReminder[]
   salespersonRows Salesperson[]
 
   @@map("tenant")
@@ -580,6 +582,7 @@ model Party {
   priceListId  String?  @map("price_list_id") @db.Uuid
   salespersonId String? @map("salesperson_id") @db.Uuid
   routeId      String?  @map("route_id") @db.Uuid
+  reminders    Boolean  @default(true)
   isActive     Boolean  @default(true) @map("is_active")
   rowVersion   Int      @default(1) @map("row_version")
   createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -596,6 +599,7 @@ model Party {
   goodsReceipt_party GoodsReceipt[] @relation("goods_receipt_party_id")
   supplierBill_party SupplierBill[] @relation("supplier_bill_party_id")
   purchaseReturn_party PurchaseReturn[] @relation("purchase_return_party_id")
+  paymentReminder_party PaymentReminder[] @relation("payment_reminder_party_id")
   orderLink_party OrderLink[] @relation("order_link_party_id")
   salesOrder_party SalesOrder[] @relation("sales_order_party_id")
   delivery_party Delivery[] @relation("delivery_party_id")
@@ -1805,6 +1809,50 @@ model OrderLink {
 
   @@unique([tenantId, id])
   @@map("order_link")
+}
+
+model ReminderSetting {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  tenantId   String   @map("tenant_id") @db.Uuid
+  isEnabled  Boolean  @default(false) @map("is_enabled")
+  byEmail    Boolean  @default(true) @map("by_email")
+  byWhatsapp Boolean  @default(false) @map("by_whatsapp")
+  afterDays  Int      @default(3) @map("after_days")
+  everyDays  Int      @default(7) @map("every_days")
+  minimum    Decimal  @default(0) @db.Decimal(18, 2)
+  language   String   @default("en")
+  rowVersion Int      @default(1) @map("row_version")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy  String   @map("created_by") @db.Uuid
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, id])
+  @@unique([tenantId])
+  @@map("reminder_setting")
+}
+
+model PaymentReminder {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  tenantId    String   @map("tenant_id") @db.Uuid
+  partyId     String   @map("party_id") @db.Uuid
+  channel     String
+  day         DateTime @db.Date
+  sentTo      String   @map("sent_to")
+  amount      Decimal  @db.Decimal(18, 2)
+  isAutomatic Boolean  @map("is_automatic")
+  state       String   @default("waiting")
+  error       String?
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy   String   @map("created_by") @db.Uuid
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  party  Party  @relation("payment_reminder_party_id", fields: [tenantId, partyId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, partyId, channel, day], map: "payment_reminder_once_a_day")
+  @@index([tenantId, day], map: "payment_reminder_day_idx")
+  @@map("payment_reminder")
 }
 
 model ShareLink {

@@ -64,6 +64,8 @@ const NOT_AUDITED = new Set([
   'stock_movement',
   'stock_position',
   'item_cost',
+  // A log of messages to customers, with who sent them.
+  'payment_reminder',
   // Messages to one person, not business data.
   'notification',
 ]);

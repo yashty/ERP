@@ -215,6 +215,26 @@ export function webhookRoute(spec: {
   };
 }
 
+/** The other service asks whether a webhook address is ours, and wants a word of its own back as plain text. */
+export function handshakeRoute(spec: {
+  path: `/webhooks/${string}`;
+  summary: string;
+  handler: (query: Record<string, unknown>) => string;
+}): RouteInfo {
+  return {
+    ...spec,
+    method: 'get',
+    scope: 'public',
+    response: z.string(),
+    status: 200,
+    handle: async (req, res) => {
+      await limitRate(`webhook:${req.ip}`, 600, 60);
+      const answer = spec.handler(req.query);
+      res.type('text/plain').send(answer);
+    },
+  };
+}
+
 /** For `express.json`: keeps the bytes of a webhook, which its signature covers. */
 export function keepRawBody(req: IncomingMessage, _res: unknown, body: Buffer): void {
   if (req.url?.startsWith('/api/v1/webhooks/')) (req as { rawBody?: Buffer }).rawBody = body;

@@ -59,7 +59,7 @@ describe('background jobs', () => {
 
     const prefix = `test-${randomUUID()}`;
     const dispatcher = new Dispatcher(prefix);
-    const worker = startWorker(handlers, () => Promise.resolve(), prefix);
+    const worker = startWorker(handlers, { daily: () => Promise.resolve(), morning: () => Promise.resolve() }, prefix);
     try {
       dispatcher.start(50);
       await vi.waitFor(async () => expect((await outbox(eventId))?.completed_at).not.toBeNull(), 10_000);

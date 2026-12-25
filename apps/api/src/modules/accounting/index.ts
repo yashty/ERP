@@ -14,4 +14,5 @@ export {
 } from './ledger.ts';
 export { openingStatus } from './journals.ts';
 export { ledger, onRecordCheck } from './reports.ts';
+export { remindCustomers, sendReminderMessage } from './reminders.ts';
 export { accountNumberOf } from './supplier-bank.ts';

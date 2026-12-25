@@ -9,6 +9,8 @@ export interface OutboxEvents {
   'e_document.cancel': { eDocumentId: string };
   /** Ask the payment provider how a subscription stands now. */
   'billing.sync': { providerId: string };
+  /** Remind a customer of overdue bills. */
+  'reminder.send': { reminderId: string };
   'billing.reminder': { userId: string; type: string };
 }
 export type OutboxType = keyof OutboxEvents;

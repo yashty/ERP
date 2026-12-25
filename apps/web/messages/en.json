@@ -96,7 +96,11 @@
     "support_read_only": "Support can only look.",
     "free_goods_unconfirmed": "Your chartered accountant has not confirmed how GST applies to free goods yet. Remove the free lines, or ask your ERP support.",
     "shop_closed": "Orders cannot be sent here now. Please call the seller.",
-    "too_many_waiting": "Too many of your orders are still waiting. Please call the seller."
+    "too_many_waiting": "Too many of your orders are still waiting. Please call the seller.",
+    "no_address": "This customer has no email, or no mobile number for WhatsApp. Add it in the customer's form.",
+    "nothing_overdue": "Nothing is overdue now.",
+    "reminder_limit": "No more reminders can be sent now. The limit starts again tomorrow for email, and next month for WhatsApp.",
+    "reminded_today": "This customer was already reminded today in this way."
   },
   "auth": {
     "password": "Password",
@@ -207,7 +211,8 @@
     "schemes": "Schemes",
     "salespeople": "Salespeople",
     "field": "Take orders",
-    "orderRequests": "Orders from customers"
+    "orderRequests": "Orders from customers",
+    "reminders": "Payment reminders"
   },
   "roles": {
     "owner": "Owner",
@@ -409,7 +414,15 @@
       "valid_from": "From",
       "valid_to": "To",
       "commission": "Commission %",
-      "revoked_at": "Switched off"
+      "revoked_at": "Switched off",
+      "reminders": "Reminders",
+      "is_enabled": "Switched on",
+      "by_email": "By email",
+      "by_whatsapp": "By WhatsApp",
+      "after_days": "Days late before the first",
+      "every_days": "Days between two",
+      "minimum": "Smallest amount",
+      "language": "Language"
     },
     "values": {
       "yes": "Yes",
@@ -494,7 +507,8 @@
       "scheme": "Scheme",
       "salesperson": "Salesperson",
       "route": "Route",
-      "order_link": "Link for ordering"
+      "order_link": "Link for ordering",
+      "reminder_setting": "Payment reminders"
     },
     "system": "The system"
   },
@@ -622,7 +636,11 @@
     "salesperson": "Salesperson",
     "route": "Route or area",
     "commission": "Commission %",
-    "login": "Login"
+    "login": "Login",
+    "afterDays": "First reminder when a bill is late by this many days",
+    "everyDays": "Then again after this many days",
+    "minimum": "Only from this amount (₹)",
+    "messageLanguage": "Language of the message"
   },
   "hints": {
     "name": "Enter a name of 2 to 200 letters.",
@@ -748,7 +766,11 @@
     "salesperson": "Choose a salesperson from your list.",
     "route": "Choose a route from your list.",
     "commission": "Enter 0 to 100.",
-    "login": "Choose someone who works here and is not another salesperson."
+    "login": "Choose someone who works here and is not another salesperson.",
+    "afterDays": "Enter 0 to 365.",
+    "everyDays": "Enter 1 to 365.",
+    "minimum": "Enter an amount, or 0.",
+    "messageLanguage": "Choose a language."
   },
   "masters": {
     "search": "Search",
@@ -1219,7 +1241,8 @@
       "billing": "Plan and payment",
       "support": "Support access",
       "salespeople": "Salespeople and commission",
-      "field": "Taking orders in the shop, from their own customers"
+      "field": "Taking orders in the shop, from their own customers",
+      "reminders": "Payment reminders to customers"
     },
     "actions": {
       "view": "See",
@@ -2006,5 +2029,31 @@
     "copied": "Copied.",
     "off": "Switch off",
     "message": "Order from {company} here: {url}"
+  },
+  "reminders": {
+    "title": "Payment reminders",
+    "help": "Customers with late bills get a message between 10 in the morning and 5 in the evening. It lists what is late, less what they paid in advance. Nothing goes out while this is off.",
+    "enable": "Send reminders by themselves",
+    "byEmail": "By email",
+    "byWhatsapp": "By WhatsApp",
+    "whatsappOff": "WhatsApp is not connected on this server yet.",
+    "whatsappUsed": "WhatsApp: {used} of {limit} messages used this month.",
+    "chooseWay": "Choose email, WhatsApp or both.",
+    "consent": "Remind only customers who agreed to get messages from you. You can leave a customer out in the customer's form.",
+    "latest": "Latest reminders",
+    "none": "No reminders yet.",
+    "email": "Email",
+    "code": "code {code}",
+    "nowEmail": "Remind by email now",
+    "nowWhatsapp": "Remind by WhatsApp now",
+    "forCustomer": "Send payment reminders",
+    "states": {
+      "waiting": "On its way",
+      "sent": "Sent",
+      "delivered": "Delivered",
+      "read": "Read",
+      "failed": "Not delivered",
+      "skipped": "Not needed any more"
+    }
   }
 }

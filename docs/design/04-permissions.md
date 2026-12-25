@@ -35,6 +35,7 @@ the customers given to them, and their own orders. The login must also be chosen
 | Supplier bill | VCPAX | VCPAX | VCPX | – | VC | – | V |
 | Purchase return | VCPAX | VCPAX | VCP | – | VCP | VCP | V |
 | Receipt from customer | VCPAX | VCPAX | VCPX | VC | – | – | V |
+| Payment reminders to customers (`reminders.manage`) | VC | VC | VC | V | – | – | V |
 | Payment to supplier | VCPAX | VAX | VCP | – | V | – | V |
 | Stock transfer | VCPX | VCPX | V | – | V | VCP | V |
 | Stock adjustment and count | VCPAX | VCPAX | V | – | – | VC | V |

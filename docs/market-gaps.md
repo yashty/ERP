@@ -20,7 +20,7 @@ search did not show it, **not** that it is missing. Try the products, or ask thr
 | Phone app | Browser only | Reports in a browser | Yes | Yes | ? | Yes |
 | Bank connection | Upload a statement | Yes | ? | Yes | ? | ? |
 | WhatsApp | One at a time, by hand | Yes, paid add-on | Yes | Yes | ? | Yes |
-| Payment reminders to customers | **No** | Yes | ? | Amounts owed by WhatsApp | Yes | Yes |
+| Payment reminders to customers | By email; by WhatsApp once we have an account at Meta. Built after this review | Yes | ? | Amounts owed by WhatsApp | Yes | Yes |
 | Barcode: scan | Yes, since this review | ? | Yes | Yes | ? | Yes |
 | Barcode: print labels | No | ? | Yes | ? | ? | Yes |
 | Batch and expiry | Yes | ? | Yes | Yes | ? | ? |
@@ -53,7 +53,8 @@ As quoted, without GST where the source says so. Resellers disagree, so ask befo
 4. **Salesmen:** who sold it, route, sales, collection and commission are built since. Missing: targets, visits and
    commission by item. **Orders from the shop** are built since: a salesman's page for the phone, and a link with which
    a customer orders. Missing there: pictures of the goods, collecting money, dues, and working without internet.
-5. **Payment reminders** by WhatsApp or SMS, sent by the system. Needs the paid WhatsApp Business service.
+5. **Payment reminders** are built since. Email works. WhatsApp needs a paid account at Meta and an approved text (see
+   the [runbook](runbook.md)). Missing: SMS, and a reminder before the due date.
 6. **When the internet fails.** A started invoice is kept, but cannot be saved. The desktop products can. The smallest
    honest step: take orders without internet, and make the invoice when it is back. Numbers without gaps cannot be given
    offline.

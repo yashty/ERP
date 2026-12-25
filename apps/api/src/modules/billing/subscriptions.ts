@@ -1,6 +1,7 @@
 import { type Billing, Money, type Plan, TRIAL_DAYS } from '@erp/shared';
 import type { Request } from 'express';
 import { config } from '../../kernel/config.ts';
+import { isSigned } from '../../kernel/crypto.ts';
 import { type Actor, type Tx, withTenant } from '../../kernel/db.ts';
 import { entitlement, seatsTaken } from '../../kernel/entitlements.ts';
 import { AppError, notFound } from '../../kernel/errors.ts';
@@ -200,7 +201,7 @@ export async function syncSubscription(tx: Tx, tenantId: string, { providerId }:
  */
 export async function receiveWebhook(body: Buffer, req: Request): Promise<void> {
   if (config.BILLING_PROVIDER === 'none') throw notFound();
-  if (!razorpay.isSigned(body, req.get('x-razorpay-signature'))) {
+  if (!isSigned(body, req.get('x-razorpay-signature'), config.RAZORPAY_WEBHOOK_SECRET)) {
     logger.warn({ ip: req.ip }, 'webhook with a wrong signature');
     throw new AppError('forbidden', 'Wrong signature');
   }

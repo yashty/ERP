@@ -31,6 +31,18 @@ Staging is the same as production, smaller, with its own secrets, made-up data a
 7. Load `infra/monitoring/alerts.yml` into Prometheus, with the jobs named `erp-api` and `erp-worker`. Watch the web app's first page from outside.
 8. Set up [backups](backup.md) and do the drill.
 
+## Connect WhatsApp
+
+Only needed for payment reminders by WhatsApp. Each message costs money, and the bill comes to us, not to the company.
+
+1. At Meta: a business account that is verified, an app with WhatsApp, and a phone number that is used for nothing else.
+2. Create the template `payment_reminder`, category **Utility**, in English (`en`) and Hindi (`hi`), and wait for approval:
+   - `Dear {{1}}, this is a payment reminder from {{2}}. ₹{{3}} is past its due date, the oldest since {{4}}. If you have already paid, please ignore this message. Questions: {{5}}. Thank you.`
+   - `प्रिय {{1}}, यह {{2}} की ओर से भुगतान का रिमाइंडर है। ₹{{3}} की देय तिथि निकल चुकी है, सबसे पुराना बिल {{4}} का है। अगर आप भुगतान कर चुके हैं, तो इस संदेश पर ध्यान न दें। संपर्क: {{5}}। धन्यवाद।`
+3. Fill in the `WHATSAPP_...` settings of [.env.example](../.env.example), for the API and the worker, and restart both.
+4. As the webhook, enter `https://<app>/api/v1/webhooks/whatsapp` with the word of `WHATSAPP_VERIFY_TOKEN`, and subscribe to `messages`.
+5. **On staging, send one to your own phone and see "Delivered" in the program.** This was tested only against a stand-in.
+
 ## Release
 
 1. CI is green on the commit. Tag it: `git tag v1.2.0` and push the tag. The Release workflow stores the images.
@@ -70,5 +82,6 @@ Restore a backup only when data was damaged, because that loses everybody's work
 |---|---|
 | Database passwords | `ALTER ROLE ... PASSWORD`, then restart the programs |
 | Razorpay keys, webhook secret | New ones in Razorpay's dashboard, then restart |
+| WhatsApp token, app secret | New ones at Meta, then restart API and worker |
 | `APP_SECRET` | Restart. Links in old emails and shared invoices stop working |
 | `DATA_KEY` | Not possible yet, see above |

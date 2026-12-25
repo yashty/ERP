@@ -20,6 +20,15 @@ export class Inbox {
   start = () => new Promise<void>((resolve) => this.server.listen(1025, '0.0.0.0', () => resolve()));
   stop = () => new Promise<void>((resolve) => this.server.close(() => resolve()));
 
+  async waitFor(to: string): Promise<string> {
+    for (let i = 0; i < 150; i++) {
+      const mail = this.mails.find((m) => m.to === to);
+      if (mail) return mail.body;
+      await new Promise((resolve) => setTimeout(resolve, 200));
+    }
+    throw new Error(`No email to ${to}`);
+  }
+
   async waitForLink(to: string, containing: string, nth = 1): Promise<string> {
     for (let i = 0; i < 150; i++) {
       const links = this.mails

@@ -1,3 +1,4 @@
+import { todayInIndia } from '@erp/shared';
 import { type Job, Queue, UnrecoverableError, Worker } from 'bullmq';
 import { Redis } from 'ioredis';
 import pg from 'pg';
@@ -29,9 +30,11 @@ interface JobData {
   tenantId: string;
   eventId: string;
 }
-/** Work that every company gets once a day. */
-export type Daily = (tenantId: string) => Promise<void>;
-const DAILY = 'daily';
+/** Work that every company gets once a day: `daily` at night, `morning` when messages may reach people. */
+export type Round = 'daily' | 'morning';
+export type Rounds = Record<Round, (tenantId: string) => Promise<void>>;
+/** Hours in India. A worker that was down all day does not write to customers at night. */
+const MORNING = { from: 10, to: 17 };
 
 /**
  * Moves committed outbox rows into the queue. Connects as erp_dispatcher, which can see
@@ -92,18 +95,26 @@ export class Dispatcher {
   }
 
   /** One job for each company, once a day, whichever worker comes first. `now` is for tests. */
-  async startDaily(now = new Date()): Promise<number> {
-    const day = now.toISOString().slice(0, 10);
-    const key = `${this.prefix}:daily:${day}`;
+  startDaily(now = new Date()): Promise<number> {
+    return this.startRound('daily', now.toISOString().slice(0, 10));
+  }
+
+  async startMorning(now = new Date()): Promise<number> {
+    const hour = Number(new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hourCycle: 'h23', timeZone: 'Asia/Kolkata' }).format(now));
+    return hour >= MORNING.from && hour < MORNING.to ? this.startRound('morning', todayInIndia(now)) : 0;
+  }
+
+  private async startRound(round: Round, day: string): Promise<number> {
+    const key = `${this.prefix}:${round}:${day}`;
     if ((await this.connection.set(key, '1', 'EX', 2 * 24 * 60 * 60, 'NX')) === null) return 0;
     try {
       const { rows } = await this.pool.query<{ id: string }>('SELECT id FROM tenant');
       await this.queue.addBulk(
         rows.map(({ id }) => ({
-          name: DAILY,
+          name: round,
           data: { tenantId: id, eventId: '' },
           opts: {
-            jobId: `daily-${day}-${id}`,
+            jobId: `${round}-${day}-${id}`,
             // Behind the work that people wait for.
             priority: 10,
             attempts: 3,
@@ -136,6 +147,7 @@ export class Dispatcher {
       try {
         count = await this.dispatchOnce();
         await this.startDaily();
+        await this.startMorning();
       } catch (error) {
         reportError('job', error, { doing: 'dispatch' });
       }
@@ -186,12 +198,12 @@ export async function processEvent(
   }, { timeout: JOB_TIMEOUT_MS, ...(ONE_MOMENT.has(found.type) ? { isolationLevel: 'RepeatableRead' } : {}) });
 }
 
-export function startWorker(handlers: Handlers, daily: Daily, prefix = 'erp'): Worker<JobData> {
+export function startWorker(handlers: Handlers, rounds: Rounds, prefix = 'erp'): Worker<JobData> {
   const connection = new Redis(config.REDIS_URL, { maxRetriesPerRequest: null });
   const worker = new Worker<JobData>(QUEUE, async (job) => {
     const started = performance.now();
     try {
-      const outcome = job.name === DAILY ? await daily(job.data.tenantId).then(() => 'done' as const) : await processEvent(handlers, job.data);
+      const outcome = job.name === 'daily' || job.name === 'morning' ? await rounds[job.name](job.data.tenantId).then(() => 'done' as const) : await processEvent(handlers, job.data);
       countJob(outcome, performance.now() - started);
     } catch (error) {
       countJob(isLast(job, error, 1) ? 'failed' : 'retry', performance.now() - started);
@@ -219,7 +231,7 @@ async function recordFailure(job: Job<JobData> | undefined, error: Error): Promi
   const details = { ...job.data, job: job.name, attempt: job.attemptsMade };
   if (final) reportError('job', error, details);
   else logger.warn({ err: error, ...details }, 'job failed, will be tried again');
-  if (job.name === DAILY) return;
+  if (job.name !== 'event') return;
   try {
     await withTenant(job.data.tenantId, { userId: '' }, (tx) =>
       tx.outboxEvent.updateMany({

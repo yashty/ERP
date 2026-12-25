@@ -18,6 +18,7 @@ For a lawyer and for whoever runs the service. The law meant here is the Digital
 | Sessions | Redis | 2 hours without use, 12 hours at most |
 | Business records of a company | PostgreSQL | Not deleted. See question 2 |
 | Audit log | PostgreSQL | Not deleted. See question 2 |
+| Reminders to customers, with their email or number | `payment_reminder` | Not deleted. See question 2 |
 | Uploaded Excel lines | `import_row` | 90 days |
 | Export files | `export_file` | 7 days |
 | Notifications | `notification` | 180 days |
@@ -40,7 +41,8 @@ For a lawyer and for whoever runs the service. The law meant here is the Digital
 | Who | What |
 |---|---|
 | Hosting provider | Everything, encrypted at rest by the provider |
-| Mail provider | Email address, name, company name |
+| Mail provider | Email address, name, company name. For payment reminders also the customer's name, bills and amounts |
+| Meta (WhatsApp), if switched on | The customer's number, name and amount overdue, and the company's name |
 | Razorpay | What the customer types on its page. From us: the company's id, plan and number of users |
 | Have I Been Pwned | The first 5 characters of a password's hash |
 | Sentry, if switched on | Type and place of an error, with ids |
@@ -59,4 +61,6 @@ For a lawyer and for whoever runs the service. The law meant here is the Digital
 7. Whom to tell about a data breach, how fast, and with what text. The [runbook](runbook.md) has a place for it.
 8. Must the data stay in India? We assume a region in India.
 9. Terms of service, and the refund and cancellation rules that Razorpay asks for.
-10. Do we need a data protection officer, and what do we do about users under 18?
+10. Must customers of a company agree before they are reminded by email or WhatsApp, and how is that shown? The
+    program only tells the company to ask them.
+11. Do we need a data protection officer, and what do we do about users under 18?

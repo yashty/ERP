@@ -230,6 +230,8 @@ const partyInput = z.strictObject({
   /** Who sells to this customer, and where they live on the round. Leave out to keep. */
   salespersonId: id.nullable().optional(),
   routeId: id.nullable().optional(),
+  /** Whether they are reminded of overdue bills by themselves. Leave out to keep. */
+  reminders: z.boolean().optional(),
 });
 export const partyInputSchema = partyRules(partyInput);
 export type PartyInput = z.infer<typeof partyInputSchema>;
@@ -241,6 +243,7 @@ export const partySchema = z.object({
   ...partyFields,
   salespersonId: id.nullable(),
   routeId: id.nullable(),
+  reminders: z.boolean(),
   /** `null` when the reader may not see credit terms. */
   credit: credit.nullable(),
   rowVersion,

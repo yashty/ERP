@@ -1,7 +1,7 @@
 import type { Handlers } from './kernel/jobs.ts';
-import './modules/accounting/index.ts';
 import './modules/inventory/index.ts';
 import './modules/sales/index.ts';
+import { sendReminderMessage } from './modules/accounting/index.ts';
 import { sendReminder, syncSubscription } from './modules/billing/index.ts';
 import { sendInvitationMail } from './modules/identity/index.ts';
 import { runImport } from './modules/masters/index.ts';
@@ -14,6 +14,7 @@ export const handlers: Handlers = {
   'import.confirmed': runImport,
   'export.requested': makeExport,
   'billing.sync': syncSubscription,
+  'reminder.send': sendReminderMessage,
   'billing.reminder': sendReminder,
   'e_document.submit': submitEDocument,
   'e_document.cancel': cancelEDocumentJob,

@@ -45,6 +45,16 @@ const schema = z.object({
   ADMIN_ORIGIN: z.url().default('http://localhost:4100'),
   /** Ask Have I Been Pwned about new passwords. It gets 5 characters of a hash, never the password. */
   LEAKED_PASSWORD_CHECK: z.enum(['on', 'off']).default('on'),
+  /** `cloud`: messages go out through Meta's WhatsApp Business service, which costs money for each. */
+  WHATSAPP_PROVIDER: z.enum(['none', 'cloud']).default('none'),
+  WHATSAPP_API_URL: z.url().default('https://graph.facebook.com/v25.0'),
+  WHATSAPP_PHONE_ID: z.string().default(''),
+  WHATSAPP_TOKEN: z.string().default(''),
+  WHATSAPP_APP_SECRET: z.string().default(''),
+  WHATSAPP_VERIFY_TOKEN: z.string().default(''),
+  WHATSAPP_TEMPLATE: z.string().default('payment_reminder'),
+  /** For each company, because we pay for them. */
+  WHATSAPP_MONTHLY_LIMIT: z.coerce.number().int().min(0).default(500),
   /** `none`: the service is free, and nobody becomes read-only. */
   BILLING_PROVIDER: z.enum(['none', 'razorpay']).default('none'),
   RAZORPAY_KEY_ID: z.string().default(''),
@@ -55,8 +65,9 @@ const schema = z.object({
 export type Config = z.infer<typeof schema>;
 
 export function loadConfig(env: NodeJS.ProcessEnv): Config {
-  if (env.NODE_ENV !== 'production') return checkBilling(schema.parse({ ...DEV, ...env }));
-  const config = checkBilling(schema.parse(env));
+  if (env.NODE_ENV !== 'production') return checkServices(schema.parse({ ...DEV, ...env }));
+  const config = checkServices(schema.parse(env));
+  if (!config.WHATSAPP_API_URL.startsWith('https://')) throw new Error('WHATSAPP_API_URL must use https in production');
   if (!config.RAZORPAY_API_URL.startsWith('https://')) throw new Error('RAZORPAY_API_URL must use https in production');
   const bad = Object.entries(config)
     .filter(([, value]) => String(value).includes('dev-only'))
@@ -70,7 +81,11 @@ export function loadConfig(env: NodeJS.ProcessEnv): Config {
   return config;
 }
 
-function checkBilling(config: Config): Config {
+function checkServices(config: Config): Config {
+  const { WHATSAPP_PROVIDER, WHATSAPP_PHONE_ID, WHATSAPP_TOKEN, WHATSAPP_APP_SECRET, WHATSAPP_VERIFY_TOKEN } = config;
+  if (WHATSAPP_PROVIDER === 'cloud' && !(WHATSAPP_PHONE_ID && WHATSAPP_TOKEN && WHATSAPP_APP_SECRET && WHATSAPP_VERIFY_TOKEN)) {
+    throw new Error('WHATSAPP_PROVIDER=cloud needs WHATSAPP_PHONE_ID, WHATSAPP_TOKEN, WHATSAPP_APP_SECRET and WHATSAPP_VERIFY_TOKEN');
+  }
   const { BILLING_PROVIDER, RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, RAZORPAY_WEBHOOK_SECRET } = config;
   // An empty webhook secret would let anyone sign a message.
   if (BILLING_PROVIDER === 'razorpay' && !(RAZORPAY_KEY_ID && RAZORPAY_KEY_SECRET && RAZORPAY_WEBHOOK_SECRET)) {

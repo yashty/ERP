@@ -32,6 +32,9 @@ describe('signing in', () => {
       // Needs a pass from the staff console, which works once; see support.test.ts.
       '/auth/support',
       '/client-errors',
+      // Signed by Meta, and its question about the address; see reminders.test.ts.
+      '/webhooks/whatsapp',
+      '/webhooks/whatsapp',
       // A customer's link for ordering; see ordering.test.ts.
       '/shop/open',
       '/shop/items',

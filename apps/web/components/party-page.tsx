@@ -155,6 +155,7 @@ function PartyForm({ party, kind, onDone }: DialogProps & { party?: Party }) {
     salespersonId: party?.salespersonId ?? null,
     routeId: party?.routeId ?? null,
     addresses: party?.addresses.length ? party.addresses : [EMPTY_ADDRESS],
+    reminders: party?.reminders ?? true,
     isActive: party?.isActive ?? true,
     creditLimit: party?.credit?.limit ?? '',
     creditDays: String(party?.credit?.days ?? 0),
@@ -302,6 +303,7 @@ function PartyForm({ party, kind, onDone }: DialogProps & { party?: Party }) {
           {can('suppliers.manage') ? (
             <CheckField label={t('parties.isSupplier')} checked={values.isSupplier} disabled={kind === 'supplier'} onCheck={(isSupplier) => set({ isSupplier })} />
           ) : null}
+          {values.isCustomer ? <CheckField label={t('reminders.forCustomer')} checked={values.reminders} onCheck={(reminders) => set({ reminders })} /> : null}
           {party ? <CheckField label={t('masters.isActive')} checked={values.isActive} onCheck={(isActive) => set({ isActive })} /> : null}
         </div>
       </fieldset>

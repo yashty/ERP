@@ -192,6 +192,10 @@ const BODIES: Record<string, object> = {
   [`post ${C}/parties/{partyId}/statement/link`]: { from: TODAY, to: TODAY },
   [`post ${C}/field/price`]: { partyId: NIL, lines: [GOODS] },
   [`post ${C}/field/orders`]: { partyId: NIL, notes: null, lines: [GOODS] },
+  [`put ${C}/reminder-settings`]: {
+    isEnabled: true, byEmail: true, byWhatsapp: false, afterDays: 1, everyDays: 1, minimum: '0', language: 'en', rowVersion: 0,
+  },
+  [`post ${C}/parties/{partyId}/reminders`]: { channel: 'email' },
   [`put ${C}/roles`]: { code: 'sales', permissions: ['audit.view'], rowVersion: 1 },
 };
 
@@ -271,6 +275,8 @@ const TABLES = [
   'sales_note_line',
   'share_link',
   'order_link',
+  'reminder_setting',
+  'payment_reminder',
   'tax_entry',
   'gstr2b_line',
   'input_document',
@@ -405,6 +411,11 @@ beforeAll(async () => {
   const note = await s.note(invoice.id, 'price', [{ lineId: sold[0]?.id, amount: '5' }]);
   await b.send('post', `invoices/${invoice.id}/link`);
   await b.send('post', `parties/${buyer}/order-link`);
+  await b.send('put', 'reminder-settings', { isEnabled: false, byEmail: true, byWhatsapp: false, afterDays: 1, everyDays: 1, minimum: '0', language: 'en', rowVersion: 0 });
+  await withTenant(b.id, { userId: b.owner.userId }, (tx) =>
+    tx.paymentReminder.create({
+      data: { tenantId: b.id, partyId: buyer, channel: 'email', day: new Date(TODAY), sentTo: 'secret@example.test', amount: '1', isAutomatic: true, createdBy: b.owner.userId },
+    }));
   await b.send('post', 'bills', {
     date: TODAY, partyId: supplierId, supplierNumber: 'Secret 2', billDate: TODAY, dueDate: TODAY, warehouseId, notes: null,
     lines: [{ kind: 'goods', ...line, quantity: '1', price: '6', batch: secret }], cgst: '1', sgst: '1', total: '8',

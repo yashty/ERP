@@ -1,4 +1,4 @@
-import { daily } from './daily.ts';
+import { daily, morning } from './daily.ts';
 import { handlers } from './handlers.ts';
 import { disconnectDatabase } from './kernel/db.ts';
 import { Dispatcher, startWorker } from './kernel/jobs.ts';
@@ -8,7 +8,7 @@ import { redis } from './kernel/redis.ts';
 import { flushErrors } from './kernel/report-error.ts';
 
 const dispatcher = new Dispatcher();
-const worker = startWorker(handlers, daily);
+const worker = startWorker(handlers, { daily, morning });
 dispatcher.start();
 watchOutbox(() => dispatcher.health());
 await startMetrics();

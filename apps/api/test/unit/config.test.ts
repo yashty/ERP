@@ -21,5 +21,6 @@ describe('production configuration', () => {
     expect(() => loadConfig({ ...good, DATA_KEY: 'c2hvcnQ=' })).toThrow(/32 bytes/);
     expect(() => loadConfig({ ...good, WEB_ORIGIN: 'http://erp.example' })).toThrow(/https/);
     expect(() => loadConfig({ ...good, APP_SECRET: undefined })).toThrow();
+    expect(() => loadConfig({ ...good, WHATSAPP_PROVIDER: 'cloud', WHATSAPP_TOKEN: 'x' })).toThrow(/WHATSAPP_APP_SECRET/);
   });
 });

@@ -78,6 +78,7 @@ export const PERMISSIONS = [
   'support.manage',
   'salespeople.manage',
   'field.order',
+  'reminders.manage',
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
@@ -158,6 +159,7 @@ export const ROLE_PERMISSIONS: Record<RoleCode, readonly Permission[]> = {
     'credit_notes.approve',
     'salespeople.manage',
     'field.order',
+    'reminders.manage',
   ],
   accountant: [
     ...ACCOUNTS_VIEW,
@@ -185,6 +187,7 @@ export const ROLE_PERMISSIONS: Record<RoleCode, readonly Permission[]> = {
     'credit_notes.create',
     'credit_notes.post',
     'gst.manage',
+    'reminders.manage',
   ],
   sales: [
     'customers.view',

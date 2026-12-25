@@ -9,6 +9,7 @@ import { useCompany } from './company.tsx';
 import { DownloadButton } from './download.tsx';
 import { TextField, useForm } from './form.tsx';
 import type { Picked } from './pickers.tsx';
+import { RemindPanel } from './reminders.tsx';
 import { Dialog, Done, ErrorNote, Loading } from './ui.tsx';
 import { BillAmounts, shareOut, VoucherDialog } from './voucher.tsx';
 
@@ -139,6 +140,7 @@ function PartyDues(props: { side: Side; party: Picked; onClose: () => void; onDo
             </div>
           </>
         )}
+        {customer && !task && bills.some((bill) => bill.dueDate <= todayInIndia()) ? <RemindPanel partyId={party.id} /> : null}
         {task === 'advance' ? <UseAdvance side={side} bills={bills} advances={advances} onDone={() => props.onDone(t('dues.done'))} /> : null}
         {task === 'writeOff' ? (
           <WriteOff

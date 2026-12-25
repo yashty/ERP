@@ -254,7 +254,9 @@ because the limit check locks the customer. See [ADR 0015](../adr/0015-sales-and
 
 **Added later:** `sales_order` has a third `kind`, `request`, for what a customer sends through a link. It has no
 number and keeps no stock. `order_link` holds those links, at most one active for each customer. See
-[ADR 0023](../adr/0023-orders-from-the-shop.md).
+[ADR 0023](../adr/0023-orders-from-the-shop.md). `reminder_setting` has one row for
+each company, `payment_reminder` one for each message to a customer. See
+[ADR 0024](../adr/0024-payment-reminders.md).
 
 ## Inventory
 

@@ -1,4 +1,4 @@
-import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
+import { createCipheriv, createDecipheriv, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { config } from './config.ts';
 
 const key = Buffer.from(config.DATA_KEY, 'base64');
@@ -22,4 +22,12 @@ export function decryptField(value: string, context: string): string {
     .setAAD(Buffer.from(context))
     .setAuthTag(Buffer.from(tag, 'base64url'));
   return Buffer.concat([decipher.update(Buffer.from(data, 'base64url')), decipher.final()]).toString('utf8');
+}
+
+/** Whether a message from another service was signed with our secret. Compared in constant time. */
+export function isSigned(body: Buffer, signature: string | undefined, secret: string): boolean {
+  if (!secret || !signature) return false;
+  const expected = Buffer.from(createHmac('sha256', secret).update(body).digest('hex'));
+  const given = Buffer.from(signature);
+  return expected.length === given.length && timingSafeEqual(expected, given);
 }
