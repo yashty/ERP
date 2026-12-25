@@ -11,6 +11,7 @@ import { CompanyContext, NAV } from '../../../components/company.tsx';
 import { GlobalSearch } from '../../../components/search.tsx';
 import { SessionGate } from '../../../components/session.tsx';
 import { ErrorNote, Loading } from '../../../components/ui.tsx';
+import { UnsentNote } from '../../../components/unsent.tsx';
 import { useLoad } from '../../../lib/hooks.ts';
 
 export default function CompanyLayout({ children }: { children: ReactNode }) {
@@ -25,7 +26,7 @@ function Shell({ children }: { children: ReactNode }) {
   const t = useTranslations();
   const { companyId } = useParams<{ companyId: string }>();
   const path = usePathname();
-  const { data: company, error, reload } = useLoad<Company>(`/companies/${companyId}`);
+  const { data: company, error, reload } = useLoad<Company>(`/companies/${companyId}`, { keep: true });
   const can = (permission: Permission) => company?.permissions.includes(permission) ?? false;
   const sections = NAV.map(({ section, pages }) => ({
     section,
@@ -95,6 +96,7 @@ function Shell({ children }: { children: ReactNode }) {
           <CompanyContext value={{ company, can, path: `/companies/${companyId}` }}>
             <SupportNote />
             <AccountNote />
+            <UnsentNote />
             {children}
           </CompanyContext>
         ) : error ? (

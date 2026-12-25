@@ -1,26 +1,53 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { api, type ApiError, toApiError } from './api.ts';
+import { api, type ApiError, isAway, toApiError } from './api.ts';
+import { dropAnswer, keepAnswer, keptAnswer } from './offline.ts';
 
-/** `null`: nothing to load. */
-export function useLoad<T>(path: string | null) {
-  const [state, setState] = useState<{ path: string | null; data?: T; error?: ApiError }>({ path });
+const AGAIN_MS = 30_000;
+
+/**
+ * `null`: nothing to load. With `keep`, the answer stays on this device and is used when the server
+ * cannot be reached; `kept` says so.
+ */
+export function useLoad<T>(path: string | null, { keep = false, timeout = 8000 }: { keep?: boolean; timeout?: number } = {}) {
+  const [state, setState] = useState<{ path: string | null; data?: T; error?: ApiError; kept?: boolean }>({ path });
   const [version, setVersion] = useState(0);
   useEffect(() => {
     if (path === null) return;
     let current = true;
-    api<T>(path).then(
-      (data) => current && setState({ path, data }),
-      (error: unknown) => current && setState({ path, error: toApiError(error) }),
-    );
+    const load = async (): Promise<typeof state> => {
+      const kept = keep ? await keptAnswer<T>(path) : undefined;
+      try {
+        // Without a copy there is nothing better to do than wait.
+        const data = await api<T>(path, kept === undefined ? {} : { timeout });
+        if (keep) void keepAnswer(path, data);
+        return { path, data };
+      } catch (e) {
+        const error = toApiError(e);
+        if (kept !== undefined && isAway(error)) return { path, data: kept, kept: true };
+        if (keep && !isAway(error)) await dropAnswer(path);
+        return { path, error };
+      }
+    };
+    void load().then((next) => current && setState(next));
     return () => {
       current = false;
     };
-  }, [path, version]);
+  }, [path, version, keep, timeout]);
   const reload = useCallback(() => setVersion((v) => v + 1), []);
+  const old = state.kept === true;
+  useEffect(() => {
+    if (!old) return;
+    const timer = setInterval(reload, AGAIN_MS);
+    window.addEventListener('online', reload);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener('online', reload);
+    };
+  }, [old, reload]);
   // Never show the previous page's data under a new path.
   const fresh = state.path === path;
-  return { data: fresh ? state.data : undefined, error: fresh ? state.error : undefined, reload };
+  return { data: fresh ? state.data : undefined, error: fresh ? state.error : undefined, kept: fresh && old, reload };
 }
 
 /**

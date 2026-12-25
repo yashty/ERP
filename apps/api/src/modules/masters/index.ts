@@ -7,4 +7,4 @@ export { getCompanyDetails } from './setup.ts';
 export { stale } from './common.ts';
 export { type ItemLine, readItemLines, readParty, readWarehouse, salePrices } from './lines.ts';
 export { salespersonFor } from './salespeople.ts';
-export { runningSchemes, schemesFor } from './schemes.ts';
+export { runningSchemes, schemesFor, schemesForLists } from './schemes.ts';

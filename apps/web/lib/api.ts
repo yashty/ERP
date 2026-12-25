@@ -27,11 +27,17 @@ interface Options {
   body?: unknown;
   /** Keep the same key when the user retries the same change. */
   key?: string;
+  /** Milliseconds, where there is something better to do than wait. */
+  timeout?: number;
 }
 
+/** The server cannot be reached, or cannot answer now. */
+export const isAway = ({ code }: ApiError): boolean => code === 'network' || code === 'internal_error' || code === 'service_down';
+
 export async function api<T>(path: string, options: Options = {}): Promise<T> {
-  const { method, body, key } = options;
+  const { method, body, key, timeout } = options;
   let res: Response;
+  let text: string;
   try {
     res = await fetch(`/api/v1${path}`, {
       method: method ?? 'GET',
@@ -42,13 +48,24 @@ export async function api<T>(path: string, options: Options = {}): Promise<T> {
           : {}),
       },
       ...(body === undefined ? {} : { body: body instanceof File ? body : JSON.stringify(body) }),
+      ...(timeout ? { signal: AbortSignal.timeout(timeout) } : {}),
     });
+    // An answer that breaks off halfway is no answer.
+    text = await res.text();
   } catch {
     throw new ApiError('network');
   }
-  const data: unknown = await res.json().catch(() => null);
+  const data = jsonOf(text);
   if (res.ok) return data as T;
   throw errorOf(data);
+}
+
+function jsonOf(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
 }
 
 function errorOf(data: unknown): ApiError {

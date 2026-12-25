@@ -15,4 +15,5 @@ export * from './tax.ts';
 export * from './sales.ts';
 export * from './reports.ts';
 export * from './ordering.ts';
+export * from './order-book.ts';
 export * from './reminders.ts';

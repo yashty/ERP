@@ -6,6 +6,10 @@ export default tseslint.config(
   { ignores: ['**/test-results/', '**/playwright-report/', '**/dist/', '**/.next/', '**/generated/', '**/next-env.d.ts'] },
   js.configs.recommended,
   {
+    files: ['apps/web/public/sw.js'],
+    languageOptions: { globals: { self: 'readonly', caches: 'readonly', fetch: 'readonly', Response: 'readonly', URL: 'readonly', AbortSignal: 'readonly' } },
+  },
+  {
     files: ['**/*.{ts,tsx}'],
     extends: [tseslint.configs.recommendedTypeChecked],
     languageOptions: { parserOptions: { projectService: { allowDefaultProject: ["vitest.config.ts"] }, tsconfigRootDir: import.meta.dirname } },

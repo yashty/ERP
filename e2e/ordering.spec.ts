@@ -73,6 +73,90 @@ test('orders from the shop: a salesman on a phone, and a customer with a link', 
   await expect(sunil.getByText(/^SO\/.* saved for Ravi Kirana\.$/)).toBeVisible();
   await expect(sunil.getByText('₹100.00')).toBeVisible();
 
+  // The internet goes away. The page opens again from the phone, and takes orders all the same.
+  await expect(sunil.getByText('This page also works without internet')).toBeVisible();
+  await expect.poll(() => sunil.evaluate(async () => (await (await caches.open('erp-pages-1')).keys()).length)).toBe(1);
+  await phone.setOffline(true);
+  await sunil.reload();
+  await expect(sunil.getByText('No internet. You can go on')).toBeVisible();
+  await sunil.getByRole('searchbox', { name: 'Find a customer' }).fill('kirana');
+  await sunil.getByRole('button', { name: 'Ravi Kirana' }).click();
+  await sunil.getByLabel('Quantity, Green tea').fill('4');
+  await sunil.getByRole('button', { name: 'See prices and total' }).click();
+  await expect(sunil.getByText('₹200.00')).toBeVisible();
+  await fits(sunil);
+  await sunil.getByRole('button', { name: 'Save order' }).click();
+  await expect(sunil.getByText('1 order waits on this phone to be sent.')).toBeVisible();
+  // It can still be changed, and it is still there after closing the page.
+  await sunil.getByRole('button', { name: 'Change' }).click();
+  await expect(sunil.getByLabel('Quantity, Green tea')).toHaveValue('4');
+  await sunil.getByLabel('Quantity, Green tea').fill('5');
+  await sunil.getByRole('button', { name: 'See prices and total' }).click();
+  await sunil.getByRole('button', { name: 'Save order' }).click();
+  await expect(sunil.getByText('Green tea 5')).toBeVisible();
+  await sunil.reload();
+  await expect(sunil.getByText('Green tea 5')).toBeVisible();
+  await fits(sunil);
+  // The sign-out would lose it, so it asks.
+  await sunil.getByRole('button', { name: 'Sign out' }).click();
+  await expect(sunil.getByText('1 order is still on this phone')).toBeVisible();
+  await sunil.getByRole('button', { name: 'Stay signed in' }).click();
+  // Meanwhile the price goes up.
+  await go(page, 'Stock', 'Items');
+  await page.getByRole('button', { name: 'Green tea' }).click();
+  await page.getByLabel('Sale price (₹)').fill('60');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByText('Green tea saved.')).toBeVisible();
+  await phone.setOffline(false);
+  await expect(sunil.getByText(/^SO\/.* saved for Ravi Kirana\.$/)).toBeVisible();
+  await expect(sunil.getByText('The price changed: ₹300.00 instead of ₹250.00. Tell the customer.')).toBeVisible();
+  await expect(sunil.getByText('Not sent yet')).toBeHidden();
+  await sunil.reload();
+  await expect(sunil.getByText('₹300.00')).toHaveCount(1);
+  // The order arrives but the answer is lost: it is sent again, and there is still only one.
+  const orders = /\/field\/orders$/;
+  await phone.route(orders, async (route) => {
+    if (route.request().method() === 'POST') await route.fetch();
+    await route.abort();
+  });
+  const order = async (quantity: string) => {
+    await sunil.getByRole('button', { name: 'Ravi Kirana' }).click();
+    await sunil.getByLabel('Quantity, Green tea').fill(quantity);
+    await sunil.getByRole('button', { name: 'See prices and total' }).click();
+    await sunil.getByRole('button', { name: 'Save order' }).click();
+  };
+  await order('7');
+  await expect(sunil.getByText('1 order waits on this phone to be sent.')).toBeVisible();
+  await expect(sunil.getByRole('button', { name: 'Delete this order' })).toBeHidden();
+  await phone.unroute(orders);
+  await sunil.getByRole('button', { name: 'Send now' }).click();
+  await expect(sunil.getByText(/^SO\/.* saved for Ravi Kirana\.$/)).toBeVisible();
+  await sunil.reload();
+  await expect(sunil.getByText('₹420.00')).toHaveCount(1);
+  // The office stops selling it while the phone is away: the order comes back to the person.
+  const sell = async (active: boolean) => {
+    await page.getByLabel('Show').selectOption({ label: 'All' });
+    await page.getByRole('button', { name: 'Green tea' }).click();
+    await page.getByLabel('In use').setChecked(active);
+    await page.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByRole('dialog')).toBeHidden();
+  };
+  await phone.setOffline(true);
+  await order('8');
+  await expect(sunil.getByText('1 order waits on this phone to be sent.')).toBeVisible();
+  await sell(false);
+  await phone.setOffline(false);
+  await expect(sunil.getByText('1 order was not accepted. Correct or delete it.')).toBeVisible();
+  await sunil.getByRole('button', { name: 'Delete this order' }).click();
+  await sunil.getByRole('dialog').getByRole('button', { name: 'Delete this order' }).click();
+  await expect(sunil.getByText('Not sent yet')).toBeHidden();
+  await sell(true);
+  // Signed out, nothing is left on the phone.
+  await sunil.getByRole('button', { name: 'Sign out' }).click();
+  await expect(sunil.getByRole('link', { name: 'Sign in' })).toBeVisible();
+  expect(await sunil.evaluate(() => caches.keys())).toEqual([]);
+
+  await go(page, 'Sales', 'Customers');
   // The shopkeeper, on another phone and without signing in.
   await page.getByRole('button', { name: 'Ravi Kirana' }).click();
   await page.getByRole('button', { name: 'Make a link' }).click();

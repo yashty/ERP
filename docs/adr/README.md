@@ -28,3 +28,4 @@
 | [0022](0022-salespeople-and-routes.md) | Salespeople, routes and commission |
 | [0023](0023-orders-from-the-shop.md) | Orders from the shop |
 | [0024](0024-payment-reminders.md) | Payment reminders |
+| [0025](0025-orders-without-internet.md) | Orders without internet |

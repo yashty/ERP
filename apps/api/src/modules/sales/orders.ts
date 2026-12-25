@@ -98,14 +98,14 @@ const stateOf = () => sql`CASE WHEN o.is_cancelled THEN 'cancelled'
     WHEN o.is_closed OR o.due_date < ${todayInIndia()}::date THEN 'closed' ELSE 'open' END
   WHEN ${NOTHING_LEFT} THEN 'done' WHEN o.is_closed THEN 'closed' WHEN ${STARTED} THEN 'part' ELSE 'open' END`;
 
-export const listOrders = (ctx: Ctx, kind: Kind, query: DocumentQuery, salespersonId: string | null = null) =>
+export const listOrders = (ctx: Ctx, kind: Kind, query: DocumentQuery, own: { salespersonId: string | null; createdBy: string } | null = null) =>
   listDocuments(
     ctx,
     query,
     sql`SELECT o.id, o.party_id, o.order_date AS date, p.name, o.reference, o.total, ${stateOf()} AS state
       FROM sales_order o JOIN party p ON p.tenant_id = o.tenant_id AND p.id = o.party_id
       WHERE o.tenant_id = ${ctx.tenantId}::uuid AND o.kind = ${kind}
-        AND (${salespersonId}::uuid IS NULL OR o.salesperson_id = ${salespersonId}::uuid)`,
+        AND (${own === null} OR o.salesperson_id = ${own?.salespersonId ?? null}::uuid OR o.created_by = ${own?.createdBy ?? null}::uuid)`,
   );
 
 async function takenOfOrder({ tx, tenantId }: Ctx, orderId: string): Promise<Map<string, Decimal>> {

@@ -8,6 +8,7 @@ import { PasswordField } from '../../components/auth.tsx';
 import { SessionGate, useSession } from '../../components/session.tsx';
 import { ErrorNote, Loading } from '../../components/ui.tsx';
 import { clearDrafts } from '../../lib/drafts.ts';
+import { forgetOffline } from '../../lib/offline.ts';
 import { useChange, useLoad } from '../../lib/hooks.ts';
 
 const PATH = '/account/second-step';
@@ -59,6 +60,7 @@ function Person() {
 
 function DeleteAccount() {
   const t = useTranslations('account');
+  const { user } = useSession();
   const { busy, error, run } = useChange();
   const [password, setPassword] = useState('');
   const [code, setCode] = useState('');
@@ -66,6 +68,7 @@ function DeleteAccount() {
     event.preventDefault();
     if (!(await run('POST', '/account/delete', { password, ...(code ? { code } : {}) }))) return;
     clearDrafts();
+    await forgetOffline(user.id);
     window.location.assign('/');
   };
   return (

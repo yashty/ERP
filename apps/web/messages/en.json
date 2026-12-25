@@ -12,7 +12,10 @@
     "signOut": "Sign out",
     "language": "Language",
     "reference": "Reference: {id}",
-    "skip": "Skip to content"
+    "skip": "Skip to content",
+    "unsentLost": "{count, plural, one {# order is} other {# orders are}} still on this phone and not sent yet. If you sign out now, {count, plural, one {it is} other {they are}} lost.",
+    "stay": "Stay signed in",
+    "signOutAnyway": "Sign out and lose them"
   },
   "errors": {
     "validation_failed": "Some details are not right. Check them and try again.",
@@ -1990,7 +1993,22 @@
     "notLinked": "Your login is not given to a salesperson yet. Ask your manager to choose your login on the Salespeople page.",
     "find": "Find a customer",
     "noCustomers": "No customers are given to you yet. Your manager sets this in each customer.",
-    "mine": "My latest orders"
+    "mine": "My latest orders",
+    "away": "No internet. You can go on: customers and prices are from {time}. Orders are sent when the internet is back, at the prices of that moment.",
+    "ready": "This page also works without internet, for three days after it was last opened with internet.",
+    "readyPart": "This page also works without internet, but only with a part of your customers and items: there are too many for a phone.",
+    "otherTotal": "The price changed: ₹{now} instead of ₹{before}. Tell the customer.",
+    "seen": "OK",
+    "waiting": "{count, plural, one {# order waits} other {# orders wait}} on this phone to be sent.",
+    "refused": "{count, plural, one {# order was} other {# orders were}} not accepted. Correct or delete {count, plural, one {it} other {them}}.",
+    "signIn": "Sign in to send",
+    "look": "Look",
+    "unsent": "Not sent yet",
+    "sendNow": "Send now",
+    "edit": "Change",
+    "drop": "Delete this order",
+    "dropAsk": "The order for {name} was not sent. Delete it for good?",
+    "tooOld": "This order is too old to be sent safely. Look in the customer orders whether it arrived, and enter it again if not."
   },
   "shop": {
     "check": "Check your order",

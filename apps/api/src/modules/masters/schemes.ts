@@ -104,6 +104,23 @@ export async function runningSchemes({ tx, tenantId }: Inside, partyId: string |
   return rows.map(toScheme);
 }
 
+/** Those that run for everyone or for one of these price lists, with what a phone needs to work them out. */
+export async function schemesForLists({ tx, tenantId }: Inside, lists: readonly string[], date: string) {
+  const day = toDate(date);
+  const rows = await tx.scheme.findMany({
+    where: {
+      tenantId,
+      isActive: true,
+      validFrom: { lte: day },
+      AND: [{ OR: [{ validTo: null }, { validTo: { gte: day } }] }, { OR: [{ priceListId: null }, { priceListId: { in: [...lists] } }] }],
+      OR: [{ freeItemId: null }, { freeItem: { isActive: true } }],
+    },
+    include,
+    orderBy: { buyQuantity: 'asc' },
+  });
+  return rows.map((row) => ({ ...toScheme(row), freeUnitId: row.freeItem?.unitId ?? null }));
+}
+
 /** What the running schemes give for goods, counted in each item's own unit. */
 export async function schemesFor(
   ctx: Inside,

@@ -5,19 +5,16 @@ import { useEffect, useRef, useState } from 'react';
 import { type ApiError, toApiError } from '../lib/api.ts';
 import { readDraft, writeDraft } from '../lib/drafts.ts';
 import { rupees } from '../lib/format.ts';
+import type { Wanted } from '../lib/offline.ts';
 import { LinesTable, Totals } from './documents.tsx';
 import { ErrorNote, Loading } from './ui.tsx';
 
-export interface Wanted extends CartLine {
-  name: string;
-  unit: string;
-}
 const isWanted = (value: unknown): value is Wanted[] => Array.isArray(value) && value.every((line) => typeof (line as Wanted | null)?.itemId === 'string');
 const cartOf = (lines: readonly Wanted[]): CartLine[] => lines.map(({ itemId, unitId, quantity }) => ({ itemId, unitId, quantity }));
 
 /**
  * Ordering on a phone, in two steps: say how many, then look at prices and send. Everything about
- * money comes from the server in the second step.
+ * money comes from the outside in the second step.
  */
 export function Cart(props: {
   /** Where the unfinished order is kept in this browser. */
@@ -26,7 +23,7 @@ export function Cart(props: {
   find: (q: string) => Promise<Offers>;
   price: (lines: CartLine[]) => Promise<PricedCart>;
   /** `id` stays the same when the same order is sent again. */
-  send: (order: { id: string; notes: string; lines: CartLine[] }) => Promise<void>;
+  send: (order: { id: string; notes: string; lines: CartLine[] }, shown: { lines: Wanted[]; total: string }) => Promise<void>;
   sendLabel: string;
 }) {
   const t = useTranslations();
@@ -92,9 +89,9 @@ export function Cart(props: {
     }
   };
   const check = () => attempt(async () => setChecked({ id: crypto.randomUUID(), cart: await props.price(cartOf(ready)) }));
-  const send = (id: string) =>
+  const send = ({ id, cart }: { id: string; cart: PricedCart }) =>
     attempt(async () => {
-      await props.send({ id, notes, lines: cartOf(ready) });
+      await props.send({ id, notes, lines: cartOf(ready) }, { lines: ready, total: cart.total });
       setLines([]);
       writeDraft(props.draftKey, null);
     });
@@ -145,7 +142,7 @@ export function Cart(props: {
           <button type="button" onClick={() => setChecked(undefined)}>
             {t('shop.back')}
           </button>
-          <button type="button" className="primary" disabled={busy} onClick={() => void send(checked.id)}>
+          <button type="button" className="primary" disabled={busy} onClick={() => void send(checked)}>
             {props.sendLabel}
           </button>
         </div>

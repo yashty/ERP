@@ -25,7 +25,7 @@ the customers given to them, and their own orders. The login must also be chosen
 | Cost price and margin | V | V | V | – | V | – | V |
 | Excel import | VCP | VCP | VCP | – | – | – | V |
 | Quotation, sales order | VCPAX | VCPAX | V | VCPX | – | V | V |
-| Orders in the shop, for own customers only (`field.order`) | VC | VC | – | VC | – | – | – |
+| Orders in the shop (`field.order`), for own customers only unless they may also post orders | VC | VC | – | VC | – | – | – |
 | Link a customer orders with | VCX | VCX | VCX | VCX | – | – | – |
 | Delivery | VCPX | VCPX | V | VC | – | VCP | V |
 | Sales invoice | VCPAX | VCPAX | VCPX | VCP | – | V | V |

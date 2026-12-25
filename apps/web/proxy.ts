@@ -10,6 +10,8 @@ export function proxy(request: NextRequest): NextResponse {
     `style-src 'self' ${dev ? "'unsafe-inline'" : `'nonce-${nonce}'`}`,
     "img-src 'self' data:",
     `connect-src 'self'${dev ? ' ws:' : ''}`,
+    // For taking orders without internet.
+    "worker-src 'self'",
     "object-src 'none'",
     "base-uri 'none'",
     "form-action 'self'",
@@ -23,4 +25,4 @@ export function proxy(request: NextRequest): NextResponse {
   return response;
 }
 
-export const config = { matcher: ['/((?!api|_next/static|_next/image|favicon.ico|icon.svg|app.webmanifest).*)'] };
+export const config = { matcher: ['/((?!api|_next/static|_next/image|favicon.ico|icon.svg|sw.js|app.webmanifest).*)'] };

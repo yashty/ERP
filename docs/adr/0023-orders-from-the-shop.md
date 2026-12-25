@@ -30,6 +30,5 @@ put on the home screen.
 
 ## Left out
 
-- **Working without internet.** A chosen order stays in the browser and is sent when the person tries again. Prices and
-  schemes are not kept on the phone.
+- **Working without internet.** Added later for the salesman, see [0025](0025-orders-without-internet.md).
 - Pictures of goods, collecting money, visits and targets.

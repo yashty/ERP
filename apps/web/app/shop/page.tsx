@@ -2,11 +2,12 @@
 import type { Offers, PricedCart, Shop } from '@erp/shared';
 import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useState } from 'react';
-import { Cart, type Wanted } from '../../components/cart.tsx';
+import { Cart } from '../../components/cart.tsx';
 import { LanguagePicker } from '../../components/language.tsx';
 import { Done, ErrorNote, Loading } from '../../components/ui.tsx';
 import { api, type ApiError, toApiError } from '../../lib/api.ts';
 import { rupees, useFormat } from '../../lib/format.ts';
+import type { Wanted } from '../../lib/offline.ts';
 
 /** A customer orders with the link they were given. The part after # is the key, and never leaves in an address. */
 export default function ShopPage() {

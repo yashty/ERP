@@ -1,8 +1,9 @@
 import { randomUUID } from 'node:crypto';
-import type { FieldCustomers, FieldOrders, Notification, Offers, OrderLink, PricedCart, SalesInvoice, SalesOrder, SalePrice, Shop } from '@erp/shared';
+import { bookOffers, bookPrice, type FieldCustomers, type FieldOrders, type Notification, type Offers, type OrderBook, type OrderLink, type PricedCart, type SalesInvoice, type SalesOrder, type SalePrice, type Shop } from '@erp/shared';
 import request from 'supertest';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { config } from '../../src/kernel/config.ts';
+import { addDays } from '../../src/kernel/context.ts';
 import { addMember, app, asTenant, Company, errorCode, ownerDb, type Person, Seller } from '../helpers.ts';
 
 const { TODAY } = Seller;
@@ -46,10 +47,16 @@ describe('a salesperson with a phone', () => {
 
   it('sees their own customers, and nothing else of the company', async () => {
     expect(await customers(sunil)).toEqual({
-      salesperson: 'Sunil', more: false, customers: [{ id: mine, name: 'Local Shop', city: 'Pune', phone: null, route: null }],
+      salesperson: 'Sunil', all: false, more: false, customers: [{ id: mine, name: 'Local Shop', city: 'Pune', phone: null, route: null }],
     });
-    // The right alone is not enough: the login must belong to a salesperson.
-    expect(await customers(clerk)).toEqual({ salesperson: null, customers: [], more: false });
+    // Who may write any order sees everybody, and needs no salesperson.
+    const forAll = await customers(clerk);
+    expect(forAll).toMatchObject({ salesperson: null, all: true });
+    expect(forAll.customers.map((c) => c.id).toSorted()).toEqual([mine, other].toSorted());
+    // Otherwise the right alone is not enough: the login must belong to a salesperson.
+    const nobody = await addMember(company.owner, company.id, ['field']);
+    expect(await customers(nobody)).toEqual({ salesperson: null, all: false, customers: [], more: false });
+    expect(await company.get('field/book', nobody)).toMatchObject({ customers: [], items: [], prices: {}, schemes: [], more: false });
     for (const path of ['parties?kind=customer&status=all', 'invoices', 'sales-orders?kind=order', 'items', 'stock', 'salespeople', `customers/${mine}/terms`]) {
       expect([path, await company.try('get', path, undefined, sunil)]).toEqual([path, 'forbidden']);
     }
@@ -80,6 +87,57 @@ describe('a salesperson with a phone', () => {
     expect((await company.get<SalePrice>(`sale-price?itemId=${tea.itemId}`)).available).toBe('74');
     expect(await company.get<FieldOrders>('field/orders', sunil)).toMatchObject([{ number: made.number, customer: 'Local Shop', total: '1800.00', state: 'open' }]);
     expect(await company.get<FieldOrders>('field/orders', clerk)).toEqual([]);
+  });
+
+  it('takes along what is needed without internet, and gets the same prices there', async () => {
+    const book = await company.get<OrderBook>('field/book', sunil);
+    expect(book.customers).toMatchObject([{ id: mine, name: 'Local Shop' }]);
+    expect(book.items.map((item) => item.name)).toEqual(['Cup', 'Tea']);
+    // No costs and no stock figures leave the company.
+    expect(Object.keys(book.items[0] ?? {}).toSorted()).toEqual(['barcode', 'id', 'inStock', 'name', 'price', 'units']);
+    const problem = (path: string) => new Error(path);
+    const [cup] = book.items;
+    const carts = [
+      [want(tea, '2', tea.boxId)],
+      [want(tea, '9')],
+      [want(tea, '20'), { itemId: cup?.id ?? '', unitId: cup?.units[0]?.unitId ?? '', quantity: '7' }],
+    ];
+    for (const who of [sunil, clerk]) {
+      const copy = await company.get<OrderBook>('field/book', who);
+      for (const partyId of who === clerk ? [mine, other] : [mine]) {
+        for (const q of ['', 'tea', 'zzz']) {
+          expect(bookOffers(copy, partyId, q, TODAY)).toEqual(await company.get(`field/customers/${partyId}/items?q=${q}`, who));
+        }
+        for (const lines of carts) {
+          expect(bookPrice(copy, partyId, lines, TODAY, problem)).toEqual(await company.send('post', 'field/price', { partyId, lines }, who));
+        }
+      }
+    }
+    expect(() => bookPrice(book, mine, [want(hidden, '1')], TODAY, problem)).toThrow('lines.0.itemId');
+    expect(() => bookPrice(book, mine, [want(tea, '1.5')], TODAY, problem)).toThrow('lines.0.quantity');
+  });
+
+  it('keeps other price lists out of the copy', async () => {
+    const { id: secret } = await company.send<{ id: string }>('post', 'price-lists', { name: 'Special', isActive: true });
+    await company.owner.send('put', `/companies/${company.id}/price-lists/${secret}/prices/${tea.itemId}`, { price: '61' }).expect(200);
+    await seller.registered('Special Shop', '27', { priceListId: secret });
+    expect(JSON.stringify(await company.get('field/book', sunil))).not.toContain('"61"');
+    expect(JSON.stringify(await company.get('field/book', clerk))).toContain('"61"');
+  });
+
+  it('an order that waited keeps its day, and arrives once however often it is sent', async () => {
+    const key = randomUUID();
+    const send = (takenOn: string, id?: string) => sunil.send('post', `/companies/${company.id}/field/orders`, { partyId: mine, notes: null, lines: [want(tea, '1')], takenOn }, id);
+    const answers = await Promise.all([1, 2, 3].map(() => send(addDays(TODAY, -2), key)));
+    expect(answers.map((answer) => answer.status)).toEqual([201, 201, 201]);
+    const [first] = answers.map((answer) => answer.body as { id: string; total: string });
+    expect(new Set(answers.map((answer) => (answer.body as { id: string }).id)).size).toBe(1);
+    expect(first?.total).toBe('75.00');
+    const dateOf = async (id: string | undefined) => (await company.get<SalesOrder>(`sales-orders/${id}`)).date;
+    expect(await dateOf(first?.id)).toBe(addDays(TODAY, -2));
+    // A phone with a wrong clock.
+    expect(await dateOf(((await send(addDays(TODAY, 3))).body as { id: string }).id)).toBe(TODAY);
+    expect(await dateOf(((await send('2001-01-01')).body as { id: string }).id)).toBe(addDays(TODAY, -30));
   });
 
   it('is out once switched off as a salesperson', async () => {

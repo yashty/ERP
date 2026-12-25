@@ -19,6 +19,7 @@ For a lawyer and for whoever runs the service. The law meant here is the Digital
 | Business records of a company | PostgreSQL | Not deleted. See question 2 |
 | Audit log | PostgreSQL | Not deleted. See question 2 |
 | Reminders to customers, with their email or number | `payment_reminder` | Not deleted. See question 2 |
+| Customers' names, towns, phone numbers and prices, for orders without internet | On the phone of who takes orders | Until sign-out; not used after three days without the server |
 | Uploaded Excel lines | `import_row` | 90 days |
 | Export files | `export_file` | 7 days |
 | Notifications | `notification` | 180 days |

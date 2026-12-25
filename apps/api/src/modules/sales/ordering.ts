@@ -4,11 +4,14 @@ import {
   decimal,
   type FieldCustomers,
   type FieldOrders,
-  lineAmount,
-  Money,
   type Offer,
   type Offers,
+  type FieldOrder,
+  type FieldSaved,
+  type OrderBook,
   type OrderLink,
+  packPrice,
+  priceGoods,
   type PricedCart,
   type SalesOrder,
   type Shop,
@@ -16,14 +19,14 @@ import {
 } from '@erp/shared';
 import { validate as isUuid } from 'uuid';
 import { config } from '../../kernel/config.ts';
-import { type Ctx, invalid } from '../../kernel/context.ts';
+import { addDays, type Ctx, invalid } from '../../kernel/context.ts';
 import { plain } from '../../kernel/documents.ts';
-import { type Tx, withTenant } from '../../kernel/db.ts';
+import { type Prisma, type Tx, withTenant } from '../../kernel/db.ts';
 import { assertPaid } from '../../kernel/entitlements.ts';
 import { AppError, notFound } from '../../kernel/errors.ts';
 import { membersWith, notify } from '../../kernel/notifications.ts';
 import { limitRate } from '../../kernel/rate-limit.ts';
-import { getCompanyDetails, readItemLines, runningSchemes, salePrices, schemesFor } from '../masters/index.ts';
+import { getCompanyDetails, readItemLines, runningSchemes, salePrices, schemesForLists } from '../masters/index.ts';
 import { createOrder, getOrder, listOrders } from './orders.ts';
 import { stockFree } from './terms.ts';
 
@@ -66,7 +69,7 @@ async function offersFor(ctx: Pick<Ctx, 'tx' | 'tenantId'>, partyId: string, q: 
         name: item.name,
         units: [
           { unitId: item.unitId, code: item.unit.code, price },
-          ...item.packs.map((pack) => ({ unitId: pack.unitId, code: pack.unit.code, price: priceOf(price, plain(pack.quantity)) })),
+          ...item.packs.map((pack) => ({ unitId: pack.unitId, code: pack.unit.code, price: packPrice(price, plain(pack.quantity)) })),
         ],
         inStock: item.kind !== 'stocked' || decimal(free.get(item.id) ?? '0').greaterThan('0'),
         schemes: schemes
@@ -83,41 +86,28 @@ async function offersFor(ctx: Pick<Ctx, 'tx' | 'tenantId'>, partyId: string, q: 
   };
 }
 const escapeLike = (word: string) => word.replaceAll(/[\\%_]/g, String.raw`\$&`);
-/** The price of a box from the price of a piece. */
-const priceOf = (price: string, factor: string) => decimal(price).times(factor).toDecimalPlaces(4).toFixed();
 
 /** Prices, discounts and free goods for what someone wants to order. */
 async function priceCart(ctx: Pick<Ctx, 'tx' | 'tenantId'>, partyId: string, cart: readonly CartLine[]): Promise<PricedCart> {
   const { tx, tenantId } = ctx;
   const lines = await readItemLines(ctx, cart);
-  const prices = await salePrices(ctx, partyId, lines.map((line) => line.item.id));
-  const given = await schemesFor(ctx, partyId, todayInIndia(), lines.map((line) => ({ itemId: line.item.id, quantity: line.quantity })));
-  const freeItems = await tx.item.findMany({ where: { tenantId, id: { in: given.free.map((line) => line.itemId) } } });
+  const ids = lines.map((line) => line.item.id);
+  const prices = await salePrices(ctx, partyId, ids);
+  const rules = await runningSchemes(ctx, partyId, todayInIndia(), ids);
+  const gifts = await tx.item.findMany({ where: { tenantId, id: { in: rules.flatMap((rule) => rule.freeItemId ?? []) } }, include: { unit: true } });
   const units = new Map((await tx.unit.findMany({ where: { tenantId } })).map((unit) => [unit.id, unit.code]));
-  const bought = lines.map((line, index) => {
-    const own = prices.get(line.item.id);
-    if (own === null || own === undefined) throw invalid(`lines.${index}.itemId`, 'This has no price');
-    const price = priceOf(own, line.factor);
-    const discount = given.discounts.find((d) => d.itemId === line.item.id)?.discount ?? '0';
-    return {
-      itemId: line.item.id,
-      item: line.item.name,
-      unitId: line.unitId,
-      unit: units.get(line.unitId) ?? '',
-      quantity: line.unitQuantity,
-      price,
-      discount,
-      amount: lineAmount(line.unitQuantity, price, discount).toString(),
-      free: false,
-    };
-  });
-  const free = given.free.flatMap(({ itemId, quantity }) => {
-    const item = freeItems.find((row) => row.id === itemId);
-    return item
-      ? [{ itemId, item: item.name, unitId: item.unitId, unit: units.get(item.unitId) ?? '', quantity, price: '0', discount: '0', amount: '0.00', free: true }]
-      : [];
-  });
-  return { lines: [...bought, ...free], total: Money.sum(bought.map((line) => Money.of(line.amount))).toString() };
+  return priceGoods(
+    lines.map((line, index) => {
+      const price = prices.get(line.item.id);
+      if (price === null || price === undefined) throw invalid(`lines.${index}.itemId`, 'This has no price');
+      return { itemId: line.item.id, item: line.item.name, unitId: line.unitId, unit: units.get(line.unitId) ?? '', quantity: line.unitQuantity, factor: line.factor, price };
+    }),
+    rules,
+    (itemId) => {
+      const gift = gifts.find((row) => row.id === itemId);
+      return gift && { name: gift.name, unitId: gift.unitId, unit: gift.unit.code };
+    },
+  );
 }
 
 async function usualWarehouse({ tx, tenantId }: Pick<Ctx, 'tx' | 'tenantId'>): Promise<string> {
@@ -128,54 +118,102 @@ async function usualWarehouse({ tx, tenantId }: Pick<Ctx, 'tx' | 'tenantId'>): P
 
 async function saveCart(
   ctx: Ctx,
-  order: { id?: string; kind: 'order' | 'request'; partyId: string; notes: string | null; lines: readonly CartLine[]; salespersonId?: string },
+  order: { id?: string; kind: 'order' | 'request'; partyId: string; notes: string | null; lines: readonly CartLine[]; salespersonId?: string; date?: string },
 ) {
-  const { lines } = await priceCart(ctx, order.partyId, order.lines);
-  return createOrder(ctx, {
+  const { lines, total } = await priceCart(ctx, order.partyId, order.lines);
+  const made = await createOrder(ctx, {
+    date: todayInIndia(),
     ...order,
     quotationId: null,
-    date: todayInIndia(),
     warehouseId: await usualWarehouse(ctx),
     dueDate: null,
     reference: null,
     lines: lines.map(({ itemId, unitId, quantity, price, discount, free }) => ({ itemId, unitId, quantity, price, discount, free })),
   });
+  return { ...made, total };
 }
 
 // The salesperson ----------------------------------------------------------------------------
 
 const salespersonOf = ({ tx, tenantId, actor }: Ctx) => tx.salesperson.findFirst({ where: { tenantId, userId: actor.userId, isActive: true } });
 
-/** A customer of the person asking. Others look as if they were not there. */
-async function ownCustomer(ctx: Ctx, partyId: string): Promise<{ salespersonId: string }> {
+/**
+ * Whose customers this person may order for. Who may write any order may do it here too, which is how
+ * the counter goes on when the internet is gone.
+ */
+async function scopeOf(ctx: Ctx) {
   const me = await salespersonOf(ctx);
-  const party = me && (await ctx.tx.party.findFirst({ where: { tenantId: ctx.tenantId, id: partyId, salespersonId: me.id, isCustomer: true, isActive: true } }));
-  if (!party) throw notFound();
-  return { salespersonId: me.id };
+  const all = ctx.permissions.has('sales_orders.post');
+  return { me, all, mine: me || all ? { tenantId: ctx.tenantId, isCustomer: true, isActive: true, ...(all ? {} : { salespersonId: me?.id ?? null }) } : null };
 }
 
+/** One of those customers. Others look as if they were not there. */
+async function ownCustomer(ctx: Ctx, partyId: string): Promise<{ salespersonId?: string }> {
+  const { me, all, mine } = await scopeOf(ctx);
+  if (!mine || !(await ctx.tx.party.findFirst({ where: { ...mine, id: partyId } }))) throw notFound();
+  return me && !all ? { salespersonId: me.id } : {};
+}
+
+const withPlace = { route: true, addresses: { orderBy: { position: 'asc' }, take: 1 } } as const;
+type Placed = Prisma.PartyGetPayload<{ include: typeof withPlace }>;
+const placed = ({ id, name, phone, route, addresses }: Placed) => ({ id, name, phone, route: route?.name ?? null, city: addresses[0]?.city ?? null });
+
 export async function fieldCustomers(ctx: Ctx, q: string): Promise<FieldCustomers> {
-  const me = await salespersonOf(ctx);
-  if (!me) return { salesperson: null, customers: [], more: false };
+  const { me, all, mine } = await scopeOf(ctx);
+  if (!mine) return { salesperson: null, all, customers: [], more: false };
   const text = { contains: escapeLike(q), mode: 'insensitive' as const };
   const rows = await ctx.tx.party.findMany({
-    where: {
-      tenantId: ctx.tenantId,
-      salespersonId: me.id,
-      isCustomer: true,
-      isActive: true,
-      ...(q ? { OR: [{ name: text }, { phone: { contains: escapeLike(q) } }, { route: { name: text } }, { addresses: { some: { city: text } } }] } : {}),
-    },
-    include: { route: true, addresses: { orderBy: { position: 'asc' }, take: 1 } },
+    where: { ...mine, ...(q ? { OR: [{ name: text }, { phone: { contains: escapeLike(q) } }, { route: { name: text } }, { addresses: { some: { city: text } } }] } : {}) },
+    include: withPlace,
     orderBy: [{ route: { name: 'asc' } }, { name: 'asc' }],
     take: 2 * SHOWN + 1,
   });
+  return { salesperson: me?.name ?? null, all, more: rows.length > 2 * SHOWN, customers: rows.slice(0, 2 * SHOWN).map(placed) };
+}
+
+const BOOK = { customers: 3000, items: 5000 };
+/** Taken along on the phone. No costs and no stock figures, as on the page itself. */
+export async function orderBook(ctx: Ctx): Promise<OrderBook> {
+  const { tx, tenantId } = ctx;
+  const { mine } = await scopeOf(ctx);
+  const parties = mine
+    ? await tx.party.findMany({ where: mine, include: { ...withPlace, priceList: true }, orderBy: [{ name: 'asc' }, { id: 'asc' }], take: BOOK.customers + 1 })
+    : [];
+  const customers = parties.slice(0, BOOK.customers).map((row) => ({ ...placed(row), priceListId: row.priceList?.isActive ? row.priceList.id : null }));
+  // Only the lists of these customers: what others pay is not this person's business.
+  const lists = [...new Set(customers.flatMap((row) => row.priceListId ?? []))];
+  const found = mine
+    ? await tx.item.findMany({
+        where: { tenantId, isActive: true, OR: [{ salePrice: { not: null } }, { prices: { some: { priceListId: { in: lists } } } }] },
+        include: { unit: true, packs: { include: { unit: true }, orderBy: { quantity: 'asc' } } },
+        orderBy: [{ name: 'asc' }, { id: 'asc' }],
+        take: BOOK.items + 1,
+      })
+    : [];
+  const items = found.slice(0, BOOK.items);
+  const ids = items.map((item) => item.id);
+  const free = await stockFree(ctx, ids, null);
+  const special = await tx.priceListLine.findMany({ where: { tenantId, priceListId: { in: lists }, itemId: { in: ids } } });
+  const prices: OrderBook['prices'] = {};
+  for (const line of special) (prices[line.priceListId] ??= {})[line.itemId] = line.price.toFixed();
+  const schemes = mine ? await schemesForLists(ctx, lists, todayInIndia()) : [];
   return {
-    salesperson: me.name,
-    more: rows.length > 2 * SHOWN,
-    customers: rows
-      .slice(0, 2 * SHOWN)
-      .map(({ id, name, phone, route, addresses }) => ({ id, name, phone, route: route?.name ?? null, city: addresses[0]?.city ?? null })),
+    takenAt: new Date().toISOString(),
+    customers,
+    items: items.map((item) => ({
+      id: item.id,
+      name: item.name,
+      barcode: item.barcode,
+      units: [
+        { unitId: item.unitId, code: item.unit.code, decimals: item.unit.decimals, factor: '1' },
+        ...item.packs.map((pack) => ({ unitId: pack.unitId, code: pack.unit.code, decimals: pack.unit.decimals, factor: plain(pack.quantity) })),
+      ],
+      price: item.salePrice?.toFixed() ?? null,
+      inStock: item.kind !== 'stocked' || decimal(free.get(item.id) ?? '0').greaterThan('0'),
+    })),
+    prices,
+    schemes,
+    more: parties.length > BOOK.customers || found.length > BOOK.items,
   };
 }
 
@@ -189,14 +227,23 @@ export async function fieldPrice(ctx: Ctx, { partyId, lines }: { partyId: string
   return priceCart(ctx, partyId, lines);
 }
 
-export async function fieldOrder(ctx: Ctx, input: { partyId: string; notes: string | null; lines: CartLine[] }) {
-  return saveCart(ctx, { ...input, kind: 'order', ...(await ownCustomer(ctx, input.partyId)) });
+/** An order that waited on a phone keeps its day, within reason: the phone's clock can be wrong. */
+const OLDEST_DAYS = 30;
+function dayOf(takenOn: string | undefined): string {
+  const today = todayInIndia();
+  const oldest = addDays(today, -OLDEST_DAYS);
+  if (!takenOn || takenOn > today) return today;
+  return takenOn < oldest ? oldest : takenOn;
+}
+
+export async function fieldOrder(ctx: Ctx, { takenOn, ...input }: Omit<FieldOrder, 'notes'> & { notes: string | null }): Promise<FieldSaved> {
+  return saveCart(ctx, { ...input, kind: 'order', date: dayOf(takenOn), ...(await ownCustomer(ctx, input.partyId)) });
 }
 
 export async function fieldOrders(ctx: Ctx): Promise<FieldOrders> {
-  const me = await salespersonOf(ctx);
-  if (!me) return [];
-  const { items } = await listOrders(ctx, 'order', { q: '', show: 'all' }, me.id);
+  const { me, all } = await scopeOf(ctx);
+  if (!me && !all) return [];
+  const { items } = await listOrders(ctx, 'order', { q: '', show: 'all' }, { salespersonId: me?.id ?? null, createdBy: ctx.actor.userId });
   return items.map(({ id, number, date, name, total, state }) => ({ id, number, date, customer: name ?? '', total: total ?? '0.00', state }));
 }
 

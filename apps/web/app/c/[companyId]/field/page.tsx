@@ -1,34 +1,85 @@
 'use client';
-import type { FieldCustomers, FieldOrders, Offers, PricedCart } from '@erp/shared';
-import { useTranslations } from 'next-intl';
-import { useEffect, useState } from 'react';
+import { bookCustomers, bookOffers, bookPrice, type FieldCustomers, type FieldOrders, type Offers, type OrderBook, type PricedCart, todayInIndia } from '@erp/shared';
+import { useLocale, useTranslations } from 'next-intl';
+import { useEffect, useRef, useState } from 'react';
 import { Cart } from '../../../../components/cart.tsx';
 import { useCompany } from '../../../../components/company.tsx';
 import { StateTag } from '../../../../components/documents.tsx';
 import { useSession } from '../../../../components/session.tsx';
-import { Done, ErrorNote, Loading } from '../../../../components/ui.tsx';
-import { api } from '../../../../lib/api.ts';
+import { ErrorNote, Loading } from '../../../../components/ui.tsx';
+import { UnsentOrders } from '../../../../components/unsent.tsx';
+import { api, ApiError, isAway, toApiError } from '../../../../lib/api.ts';
+import { readDraft, writeDraft } from '../../../../lib/drafts.ts';
 import { rupees, useFormat } from '../../../../lib/format.ts';
 import { useLoad } from '../../../../lib/hooks.ts';
+import { dropUnsent, keepPage, saveUnsent, type Unsent, type Wanted } from '../../../../lib/offline.ts';
+import { postOrder, sendOrders, tellSent } from '../../../../lib/send-orders.ts';
 
-type Customer = FieldCustomers['customers'][number];
+type Customer = Pick<FieldCustomers['customers'][number], 'id' | 'name'>;
+const WAIT_MS = 8000;
+const REST_MS = 30_000;
 
-/** For a salesperson in the shop, on a phone: choose the customer, add goods, send. */
+/** Asks the server, or the copy on the phone while the server is away. */
+function useBook() {
+  const { path, company } = useCompany();
+  const { support } = useSession();
+  const locale = useLocale();
+  // Much larger than other answers.
+  const book = useLoad<OrderBook>(`${path}/field/book`, { keep: !support, timeout: 60_000 });
+  const [away, setAway] = useState(false);
+  // After one long wait for nothing, the next question does not wait again.
+  const until = useRef(0);
+  const fetched = book.data !== undefined && !book.kept && !support;
+  useEffect(() => {
+    if (fetched) void keepPage(`/c/${company.id}/field`);
+  }, [fetched, company.id, locale]);
+  const ask = async <T,>(server: (options: { timeout?: number }) => Promise<T>, phone: (book: OrderBook) => T): Promise<T> => {
+    const { data } = book;
+    if (data && (!navigator.onLine || Date.now() < until.current)) {
+      setAway(true);
+      return phone(data);
+    }
+    try {
+      const answer = await server(data ? { timeout: WAIT_MS } : {});
+      setAway(false);
+      return answer;
+    } catch (e) {
+      if (!data || !isAway(toApiError(e))) throw e;
+      until.current = Date.now() + REST_MS;
+      setAway(true);
+      return phone(data);
+    }
+  };
+  return { book: book.data, away: away || book.kept, ready: fetched, ask };
+}
+
+/** For a salesperson in the shop, on a phone: choose the customer, add goods, send. Works without internet too. */
 export default function FieldPage() {
   const t = useTranslations();
+  const format = useFormat();
   const { path, company } = useCompany();
   const { user } = useSession();
+  const { book, away, ready, ask } = useBook();
   const [customer, setCustomer] = useState<Customer>();
-  const [sent, setSent] = useState<string>();
+  const draftOf = (partyId: string) => `${company.id}:${user.id}:field:${partyId}`;
+  const edit = async ({ id, order, customer: name, lines }: Unsent) => {
+    // What was begun for this customer meanwhile is kept with it.
+    const begun = readDraft(draftOf(order.partyId));
+    const others = Array.isArray(begun) ? (begun as Wanted[]).filter((line) => !lines.some(({ itemId }) => itemId === line.itemId)) : [];
+    writeDraft(draftOf(order.partyId), [...lines, ...others]);
+    await dropUnsent(id);
+    setCustomer({ id: order.partyId, name });
+  };
+  const note = away && book ? <p className="note">{t('field.away', { time: format.moment(book.takenAt) })}</p> : null;
   if (!customer) {
     return (
-      <Customers
-        sent={sent}
-        onPick={(picked) => {
-          setSent(undefined);
-          setCustomer(picked);
-        }}
-      />
+      <>
+        <h1>{t('nav.field')}</h1>
+        {note}
+        <UnsentOrders onEdit={(row) => void edit(row)} />
+        <Customers book={book} onPick={setCustomer} />
+        {ready ? <p className="small muted">{t(book?.more ? 'field.readyPart' : 'field.ready')}</p> : null}
+      </>
     );
   }
   return (
@@ -39,14 +90,47 @@ export default function FieldPage() {
           {t('field.other')}
         </button>
       </div>
+      {note}
       <Cart
-        draftKey={`${company.id}:${user.id}:field:${customer.id}`}
-        find={(q) => api<Offers>(`${path}/field/customers/${customer.id}/items?${new URLSearchParams({ q })}`)}
-        price={(lines) => api<PricedCart>(`${path}/field/price`, { method: 'POST', body: { partyId: customer.id, lines } })}
-        send={async ({ id, notes, lines }) => {
-          const { number } = await api<{ number: string | null }>(`${path}/field/orders`, { method: 'POST', key: id, body: { partyId: customer.id, notes, lines } });
-          setSent(t('field.saved', { number: number ?? '', name: customer.name }));
+        draftKey={draftOf(customer.id)}
+        find={(q) =>
+          ask(
+            (options) => api<Offers>(`${path}/field/customers/${customer.id}/items?${new URLSearchParams({ q })}`, options),
+            (copy) => bookOffers(copy, customer.id, q, todayInIndia()),
+          )
+        }
+        price={(lines) =>
+          ask(
+            (options) => api<PricedCart>(`${path}/field/price`, { method: 'POST', body: { partyId: customer.id, lines }, ...options }),
+            (copy) => bookPrice(copy, customer.id, lines, todayInIndia(), (at) => new ApiError('validation_failed', undefined, [{ path: at, message: '' }])),
+          )
+        }
+        send={async ({ id, notes, lines }, shown) => {
+          const row: Unsent = {
+            id,
+            owner: `${company.id}:${user.id}`,
+            customer: customer.name,
+            order: { partyId: customer.id, notes, lines, takenOn: todayInIndia() },
+            takenAt: new Date().toISOString(),
+            ...shown,
+          };
+          // First onto the phone, then to the server: whatever happens in between, it is not lost.
+          const stored = await saveUnsent(row).then(
+            () => true,
+            () => false,
+          );
+          if (stored) {
+            const error = (await sendOrders(user.id)).refused.get(id);
+            if (error) {
+              // It is still in the cart, where it can be put right.
+              await dropUnsent(id);
+              throw error;
+            }
+          } else {
+            tellSent({ order: row, result: await postOrder(company.id, row) });
+          }
           setCustomer(undefined);
+          window.scrollTo(0, 0);
         }}
         sendLabel={t('field.send')}
       />
@@ -54,7 +138,7 @@ export default function FieldPage() {
   );
 }
 
-function Customers({ sent, onPick }: { sent: string | undefined; onPick: (customer: Customer) => void }) {
+function Customers({ book, onPick }: { book: OrderBook | undefined; onPick: (customer: Customer) => void }) {
   const t = useTranslations();
   const format = useFormat();
   const { path } = useCompany();
@@ -64,20 +148,16 @@ function Customers({ sent, onPick }: { sent: string | undefined; onPick: (custom
     const timer = setTimeout(() => setQ(text.trim()), 250);
     return () => clearTimeout(timer);
   }, [text]);
-  const { data, error, reload } = useLoad<FieldCustomers>(`${path}/field/customers?${new URLSearchParams({ q })}`);
+  const answer = useLoad<FieldCustomers>(`${path}/field/customers?${new URLSearchParams({ q })}`);
+  // Until the server answers, and when it cannot, the copy on the phone does.
+  const phone = book && (!answer.error || isAway(answer.error)) ? { salesperson: null, all: true, customers: bookCustomers(book, q), more: false } : undefined;
+  const data = answer.data ?? phone;
+  const error = phone ? undefined : answer.error;
+  const { reload } = answer;
   const orders = useLoad<FieldOrders>(`${path}/field/orders`);
-  if (data?.salesperson === null) {
-    return (
-      <>
-        <h1>{t('nav.field')}</h1>
-        <p>{t('field.notLinked')}</p>
-      </>
-    );
-  }
+  if (data?.salesperson === null && !data.all) return <p>{t('field.notLinked')}</p>;
   return (
     <>
-      <h1>{t('nav.field')}</h1>
-      <Done>{sent}</Done>
       <input type="search" aria-label={t('field.find')} placeholder={t('field.find')} value={text} onChange={(event) => setText(event.target.value)} />
       <ErrorNote error={error} onRetry={reload} />
       {!data && !error ? <Loading /> : null}
