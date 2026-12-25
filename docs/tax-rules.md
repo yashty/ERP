@@ -108,6 +108,7 @@ turnover is not checked yet.
 | T20 | IGST credit is used first, then CGST and SGST; CGST and SGST credit cannot pay each other | Monthly set-off. The Rule lets IGST credit pay CGST and SGST in any order; CGST first is our choice | CGST Rule 88A, same document | Read (2022 text) |
 | T21 | No credit on certain purchases, or on goods lost, destroyed, written off or given free | Bill line flag; write-off journal | CGST s.17(5) | Unchecked |
 | T22 | Buyers accept, reject or keep pending each supplier record in the Invoice Management System; silence counts as acceptance. Since Oct 2025 credit notes can be kept pending and the reversal amount stated | 2B reconciliation actions | [GSTN advisory](https://tutorial.gst.gov.in/downloads/news/revised_advisory_on_ims.pdf) | Secondary |
+| T46 | Credit on materials in goods spoiled during production: must it be reversed, as for goods lost or destroyed (s.17(5)(h))? | **Not built.** A production loss posts no GST and gives no warning. A question for the CA | None read | Unchecked |
 
 ## Several GSTINs in one company
 
