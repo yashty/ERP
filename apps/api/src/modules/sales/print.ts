@@ -1,5 +1,5 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { type PrintAddress, STATE_NAMES, type StateCode } from '@erp/shared';
+import { type PrintAddress, STATE_NAMES, type StateCode, upiLink } from '@erp/shared';
 import qrcode from 'qrcode-generator';
 import { validate as isUuid, v7 as uuidv7 } from 'uuid';
 import { config } from '../../kernel/config.ts';
@@ -44,6 +44,8 @@ interface Sheet {
   total: string;
   blocks: [keyof PrintWords, string | null][];
   qr: string | null;
+  /** Paying what is still owed by UPI. */
+  pay?: { upiId: string; amount: string; link: string } | null;
 }
 
 function addressHtml(w: PrintWords, address: PrintAddress): string {
@@ -80,6 +82,8 @@ function htmlOf(sheet: Sheet, language: PrintLanguage): string {
   .n,.lines th.n{text-align:right;white-space:nowrap} .foot{display:flex;gap:8mm;margin-top:4mm;break-inside:avoid} .foot>div{flex:1}
   .totals{margin-left:auto} .totals td{padding:.6mm 0 .6mm 6mm;text-align:right} .totals tr:last-child td{font-size:12pt;font-weight:bold;border-top:1.5px solid #111}
   .block{margin-bottom:3mm;white-space:pre-line;overflow-wrap:anywhere} .sign{text-align:right;margin-top:16mm} svg{width:32mm;height:32mm}
+  /* Phones need white around the code. */
+  .pay svg { margin: 12px; }
   </style><body>${(sheet.copies?.length ? sheet.copies : [null]).map((copy) => `<section>${pageOf(sheet, w, language, copy)}</section>`).join('')}</body></html>`;
 }
 
@@ -101,7 +105,9 @@ function pageOf(sheet: Sheet, w: PrintWords, language: PrintLanguage, copy: keyo
   <div class="foot"><div>${language === 'en' ? `<div class="block"><h2>${w.words}</h2>${rupeesInWords(sheet.total)}</div>` : ''}${sheet.blocks
     .filter((block) => block[1])
     .map(([label, text]) => `<div class="block"><h2>${w[label]}</h2>${escape(text ?? '')}</div>`)
-    .join('')}${sheet.qr ? qrSvg(sheet.qr) : ''}</div>
+    .join('')}${sheet.qr ? qrSvg(sheet.qr) : ''}${
+    sheet.pay ? `<div class="block pay"><h2>${w.scanToPay}</h2>${qrSvg(sheet.pay.link)}<br><b>₹ ${show(sheet.pay.amount)}</b><br>${escape(sheet.pay.upiId)}</div>` : ''
+  }</div>
   <div><table class="totals">${sheet.totals
     .filter(([label, amount]) => label === 'goods' || !isZero(amount))
     .map(([label, amount]) => `<tr><td>${w[label]}</td><td>${show(amount)}</td></tr>`)
@@ -170,6 +176,14 @@ async function invoiceSheet(ctx: Reader, id: string, language: PrintLanguage, co
         ['eInvoice', eInvoice?.referenceNumber ?? null],
       ],
       qr: eInvoice?.qrText ?? null,
+      pay:
+        setting.upiId && invoice.state !== 'cancelled' && !isZero(invoice.outstanding)
+          ? {
+              upiId: setting.upiId,
+              amount: invoice.outstanding,
+              link: upiLink({ upiId: setting.upiId, name: invoice.seller.name, amount: invoice.outstanding, note: invoice.number ?? '' }),
+            }
+          : null,
     },
   };
 }
@@ -263,10 +277,14 @@ async function orderSheet(ctx: Reader, id: string, language: PrintLanguage): Pro
 
 const SHEETS = { sales_invoice: invoiceSheet, sales_note: noteSheet, sales_order: orderSheet };
 
-/** Reads the document now, and draws it once the transaction is over. */
-export async function printed(ctx: Reader, type: PrintedType, id: string, language: PrintLanguage, copies: PrintCopies = 'original') {
+export async function printedHtml(ctx: Reader, type: PrintedType, id: string, language: PrintLanguage, copies: PrintCopies = 'original') {
   const { sheet, number } = await SHEETS[type](ctx, id, language, copies);
-  const html = htmlOf(sheet, language);
+  return { html: htmlOf(sheet, language), number };
+}
+
+/** Reads the document now, and draws it once the transaction is over. */
+export async function printed(...args: Parameters<typeof printedHtml>) {
+  const { html, number } = await printedHtml(...args);
   return { fileName: `${(number ?? 'document').replaceAll(/[^A-Za-z0-9]+/g, '-')}.pdf`, data: () => pdfOf(html) };
 }
 

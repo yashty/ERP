@@ -3,6 +3,7 @@ import * as fc from 'fast-check';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { withTenant } from '../../src/kernel/db.ts';
 import { recordsThatDiffer } from '../../src/modules/accounting/reports.ts';
+import { printedHtml } from '../../src/modules/sales/print.ts';
 import { asBuffer } from '../excel-helpers.ts';
 import { addMember, app, asTenant, Company, Person, Seller } from '../helpers.ts';
 import request from 'supertest';
@@ -378,6 +379,50 @@ describe('credit and debit notes', () => {
     expect(await balances(own)).not.toHaveProperty(['Output CGST']);
     await agrees(own);
   }, 60_000);
+});
+
+describe('paying by UPI', () => {
+  const read = async (seller: Seller, id: string) => {
+    const { company } = seller;
+    const { html } = await withTenant(company.id, { userId: company.owner.userId }, (tx) =>
+      printedHtml({ tx, tenantId: company.id, actor: { userId: company.owner.userId }, permissions: new Set() }, 'sales_invoice', id, 'en'));
+    return html;
+  };
+
+  it('prints a code for exactly what is still owed, and none without need', async () => {
+    const seller = await Seller.create();
+    const { company } = seller;
+    const item = await seller.goods('Soap', '100', '10');
+    const buyer = await seller.registered('Buyer');
+    const invoice = await seller.invoice(buyer, [line(item, '5', '20')]);
+    expect(await read(seller, invoice.id)).not.toContain('Scan to pay');
+
+    const save = async (upiId?: string | null) => {
+      const { rowVersion } = await company.get<{ rowVersion: number }>('sales-settings');
+      return company.try('put', 'sales-settings', { roundTotal: true, overdueDays: null, terms: null, bankDetails: null, eInvoice: false, rowVersion, ...(upiId === undefined ? {} : { upiId }) });
+    };
+    for (const bad of ['shop', 'shop@', '@bank', 'a b@bank', 'shop@bank&am=1']) expect(await save(bad), bad).toBe('validation_failed');
+    expect(await save(' shop.1@okbank ')).toBe('ok');
+    // A page from before this field existed does not erase it.
+    expect(await save()).toBe('ok');
+    expect(await company.get('sales-settings')).toMatchObject({ upiId: 'shop.1@okbank' });
+    const full = await read(seller, invoice.id);
+    expect(full).toMatch(/Scan to pay by UPI.*<svg.*₹ 120\.00.*shop\.1@okbank/s);
+
+    const [open] = await company.get<{ id: string }[]>(`parties/${buyer}/open-items`);
+    const pay = async (amount: string) => company.send('post', 'vouchers', {
+      kind: 'receipt', date: TODAY, moneyAccountId: (await company.accounts()).cash, partyId: buyer, accountId: null, mode: 'cash', reference: null, amount, narration: null,
+      settlements: [{ openItemId: open?.id, amount }],
+    });
+    await pay('20.50');
+    expect(await read(seller, invoice.id)).toMatch(/Scan to pay by UPI.*₹ 99\.50/s);
+    await pay('99.50');
+    expect(await read(seller, invoice.id)).not.toContain('Scan to pay');
+
+    const wrong = await seller.invoice(buyer, [line(item, '1', '20')]);
+    await company.send('post', `invoices/${wrong.id}/cancel`, { date: TODAY, reason: 'Wrong' });
+    expect(await read(seller, wrong.id)).not.toContain('Scan to pay');
+  });
 });
 
 describe('printing and sharing', () => {

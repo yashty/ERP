@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 import type { IncomingMessage } from 'node:http';
-import { ERROR_CODES, type Feature, type Permission } from '@erp/shared';
+import { ERROR_CODES, type ErrorCode, type Feature, type Permission } from '@erp/shared';
 import express, { type Express, type NextFunction, type Request, type Response } from 'express';
 import { z } from 'zod';
 import { config } from './config.ts';
@@ -60,8 +60,11 @@ export interface CompanyContext<P extends Shape, Q extends Shape, B extends Shap
 }
 
 export interface FileType {
+  /** `image/*` works too. */
   contentType: string;
   maxBytes: number;
+  /** What to say when something else comes. Excel is the usual kind. */
+  wrongType?: ErrorCode;
 }
 
 /**
@@ -381,7 +384,7 @@ async function readUpload(req: Request, res: Response, type: FileType): Promise<
       } else reject(error instanceof Error ? error : new Error('Upload failed'));
     });
   });
-  if (!Buffer.isBuffer(req.body)) throw new AppError('file_not_excel', 'Send an Excel (.xlsx) file');
+  if (!Buffer.isBuffer(req.body)) throw new AppError(type.wrongType ?? 'file_not_excel', `Send a file of the type ${type.contentType}`);
   return req.body;
 }
 

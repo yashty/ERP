@@ -1,4 +1,8 @@
 import {
+  billPhotoListSchema,
+  billPhotoQuerySchema,
+  billPhotoSchema,
+  billReaderSchema,
   billSchema,
   cancelSchema,
   createBillSchema,
@@ -9,16 +13,19 @@ import {
   documentPageSchema,
   documentQuerySchema,
   goodsReceiptSchema,
+  nameItemSchema,
+  photoLineSchema,
   postResultSchema,
   purchaseOrderSchema,
   purchaseReturnSchema,
   reorderListSchema,
   unbilledQuerySchema,
   unbilledSchema,
+  updateBillReaderSchema,
 } from '@erp/shared';
 import { z } from 'zod';
 import { submit } from '../../kernel/approvals.ts';
-import { companyRoute, type RouteInfo } from '../../kernel/http.ts';
+import { companyRoute, downloadSchema, type RouteInfo } from '../../kernel/http.ts';
 import { loadPermissions } from '../identity/index.ts';
 import { billCommand, cancelBill, cancelReturn, createReturn, getBill, getReturn, listBills, listReturns } from './bills.ts';
 import {
@@ -34,6 +41,7 @@ import {
   orderCommand,
   reorderList,
 } from './orders.ts';
+import { addPhoto, dropPhoto, getBillReader, getPhoto, listPhotos, MAX_PHOTO_BYTES, nameItem, photoFile, updateBillReader } from './photos.ts';
 
 const C = '/companies/{companyId}';
 const done = z.object({ ok: z.literal(true) });
@@ -159,6 +167,80 @@ export const procurementRoutes: RouteInfo[] = [
     response: postResultSchema,
     status: 201,
     handler: ({ body, ...ctx }) => submit(billCommand, body, ctx),
+  }),
+  companyRoute(loadPermissions, {
+    method: 'get',
+    path: `${C}/bill-reader`,
+    summary: 'Whether supplier bills may be read from photos',
+    permission: ['bills.create', 'company.view'],
+    response: billReaderSchema,
+    handler: (ctx) => getBillReader(ctx),
+  }),
+  companyRoute(loadPermissions, {
+    method: 'put',
+    path: `${C}/bill-reader`,
+    summary: 'Agree that photos of bills go to the reading service, or stop it',
+    permission: 'company.manage',
+    body: updateBillReaderSchema,
+    response: billReaderSchema,
+    handler: ({ body, ...ctx }) => updateBillReader(ctx, body),
+  }),
+  companyRoute(loadPermissions, {
+    method: 'get',
+    path: `${C}/bill-photos`,
+    summary: 'Photos of supplier bills that are not entered yet',
+    permission: 'bills.create',
+    response: billPhotoListSchema,
+    handler: (ctx) => listPhotos(ctx),
+  }),
+  companyRoute(loadPermissions, {
+    method: 'post',
+    path: `${C}/bill-photos`,
+    summary: 'Send a photo of a supplier bill to be read. Saves no bill',
+    permission: 'bills.create',
+    upload: { contentType: 'image/*', maxBytes: MAX_PHOTO_BYTES, wrongType: 'file_not_photo' },
+    response: z.object({ id: z.uuid() }),
+    status: 201,
+    handler: ({ file, ...ctx }) => addPhoto(ctx, file),
+  }),
+  companyRoute(loadPermissions, {
+    method: 'get',
+    path: `${C}/bill-photos/{photoId}`,
+    summary: 'What was read from a photo, for a person to check',
+    permission: 'bills.create',
+    params: z.object({ photoId: z.uuid() }),
+    query: billPhotoQuerySchema,
+    response: billPhotoSchema,
+    handler: ({ params, query, ...ctx }) => getPhoto(ctx, params.photoId, query.partyId),
+  }),
+  companyRoute(loadPermissions, {
+    method: 'get',
+    path: `${C}/bill-photos/{photoId}/file`,
+    summary: 'The photo itself',
+    permission: 'bills.create',
+    params: z.object({ photoId: z.uuid() }),
+    download: { contentType: 'image/jpeg' },
+    response: downloadSchema,
+    handler: ({ params, ...ctx }) => photoFile(ctx, params.photoId),
+  }),
+  companyRoute(loadPermissions, {
+    method: 'post',
+    path: `${C}/bill-photos/{photoId}/names`,
+    summary: "Say which item a line of the photo is, and remember this supplier's name for it",
+    permission: 'bills.create',
+    params: z.object({ photoId: z.uuid() }),
+    body: nameItemSchema,
+    response: photoLineSchema,
+    handler: ({ params, body, ...ctx }) => nameItem(ctx, params.photoId, body),
+  }),
+  companyRoute(loadPermissions, {
+    method: 'delete',
+    path: `${C}/bill-photos/{photoId}`,
+    summary: 'Erase a photo, once its bill is entered or nobody needs it',
+    permission: 'bills.create',
+    params: z.object({ photoId: z.uuid() }),
+    response: done,
+    handler: async ({ params, ...ctx }) => { await dropPhoto(ctx, params.photoId); return OK; },
   }),
   companyRoute(loadPermissions, {
     method: 'get',

@@ -15,14 +15,15 @@ onCompanyCreated(async (tx, tenantId, { userId }) => {
 });
 
 export async function getSalesSetting({ tx, tenantId }: Pick<Ctx, 'tx' | 'tenantId'>): Promise<SalesSetting> {
-  const { roundTotal, overdueDays, terms, bankDetails, eInvoice, rowVersion } = await tx.salesSetting.findUniqueOrThrow({
+  const { roundTotal, overdueDays, terms, bankDetails, upiId, eInvoice, rowVersion } = await tx.salesSetting.findUniqueOrThrow({
     where: { tenantId },
   });
-  return { roundTotal, overdueDays, terms, bankDetails, eInvoice, rowVersion };
+  return { roundTotal, overdueDays, terms, bankDetails, upiId, eInvoice, rowVersion };
 }
 
 export async function updateSalesSetting(ctx: Ctx, input: z.output<typeof updateSalesSettingSchema>): Promise<SalesSetting> {
-  const { rowVersion, ...data } = input;
+  const { rowVersion, upiId, ...rest } = input;
+  const data = { ...rest, ...(upiId === undefined ? {} : { upiId }) };
   if (data.eInvoice && config.E_DOCUMENT_PROVIDER === 'none') {
     throw new AppError('service_down', 'No e-invoice provider is connected');
   }

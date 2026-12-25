@@ -60,7 +60,7 @@ As quoted, without GST where the source says so. Resellers disagree, so ask befo
 
 ### 3. Expected, and smaller
 
-7. On the invoice: your logo, and a UPI code to pay with.
+7. On the invoice: your logo. (A UPI code to pay with is there since [ADR 0026](adr/0026-upi-and-bill-photos.md).)
 8. Barcode labels to print, and scanning with the phone's camera.
 9. Fetching GSTR-2B and sending returns through the provider of number 2.
 10. Bank connection. Until then, more kinds of statement files.

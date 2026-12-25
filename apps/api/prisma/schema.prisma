@@ -94,6 +94,9 @@ model Tenant {
   orderLinks OrderLink[]
   reminderSettings ReminderSetting[]
   paymentReminders PaymentReminder[]
+  billReaderSettings BillReaderSetting[]
+  billPhotos BillPhoto[]
+  supplierItemNames SupplierItemName[]
   salespersonRows Salesperson[]
 
   @@map("tenant")
@@ -447,6 +450,7 @@ model Item {
   deliveryLine_item DeliveryLine[] @relation("delivery_line_item_id")
   salesInvoiceLine_item SalesInvoiceLine[] @relation("sales_invoice_line_item_id")
   salesNoteLine_item SalesNoteLine[] @relation("sales_note_line_item_id")
+  supplierItemName_item SupplierItemName[] @relation("supplier_item_name_item_id")
   scheme_item Scheme[] @relation("scheme_item_id")
   scheme_freeItem Scheme[] @relation("scheme_free_item_id")
 
@@ -599,6 +603,7 @@ model Party {
   goodsReceipt_party GoodsReceipt[] @relation("goods_receipt_party_id")
   supplierBill_party SupplierBill[] @relation("supplier_bill_party_id")
   purchaseReturn_party PurchaseReturn[] @relation("purchase_return_party_id")
+  supplierItemName_party SupplierItemName[] @relation("supplier_item_name_party_id")
   paymentReminder_party PaymentReminder[] @relation("payment_reminder_party_id")
   orderLink_party OrderLink[] @relation("order_link_party_id")
   salesOrder_party SalesOrder[] @relation("sales_order_party_id")
@@ -1519,6 +1524,7 @@ model SalesSetting {
   overdueDays Int?      @map("overdue_days")
   terms       String?
   bankDetails String?   @map("bank_details")
+  upiId       String?   @map("upi_id")
   eInvoice    Boolean   @default(false) @map("e_invoice")
   rowVersion  Int       @default(1) @map("row_version")
   createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -2195,4 +2201,59 @@ model StaffAction {
   tenant Tenant?       @relation(fields: [companyId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
   @@map("staff_action")
+}
+
+model BillReaderSetting {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  tenantId   String   @map("tenant_id") @db.Uuid
+  isEnabled  Boolean  @default(false) @map("is_enabled")
+  rowVersion Int      @default(1) @map("row_version")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy  String   @map("created_by") @db.Uuid
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, id])
+  @@unique([tenantId])
+  @@map("bill_reader_setting")
+}
+
+/// A photo on its way to becoming a bill.
+model BillPhoto {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  tenantId     String   @map("tenant_id") @db.Uuid
+  state        String   @default("waiting")
+  image        Bytes?
+  answer       Json?
+  problem      String?
+  eventId      String?  @map("event_id") @db.Uuid
+  inputTokens  Int?     @map("input_tokens")
+  outputTokens Int?     @map("output_tokens")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy    String   @map("created_by") @db.Uuid
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, id])
+  @@index([tenantId, createdAt], map: "bill_photo_created_idx")
+  @@map("bill_photo")
+}
+
+/// What a supplier calls our item.
+model SupplierItemName {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  tenantId  String   @map("tenant_id") @db.Uuid
+  partyId   String   @map("party_id") @db.Uuid
+  name      String
+  itemId    String   @map("item_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy String   @map("created_by") @db.Uuid
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  party  Party  @relation("supplier_item_name_party_id", fields: [tenantId, partyId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  item   Item   @relation("supplier_item_name_item_id", fields: [tenantId, itemId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, partyId, name], map: "supplier_item_name_key")
+  @@map("supplier_item_name")
 }

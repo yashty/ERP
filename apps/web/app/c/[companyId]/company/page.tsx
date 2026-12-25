@@ -2,6 +2,7 @@
 import { type CompanyDetails, companyNameSchema, type StockSetting } from '@erp/shared';
 import { useTranslations } from 'next-intl';
 import { type FormEvent, useState } from 'react';
+import { BillReaderSettings } from '../../../../components/bill-photos.tsx';
 import { useCompany } from '../../../../components/company.tsx';
 import { DetailsForm } from '../../../../components/company-details.tsx';
 import { CheckField } from '../../../../components/form.tsx';
@@ -34,6 +35,7 @@ export default function CompanyPage() {
         <Loading />
       )}
       <StockSettings />
+      <BillReaderSettings />
     </>
   );
 }

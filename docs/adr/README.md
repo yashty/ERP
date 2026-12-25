@@ -29,3 +29,4 @@
 | [0023](0023-orders-from-the-shop.md) | Orders from the shop |
 | [0024](0024-payment-reminders.md) | Payment reminders |
 | [0025](0025-orders-without-internet.md) | Orders without internet |
+| [0026](0026-upi-and-bill-photos.md) | Paying by UPI, and supplier bills from a photo |

@@ -4,6 +4,8 @@ import type { Tx } from './db.ts';
 export interface OutboxEvents {
   'invitation.created': { invitationId: string };
   'import.confirmed': { importId: string };
+  /** Read a photo of a supplier's bill. */
+  'bill_photo.read': { photoId: string };
   'export.requested': { exportId: string };
   'e_document.submit': { eDocumentId: string };
   'e_document.cancel': { eDocumentId: string };

@@ -7,6 +7,7 @@ import { issueNumber } from '../../src/kernel/numbering.ts';
 import { runImport } from '../../src/modules/masters/index.ts';
 import { makeExport } from '../../src/modules/reporting/exports.ts';
 import { fullExport } from '../../src/modules/reporting/full-export.ts';
+import { billText } from '../fake-bill-reader.ts';
 import { addMember, asTenant, Company, errorCode, Person, Seller } from '../helpers.ts';
 import { asBuffer, makeExcel, readSheetOrEmpty, unzipAll, upload } from '../excel-helpers.ts';
 
@@ -83,6 +84,7 @@ const SALESPERSON = { name: 'Taken over', phone: null, userId: null, commission:
 const CANCEL = { date: TODAY, reason: 'Taken over' };
 const UPLOADS: Record<string, string | undefined> = {
   [`post ${C}/bank-statements`]: `bank-statements?accountId=${NIL}&fileName=a.xlsx`,
+  [`post ${C}/bill-photos`]: 'bill-photos',
 };
 
 /** Valid bodies, so a request fails because of isolation and not validation. */
@@ -105,6 +107,8 @@ const BODIES: Record<string, object> = {
   },
   [`put ${C}/details`]: { ...DETAILS, rowVersion: 1 },
   [`post ${C}/units`]: UNIT,
+  [`put ${C}/bill-reader`]: { isEnabled: false, rowVersion: 1 },
+  [`post ${C}/bill-photos/{photoId}/names`]: { partyId: NIL, itemId: NIL, line: 0 },
   [`put ${C}/units/{unitId}`]: { ...UNIT, rowVersion: 1 },
   [`post ${C}/item-groups`]: { name: 'Taken over' },
   [`put ${C}/item-groups/{groupId}`]: { name: 'Taken over', rowVersion: 1 },
@@ -277,6 +281,9 @@ const TABLES = [
   'order_link',
   'reminder_setting',
   'payment_reminder',
+  'bill_reader_setting',
+  'bill_photo',
+  'supplier_item_name',
   'tax_entry',
   'gstr2b_line',
   'input_document',
@@ -428,6 +435,11 @@ beforeAll(async () => {
     VALUES (gen_random_uuid(), $1, '27SECRT1234K1Z9', 'Secret', 'invoice', 'Secret', current_date, 1, $2)`, [companyB, bob.userId]);
   await asTenant(companyB, bob.userId, `INSERT INTO billing_event (id, tenant_id, provider_event_id, type, provider_id, occurred_at, created_by)
     VALUES (gen_random_uuid(), $1, 'Secret', 'subscription.charged', 'Secret', now(), $2)`, [companyB, bob.userId]);
+  await b.send('put', 'bill-reader', { isEnabled: false, rowVersion: 0 });
+  await asTenant(companyB, bob.userId, `INSERT INTO bill_photo (id, tenant_id, state, image, answer, created_by)
+    VALUES (gen_random_uuid(), $1, 'read', 'Secret', $3, $2)`, [companyB, bob.userId, JSON.stringify(billText({ supplierName: 'Secret' }))]);
+  await asTenant(companyB, bob.userId, `INSERT INTO supplier_item_name (id, tenant_id, party_id, name, item_id, created_by)
+    VALUES (gen_random_uuid(), $1, $3, 'SECRET', $4, $2)`, [companyB, bob.userId, supplierId, goods.itemId]);
   await b.send('post', 'support-access', { reason: 'Secret', hours: 4 });
   await asTenant(companyB, bob.userId, `INSERT INTO support_visit (id, tenant_id, access_id, staff_name, created_by)
     SELECT gen_random_uuid(), $1, id, 'Secret', $2 FROM support_access`, [companyB, bob.userId]);
@@ -436,6 +448,7 @@ beforeAll(async () => {
   await withTenant(companyB, { userId: bob.userId }, (tx) => makeExport(tx, companyB, { exportId: exported.id }, { userId: bob.userId }));
   const pick = async (sql: string) => first(await asTenant<{ id: string }>(companyB, null, sql)).id;
   idsOfB = {
+    photoId: await pick('SELECT id FROM bill_photo'),
     accessId: await pick('SELECT id FROM support_access'),
     accountId: accounts.bank ?? '',
     journalId: await pick(`SELECT id FROM journal WHERE source_type = 'receipt'`),
@@ -501,7 +514,7 @@ describe('every company endpoint keeps companies apart', () => {
       route.method === 'get'
         ? alice.get(path + (QUERIES[name] ?? ''))
         : route.upload
-          ? upload(alice, companyB, 'items', excel, undefined, UPLOADS[name])
+          ? upload(alice, companyB, 'items', excel, undefined, UPLOADS[name], route.upload.contentType.replace('*', 'jpeg'))
           : alice.send(route.method, path, BODIES[name]);
     const fill = (ids: Record<string, string>) =>
       route.path.replaceAll(/\{(\w+)\}/g, (_match, key: string) => {

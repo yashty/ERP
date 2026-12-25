@@ -55,6 +55,13 @@ const schema = z.object({
   WHATSAPP_TEMPLATE: z.string().default('payment_reminder'),
   /** For each company, because we pay for them. */
   WHATSAPP_MONTHLY_LIMIT: z.coerce.number().int().min(0).default(500),
+  /** `anthropic`: photos of supplier bills go to Anthropic's API, which costs money for each. */
+  BILL_READER: z.enum(['none', 'anthropic']).default('none'),
+  BILL_READER_API_URL: z.url().default('https://api.anthropic.com'),
+  BILL_READER_KEY: z.string().default(''),
+  BILL_READER_MODEL: z.string().default(''),
+  /** Photos for each company, because we pay for them. */
+  BILL_READER_MONTHLY_LIMIT: z.coerce.number().int().min(0).default(200),
   /** `none`: the service is free, and nobody becomes read-only. */
   BILLING_PROVIDER: z.enum(['none', 'razorpay']).default('none'),
   RAZORPAY_KEY_ID: z.string().default(''),
@@ -68,6 +75,7 @@ export function loadConfig(env: NodeJS.ProcessEnv): Config {
   if (env.NODE_ENV !== 'production') return checkServices(schema.parse({ ...DEV, ...env }));
   const config = checkServices(schema.parse(env));
   if (!config.WHATSAPP_API_URL.startsWith('https://')) throw new Error('WHATSAPP_API_URL must use https in production');
+  if (!config.BILL_READER_API_URL.startsWith('https://')) throw new Error('BILL_READER_API_URL must use https in production');
   if (!config.RAZORPAY_API_URL.startsWith('https://')) throw new Error('RAZORPAY_API_URL must use https in production');
   const bad = Object.entries(config)
     .filter(([, value]) => String(value).includes('dev-only'))
@@ -85,6 +93,9 @@ function checkServices(config: Config): Config {
   const { WHATSAPP_PROVIDER, WHATSAPP_PHONE_ID, WHATSAPP_TOKEN, WHATSAPP_APP_SECRET, WHATSAPP_VERIFY_TOKEN } = config;
   if (WHATSAPP_PROVIDER === 'cloud' && !(WHATSAPP_PHONE_ID && WHATSAPP_TOKEN && WHATSAPP_APP_SECRET && WHATSAPP_VERIFY_TOKEN)) {
     throw new Error('WHATSAPP_PROVIDER=cloud needs WHATSAPP_PHONE_ID, WHATSAPP_TOKEN, WHATSAPP_APP_SECRET and WHATSAPP_VERIFY_TOKEN');
+  }
+  if (config.BILL_READER === 'anthropic' && !(config.BILL_READER_KEY && config.BILL_READER_MODEL)) {
+    throw new Error('BILL_READER=anthropic needs BILL_READER_KEY and BILL_READER_MODEL');
   }
   const { BILLING_PROVIDER, RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, RAZORPAY_WEBHOOK_SECRET } = config;
   // An empty webhook secret would let anyone sign a message.

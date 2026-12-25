@@ -2,13 +2,17 @@
 import {
   type Account,
   type Bill,
+  type BillDraft as PhotoDraft,
+  type BillPhoto,
   createBillSchema,
   createGoodsReceiptSchema,
   createPurchaseOrderSchema,
   createPurchaseReturnSchema,
   GST_PARTS,
   type GoodsReceipt,
+  type Item,
   Money,
+  type PhotoLine,
   type PostResult,
   type PurchaseOrder,
   todayInIndia,
@@ -16,12 +20,15 @@ import {
 } from '@erp/shared';
 import { useTranslations } from 'next-intl';
 import { type FormEvent, useState } from 'react';
+import { type PickedReceipt, placeAll, placeLine, type PhotoGoods, unitOf } from '../lib/bill-draft.ts';
 import { moneyOf, rupees, useFormat } from '../lib/format.ts';
 import { useChange, useLoad } from '../lib/hooks.ts';
 import { useCompany } from './company.tsx';
 import { CheckField, SelectField, TextField, useForm } from './form.tsx';
-import { amountOf, batchOf, type DraftItem, ItemLines, sumOf, useWarehouses, WarehouseField } from './item-lines.tsx';
+import { amountOf, batchOf, type DraftItem, draftOf, ItemLines, sumOf, useWarehouses, WarehouseField } from './item-lines.tsx';
 import { AccountOptions, PartyField, type Picked } from './pickers.tsx';
+import { SuggestBox } from './search.tsx';
+import { api } from '../lib/api.ts';
 import { Dialog, ErrorNote, Loading } from './ui.tsx';
 
 interface FormProps {
@@ -214,17 +221,62 @@ export function BillDialog({ party: given, onClose, onDone }: FormProps & { part
   );
 }
 
-function BillLoader({ party, onDone }: { party: Picked; onDone: (message: string) => void }) {
+/** The same form, filled from a photo. Nothing is saved until the person presses Save. */
+export function PhotoBill({ photo, onDone }: { photo: BillPhoto & { draft: PhotoDraft }; onDone: (message: string) => void }) {
+  const t = useTranslations('photos');
+  const { path } = useCompany();
+  const { draft } = photo;
+  const [party, setParty] = useState<Picked | null>(draft.supplier);
+  // Another supplier has other names for our items.
+  const other = useLoad<BillPhoto>(party && party.id !== draft.supplier?.id ? `${path}/bill-photos/${photo.id}?partyId=${party.id}` : null);
+  const filled = party?.id === draft.supplier?.id ? draft : other.data?.draft;
+  const printed = [draft.supplierName, draft.supplierGstin].filter(Boolean).join(', ');
+  return (
+    <>
+      <form className="stack" onSubmit={(event) => event.preventDefault()}>
+        <PartyField kind="supplier" value={party} onPick={setParty} />
+        {printed ? <p className="small muted">{t('printedSupplier', { text: printed })}</p> : null}
+        {party ? null : <p className="note">{t('chooseSupplier')}</p>}
+      </form>
+      <ErrorNote error={other.error} onRetry={other.reload} />
+      {party && filled ? (
+        <div className="inside">
+          <BillLoader key={party.id} party={party} photo={{ id: photo.id, draft: filled }} onDone={onDone} />
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+interface FromPhoto {
+  id: string;
+  draft: PhotoDraft;
+}
+function BillLoader({ party, photo, onDone }: { party: Picked; photo?: FromPhoto; onDone: (message: string) => void }) {
   const { path } = useCompany();
   const unbilled = useLoad<Unbilled>(`${path}/unbilled?partyId=${party.id}`);
   const accounts = useLoad<Account[]>(`${path}/accounts`);
   const error = unbilled.error ?? accounts.error;
   if (error) return <ErrorNote error={error} onRetry={unbilled.error ? unbilled.reload : accounts.reload} />;
   if (!unbilled.data || !accounts.data) return <Loading />;
-  return <BillForm party={party} unbilled={unbilled.data} accounts={accounts.data} onDone={onDone} />;
+  return <BillForm party={party} unbilled={unbilled.data} accounts={accounts.data} photo={photo} onDone={onDone} />;
 }
 
-function BillForm(props: { party: Picked; unbilled: Unbilled; accounts: Account[]; onDone: (message: string) => void }) {
+/** Without a quantity when the unit is not clear: a wrong one would put a wrong count into stock. */
+const goodsOf = ({ line, item }: PhotoGoods): DraftItem => {
+  const unitId = unitOf(line, item);
+  return draftOf(item, {
+    unitId: unitId ?? item.unitId,
+    quantity: unitId ? (line.quantity ?? '') : '',
+    price: unitId ? (line.price ?? '') : '',
+    discount: line.discount ?? '',
+    batchNumber: line.batch ?? '',
+    expiryDate: line.expiryDate ?? '',
+    mrp: line.mrp ?? '',
+  });
+};
+
+function BillForm(props: { party: Picked; unbilled: Unbilled; accounts: Account[]; photo?: FromPhoto | undefined; onDone: (message: string) => void }) {
   const t = useTranslations();
   const format = useFormat();
   const { path } = useCompany();
@@ -233,27 +285,30 @@ function BillForm(props: { party: Picked; unbilled: Unbilled; accounts: Account[
   const warehouses = useWarehouses();
   const today = todayInIndia();
   const { unbilled } = props;
-  const [picked, setPicked] = useState(
-    () => new Map(unbilled.map((line) => [line.id, { on: true, quantity: line.left, price: line.price, discount: line.discount }])),
+  const draft = props.photo?.draft;
+  const [placed] = useState(() => (draft ? placeAll(draft, unbilled) : null));
+  const [unknown, setUnknown] = useState(placed?.unknown ?? []);
+  const [picked, setPicked] = useState<Map<string, PickedReceipt>>(
+    () => placed?.picked ?? new Map(unbilled.map((line) => [line.id, { on: true, quantity: line.left, price: line.price, discount: line.discount }])),
   );
-  const { values, set, wrong, check } = useForm<BillDraft>({
+  const { values, set, change, wrong, check } = useForm<BillDraft>({
     date: today,
-    supplierNumber: '',
-    billDate: today,
-    dueDate: today,
+    supplierNumber: draft?.supplierNumber ?? '',
+    billDate: draft ? (draft.billDate ?? '') : today,
+    dueDate: draft ? (draft.dueDate ?? draft.billDate ?? '') : today,
     warehouseId: null,
     notes: '',
-    lines: [],
+    lines: placed?.goods.map(goodsOf) ?? [],
     expenses: [],
-    charges: '',
+    charges: draft?.charges ?? '',
     chargesTo: 'stock',
-    cgst: '',
-    sgst: '',
-    igst: '',
-    cess: '',
+    cgst: draft?.cgst ?? '',
+    sgst: draft?.sgst ?? '',
+    igst: draft?.igst ?? '',
+    cess: draft?.cess ?? '',
     noCredit: false,
     reverseCharge: false,
-    total: '',
+    total: draft?.total ?? '',
     tds: '',
   });
   const warehouseId = values.warehouseId ?? warehouses.usual;
@@ -314,7 +369,17 @@ function BillForm(props: { party: Picked; unbilled: Unbilled; accounts: Account[
     };
     if (!check(createBillSchema, input)) return;
     const result = await run<PostResult>('POST', `${path}/bills`, input);
-    if (result) props.onDone(saved(result));
+    if (!result) return;
+    // The bill is safe. A photo that stays behind only shows in the list once more.
+    if (props.photo) await api(`${path}/bill-photos/${props.photo.id}`, { method: 'DELETE' }).catch(() => undefined);
+    props.onDone(saved(result));
+  };
+  const place = (index: number, line: PhotoLine) => {
+    const found = placeLine(line, unbilled, picked);
+    if (!found) return;
+    if ('receiptLineId' in found) setPicked((rows) => new Map(rows).set(found.receiptLineId, found.row));
+    else change(({ lines }) => ({ lines: [...lines, goodsOf(found)] }));
+    setUnknown((rows) => rows.filter((row) => row !== index));
   };
   const setRow = (id: string, part: Partial<{ on: boolean; quantity: string; price: string }>) =>
     setPicked((rows) => {
@@ -342,6 +407,7 @@ function BillForm(props: { party: Picked; unbilled: Unbilled; accounts: Account[
         <TextField name="entryDate" type="date" max={today} value={values.date} wrong={wrong.has('date')} onText={(date) => set({ date })} />
       </div>
 
+      {draft ? <PhotoNotes photoId={props.photo?.id ?? ''} partyId={props.party.id} draft={draft} unknown={unknown} onPlace={place} onDrop={(index) => setUnknown((rows) => rows.filter((row) => row !== index))} /> : null}
       <h3>{t('purchases.unbilled')}</h3>
       {unbilled.length === 0 ? <p className="muted">{t('purchases.noUnbilled')}</p> : null}
       {unbilled.map((line) => {
@@ -462,6 +528,60 @@ function BillForm(props: { party: Picked; unbilled: Unbilled; accounts: Account[
         {t('app.save')}
       </button>
     </form>
+  );
+}
+
+/** What the person still has to say about the lines of a photo. */
+function PhotoNotes(props: {
+  photoId: string;
+  partyId: string;
+  draft: PhotoDraft;
+  unknown: number[];
+  onPlace: (index: number, line: PhotoLine) => void;
+  onDrop: (index: number) => void;
+}) {
+  const t = useTranslations('photos');
+  const { path } = useCompany();
+  const { busy, error, run } = useChange();
+  const units = props.draft.lines.filter((line) => line.item && line.unit && !line.unitId);
+  const printed = (line: PhotoLine) => [line.quantity, line.unit, line.price ? `₹${line.price}` : null].filter(Boolean).join(' ');
+  return (
+    <div className="stack tight">
+      {units.map((line, index) => (
+        <p key={index} className="note">
+          {t('checkUnit', { name: line.item?.name ?? '', printed: printed(line) })}
+        </p>
+      ))}
+      {props.unknown.length > 0 ? <h3>{t('unknown')}</h3> : null}
+      {props.unknown.length > 0 ? <p className="small muted">{t('unknownHelp')}</p> : null}
+      {props.unknown.map((index) => {
+        const line = props.draft.lines[index];
+        return line ? (
+          <div key={index} className="goods">
+            <div className="row between">
+              <span>
+                <strong>{line.name}</strong> <span className="small muted">{printed(line)}</span>
+              </span>
+              <button type="button" className="link" onClick={() => props.onDrop(index)}>
+                {t('leaveOut')}
+              </button>
+            </div>
+            <SuggestBox
+              label={t('whichItem', { name: line.name })}
+              find={async (q) => {
+                const page = await api<{ items: Item[] }>(`${path}/items?${new URLSearchParams({ q, limit: '8' })}`);
+                return page.items.filter((item) => item.kind === 'stocked').map((item) => ({ kind: 'item' as const, id: item.id, name: item.name, detail: item.sku ?? '' }));
+              }}
+              onPick={({ id }) => {
+                if (busy) return;
+                void run<PhotoLine>('POST', `${path}/bill-photos/${props.photoId}/names`, { partyId: props.partyId, itemId: id, line: index }).then((known) => known && props.onPlace(index, known));
+              }}
+            />
+          </div>
+        ) : null;
+      })}
+      <ErrorNote error={error} />
+    </div>
   );
 }
 

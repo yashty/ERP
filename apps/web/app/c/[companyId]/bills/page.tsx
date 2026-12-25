@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useCompany } from '../../../../components/company.tsx';
 import { CancelDocument, DocumentDialog, DocumentPage, LinesTable, Totals } from '../../../../components/documents.tsx';
+import { FromPhoto } from '../../../../components/bill-photos.tsx';
 import { BillDialog, ReturnDialog, useSavedMessage } from '../../../../components/purchases.tsx';
 import { VoucherDialog } from '../../../../components/voucher.tsx';
 import { rupees, useFormat } from '../../../../lib/format.ts';
@@ -16,6 +17,7 @@ export default function BillsPage() {
       resource="bills"
       empty={t('purchases.billsEmpty')}
       canBeOpen
+      extra={(done) => <FromPhoto onDone={done} />}
       add={{ label: t('purchases.addBill'), permission: 'bills.create' }}
       form={(close, done) => <BillDialog onClose={close} onDone={done} />}
       view={(id, close, done) => <View key={id} id={id} onClose={close} onDone={done} />}

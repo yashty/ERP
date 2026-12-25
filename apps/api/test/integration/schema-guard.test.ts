@@ -28,6 +28,8 @@ const NOT_AUDITED = new Set([
   'idempotency_key',
   'number_counter',
   'document_number',
+  // A photo on its way to a bill, erased when the bill is saved. The bill is audited.
+  'bill_photo',
   // A working copy of an uploaded file, deleted when the import ends. The job itself is audited.
   'import_row',
   // Written once with their journal, which is audited, and never changed.

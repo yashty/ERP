@@ -44,6 +44,17 @@ Only needed for payment reminders by WhatsApp. Each message costs money, and the
 4. As the webhook, enter `https://<app>/api/v1/webhooks/whatsapp` with the word of `WHATSAPP_VERIFY_TOKEN`, and subscribe to `messages`.
 5. **On staging, send one to your own phone and see "Delivered" in the program.** This was tested only against a stand-in.
 
+## Connect the reading of bill photos
+
+Only needed for supplier bills from a photo. Each photo costs money, and the bill comes to us, not to the company.
+
+1. A lawyer has agreed, see question 11 in [privacy](privacy.md), and the contract with Anthropic is in place.
+2. In Anthropic's console: an API key for this alone, and a spending limit.
+3. Fill in the `BILL_READER_...` settings of [.env.example](../.env.example), for the API and the worker, and restart both. The
+   worker must reach `api.anthropic.com`.
+4. **On staging, send 20 real bills and compare every value.** This was tested only against a stand-in. Look at the tokens in
+   `bill_photo` for what one costs, then set the monthly limit.
+
 ## Release
 
 1. CI is green on the commit. Tag it: `git tag v1.2.0` and push the tag. The Release workflow stores the images.

@@ -16,10 +16,10 @@ export async function makeExcel(rows: ExcelJS.CellValue[][]): Promise<Buffer> {
   return Buffer.from(await book.xlsx.writeBuffer());
 }
 
-export function upload(who: Person, companyId: string, kind: ImportKind, file: Buffer, key: string = randomUUID(), path = `imports?kind=${kind}&fileName=list.xlsx`) {
+export function upload(who: Person, companyId: string, kind: ImportKind, file: Buffer, key: string = randomUUID(), path = `imports?kind=${kind}&fileName=list.xlsx`, type = XLSX) {
   return who
     .send('post', `/companies/${companyId}/${path}`, undefined, key)
-    .set('Content-Type', XLSX)
+    .set('Content-Type', type)
     .send(file);
 }
 

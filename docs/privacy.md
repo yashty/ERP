@@ -20,6 +20,7 @@ For a lawyer and for whoever runs the service. The law meant here is the Digital
 | Audit log | PostgreSQL | Not deleted. See question 2 |
 | Reminders to customers, with their email or number | `payment_reminder` | Not deleted. See question 2 |
 | Customers' names, towns, phone numbers and prices, for orders without internet | On the phone of who takes orders | Until sign-out; not used after three days without the server |
+| Photos of supplier bills, and what was read from them | `bill_photo` | Until the bill is saved, 30 days at most |
 | Uploaded Excel lines | `import_row` | 90 days |
 | Export files | `export_file` | 7 days |
 | Notifications | `notification` | 180 days |
@@ -44,6 +45,7 @@ For a lawyer and for whoever runs the service. The law meant here is the Digital
 | Hosting provider | Everything, encrypted at rest by the provider |
 | Mail provider | Email address, name, company name. For payment reminders also the customer's name, bills and amounts |
 | Meta (WhatsApp), if switched on | The customer's number, name and amount overdue, and the company's name |
+| Anthropic (outside India), if the server has it and the company's owner agreed | Photos of supplier bills, with names, prices, GSTIN and whatever else is on the paper |
 | Razorpay | What the customer types on its page. From us: the company's id, plan and number of users |
 | Have I Been Pwned | The first 5 characters of a password's hash |
 | Sentry, if switched on | Type and place of an error, with ids |
@@ -64,4 +66,6 @@ For a lawyer and for whoever runs the service. The law meant here is the Digital
 9. Terms of service, and the refund and cancellation rules that Razorpay asks for.
 10. Must customers of a company agree before they are reminded by email or WhatsApp, and how is that shown? The
     program only tells the company to ask them.
-11. Do we need a data protection officer, and what do we do about users under 18?
+11. May photos of supplier bills go to an AI company outside India, on the owner's agreement alone? What must the
+    contract with it say about keeping them and about training?
+12. Do we need a data protection officer, and what do we do about users under 18?

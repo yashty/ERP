@@ -8,12 +8,26 @@ const id = z.uuid();
 const money = z.string();
 const taxed = { cgst: money, sgst: money, igst: money, cess: money };
 
+/** An address such as `shop@okbank`. */
+export const upiIdSchema = z.preprocess(
+  (v) => (typeof v === 'string' && v.trim() === '' ? null : v),
+  z.string().trim().regex(/^[\w.-]{2,200}@[a-z][a-z\d.-]{1,60}$/i).nullable(),
+);
+
+/** What a UPI app opens: the payee, the exact amount and a note. The customer still confirms with a PIN. */
+export function upiLink(to: { upiId: string; name: string; amount: string; note: string }): string {
+  const text = (value: string, max: number) => encodeURIComponent([...value.trim()].slice(0, max).join(''));
+  return `upi://pay?pa=${to.upiId}&pn=${text(to.name, 50)}&am=${to.amount}&cu=INR&tn=${text(to.note, 50)}`;
+}
+
 export const salesSettingSchema = z.object({
   roundTotal: z.boolean(),
   /** Selling to someone with dues older than this needs approval. `null`: off. */
   overdueDays: z.number().int().nullable(),
   terms: z.string().nullable(),
   bankDetails: z.string().nullable(),
+  /** Where customers pay by UPI. Printed as a QR code. */
+  upiId: z.string().nullable(),
   eInvoice: z.boolean(),
   rowVersion: z.number().int(),
 });
@@ -23,6 +37,8 @@ export const updateSalesSettingSchema = z.strictObject({
   overdueDays: z.number().int().min(0).max(365).nullable(),
   terms: documentTextSchema(1000),
   bankDetails: documentTextSchema(500),
+  /** Left out: stays as it is. */
+  upiId: upiIdSchema.optional(),
   eInvoice: z.boolean(),
   rowVersion: z.number().int(),
 });

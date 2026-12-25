@@ -179,3 +179,11 @@ textarea { font: inherit; padding: 8px 14px; border: 1px solid #8b96a3; border-r
 .stepper button { min-width: 44px; font-size: 1.25rem; padding: 0; }
 .stepper input { width: 76px; }
 .offer { color: var(--accent); font-weight: 600; }
+.bill-photo { display: block; width: 100%; max-height: 70vh; object-fit: contain; border: 1px solid var(--line); margin-top: 8px; }
+/* The photo stays in view while its form is checked. */
+.photo-check > details { margin-bottom: 16px; }
+@media (min-width: 1000px) {
+  dialog.wide:has(.photo-check) { width: min(1280px, calc(100vw - 24px)); }
+  .photo-check { display: grid; gap: 24px; align-items: start; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+  .photo-check > details { position: sticky; top: 0; }
+}

@@ -46,6 +46,7 @@ function SettingForm({ setting, gst, onSaved }: { setting: SalesSetting; gst: Ta
     overdueDays: setting.overdueDays === null ? '' : String(setting.overdueDays),
     terms: setting.terms ?? '',
     bankDetails: setting.bankDetails ?? '',
+    upiId: setting.upiId ?? '',
   });
   const manage = can('company.manage');
   const submit = async (event: FormEvent) => {
@@ -60,6 +61,7 @@ function SettingForm({ setting, gst, onSaved }: { setting: SalesSetting; gst: Ta
       <fieldset className="bare" disabled={!manage}>
         <CheckField label={t('sales.roundTotal')} checked={values.roundTotal} onCheck={(roundTotal) => set({ roundTotal })} />
         <TextField name="overdueDays" inputMode="numeric" value={values.overdueDays} wrong={wrong.has('overdueDays')} note={t('sales.overdueHelp')} onText={(overdueDays) => set({ overdueDays })} />
+        <TextField name="upiId" value={values.upiId} wrong={wrong.has('upiId')} note={t('sales.upiHelp')} onText={(upiId) => set({ upiId })} />
         {(['bankDetails', 'terms'] as const).map((name) => (
           <Field key={name} name={name} note={t('sales.printed')} wrong={wrong.has(name)}>
             {(control) => <textarea {...control} rows={4} value={values[name]} onChange={(event) => set({ [name]: event.target.value })} />}

@@ -17,3 +17,4 @@ export * from './reports.ts';
 export * from './ordering.ts';
 export * from './order-book.ts';
 export * from './reminders.ts';
+export * from './bill-photos.ts';

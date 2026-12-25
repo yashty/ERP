@@ -22,6 +22,8 @@ interface ListProps {
   add?: { label: string; permission: Permission };
   /** Instead of `add`, for a form with its own page. */
   action?: ReactNode;
+  /** Another way to add one. */
+  extra?: (done: (message: string) => void) => ReactNode;
   /** Extra query values, such as the kind of document. */
   query?: Record<string, string>;
   /** Documents that can still be open get a filter. */
@@ -66,11 +68,14 @@ function List(props: ListProps) {
       <div className="row between">
         <h1>{props.title}</h1>
         {props.action}
-        {props.add && can(props.add.permission) ? (
-          <button type="button" className="primary" onClick={() => setAdding(true)}>
-            {props.add.label}
-          </button>
-        ) : null}
+        <span className="row">
+          {props.extra?.(done)}
+          {props.add && can(props.add.permission) ? (
+            <button type="button" className="primary" onClick={() => setAdding(true)}>
+              {props.add.label}
+            </button>
+          ) : null}
+        </span>
       </div>
       <Done>{message}</Done>
       <div className="row">

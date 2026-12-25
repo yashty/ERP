@@ -12,6 +12,7 @@ export const NOT_EXPORTED: Record<string, string> = {
   idempotency_key: 'plumbing: answers kept for a day in case a request is repeated',
   outbox_event: 'plumbing: background work waiting to be done',
   export_file: 'earlier exports',
+  bill_photo: 'photos of supplier bills that are not entered yet, erased after that',
   import_row: 'a working copy of a file that is being imported',
 };
 /** Encrypted for us alone, so given in readable form instead. */
