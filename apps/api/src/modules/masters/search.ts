@@ -16,6 +16,7 @@ const SEES: Record<(typeof FOUND_DOCUMENTS)[number], Permission> = {
   goods_receipt: 'goods_receipts.view',
   supplier_bill: 'bills.view',
   purchase_return: 'purchase_returns.view',
+  pick_list: 'picking.view',
 };
 
 /** Finds customers, suppliers, items and numbered documents the person may see. */

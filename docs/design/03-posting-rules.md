@@ -95,6 +95,8 @@ creates the invoice by default, and S3 asks for a reason. See question 5.
 | I6 | Free samples given out | Sales promotion | Inventory at average cost; GST credit reversed | − quantity |
 
 Putting goods on a shelf, or moving them to another shelf of the same warehouse, posts nothing.
+Picking and packing post nothing either and leave the stock as it is. The invoice or delivery made from the
+picked goods posts as any other.
 
 ## Bank, tax and close
 

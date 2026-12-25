@@ -28,6 +28,7 @@ the customers given to them, and their own orders. The login must also be chosen
 | Orders in the shop (`field.order`), for own customers only unless they may also post orders | VC | VC | – | VC | – | – | – |
 | Link a customer orders with | VCX | VCX | VCX | VCX | – | – | – |
 | Delivery | VCPX | VCPX | V | VC | – | VCP | V |
+| Pick lists and packing (`picking.*`) | VCPX | VCPX | V | V | – | VCPX | V |
 | Sales invoice | VCPAX | VCPAX | VCPX | VCP | – | V | V |
 | Credit and debit note (sales) | VCPAX | VCPAX | VCP | VC | – | – | V |
 | Purchase order | VCPAX | VCPAX | V | – | VCP | V | V |

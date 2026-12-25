@@ -121,6 +121,7 @@ export async function stockCard({ tx, tenantId, permissions }: Ctx, itemId: stri
     include: { shelf: true },
     orderBy: { shelf: { code: 'asc' } },
   });
+  const picked = await tx.pickLine.findMany({ where: { tenantId, itemId, kept: { gt: 0 }, picked: { gt: 0 } } });
   const levels = await tx.warehouseLevel.findMany({ where: { tenantId, itemId } });
   const sees = permissions.has('costs.view');
   return {
@@ -143,6 +144,11 @@ export async function stockCard({ tx, tenantId, permissions }: Ctx, itemId: stri
       shelves: onShelves
         .filter((row) => row.warehouseId === place.warehouseId && row.batchId === place.batchId)
         .map((row) => ({ code: row.shelf.code, quantity: plain(row.quantity) })),
+      // While picking all is kept, and after it only what was picked.
+      waiting: picked
+        .filter((row) => row.warehouseId === place.warehouseId && row.batchId === place.batchId)
+        .reduce((sum, row) => sum.plus(plain(row.picked)), decimal('0'))
+        .toFixed(),
     })),
     levels: levels.map((level) => ({ warehouseId: level.warehouseId, minimum: plain(level.minimum), fillTo: plain(level.fillTo) })),
   };

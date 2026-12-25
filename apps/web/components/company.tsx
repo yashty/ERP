@@ -46,6 +46,7 @@ export const NAV = [
       { key: 'stock', permission: 'stock.view' },
       { key: 'items', permission: 'items.view' },
       { key: 'shelves', permission: 'stock.view' },
+      { key: 'picking', permission: 'picking.view' },
       { key: 'stock-transfers', label: 'stockTransfers', permission: 'stock.view' },
       { key: 'adjustments', permission: 'stock.view' },
       { key: 'counts', permission: 'stock.view' },

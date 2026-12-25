@@ -18,6 +18,7 @@ export const DOCUMENT_TYPES = [
   'stock_transfer',
   'transfer_invoice',
   'stock_adjustment',
+  'pick_list',
 ] as const;
 export type DocumentType = (typeof DOCUMENT_TYPES)[number];
 
@@ -39,6 +40,7 @@ export const DEFAULT_PREFIXES: Record<DocumentType, string> = {
   stock_transfer: 'ST',
   transfer_invoice: 'TI',
   stock_adjustment: 'SA',
+  pick_list: 'PL',
 };
 
 /** Within a series these may not go back in time. Other entries may be added late. */

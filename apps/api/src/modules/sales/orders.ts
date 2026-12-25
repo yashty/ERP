@@ -20,6 +20,7 @@ import { issueNumber } from '../../kernel/numbering.ts';
 import { onRecordCheck, postJournalIfAny } from '../accounting/index.ts';
 import { chooseBatches, onPromised, planStock, undoPosted } from '../inventory/index.ts';
 import { type ItemLine, readItemLines, readParty, readWarehouse, salespersonFor } from '../masters/index.ts';
+import { pickingOf, releaseOrder, releasePicks } from './picking.ts';
 import { creditProblems, promisedAt, TAKEN } from './terms.ts';
 
 type Decimal = ReturnType<typeof decimal>;
@@ -160,14 +161,17 @@ export async function getOrder(ctx: Ctx, id: string): Promise<SalesOrder> {
         free: line.isFree,
         pending: left.isNegative() ? '0' : inLineUnit(left, line),
         trackBatch: line.item.trackBatch,
+        service: line.item.kind !== 'stocked',
       };
     }),
+    picking: await pickingOf(ctx, id),
   };
 }
 
 /** Nothing more will be sent. This frees the goods that were kept for the order. */
 export async function closeOrder(ctx: Ctx, id: string): Promise<void> {
   await lockDocument(ctx, 'sales_order', id);
+  await releaseOrder(ctx, id);
   await ctx.tx.salesOrder.update({ where: { tenantId_id: { tenantId: ctx.tenantId, id } }, data: { isClosed: true } });
 }
 
@@ -178,6 +182,7 @@ export async function cancelOrder(ctx: Ctx, id: string): Promise<void> {
   if (used || (await tx.salesOrder.count({ where: { tenantId, quotationId: id, isCancelled: false } })) > 0) {
     throw new AppError('has_later_documents', 'Something was already made from this');
   }
+  await releaseOrder(ctx, id);
   await tx.salesOrder.update({ where: { tenantId_id: { tenantId, id } }, data: { isCancelled: true } });
 }
 
@@ -252,6 +257,7 @@ export const deliveryCommand = defineCommand<DeliveryInput>({
     await readWarehouse(ctx, input.warehouseId);
     const lines = await readItemLines(ctx, input.lines, { stocked: true });
     await checkOrdered(ctx, input, lines.map((line, i) => ({ line, free: input.lines[i]?.free ?? false, orderLineId: input.lines[i]?.orderLineId ?? null })));
+    await releasePicks(ctx, input.lines.flatMap((line) => line.orderLineId ?? []), lines.map((line) => line.item.id));
     const id = uuidv7();
     const ids = lines.map(() => uuidv7());
     const moves = await chooseBatches(

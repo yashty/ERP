@@ -16,7 +16,7 @@ nothing may become harder for them.
   Receipts, returns and cancellations need no knowledge of shelves; their goods arrive unsorted.
 - **Goods that leave take unsorted ones first, then the shelves in order of their names.** A trigger on
   `stock_movement` does this for every document, in the same transaction. The app says so on the
-  shelves page. Choosing the shelf while picking comes with pick lists.
+  shelves page. A pick list says which shelf to take from.
 - **`shelf_movement` is append-only; `shelf_position` is kept by a trigger**, which refuses a shelf below
   zero, and shelves that together hold more than the warehouse. The app has no right to write the totals.
 - Moving goods takes the same lock as every stock document (`lock_item_costs`, items in order), so a sale
@@ -36,4 +36,4 @@ nothing may become harder for them.
 - When goods are taken from a shelf other than the one the app chose, the shelf quantities drift until
   someone moves them in the app or counts. The stock of the warehouse stays right.
 - A cancelled sale does not go back to its shelf by itself. It arrives unsorted.
-- Not built yet: pick lists, packing, scanning of shelves, and printed shelf labels.
+- Pick lists, scanning and shelf labels came later: [ADR 30](0030-picking-and-packing.md).

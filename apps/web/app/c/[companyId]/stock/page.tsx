@@ -132,9 +132,9 @@ function ItemCard({ id, onClose }: { id: string; onClose: () => void }) {
   const { path, can } = useCompany();
   const { data, error, reload } = useLoad<StockCard>(`${path}/stock/${id}`);
   const named = useNamedWarehouses();
-  const shelvesOf = ({ quantity, shelves }: StockCard['places'][number]) => {
-    const unsorted = shelves.reduce((left, shelf) => left.minus(shelf.quantity), decimal(quantity));
-    return [...shelves.map((shelf) => `${shelf.code}: ${shelf.quantity}`), ...(unsorted.isZero() ? [] : [`${t('shelves.unsorted')}: ${unsorted.toFixed()}`])].join(', ');
+  const shelvesOf = ({ quantity, shelves, waiting }: StockCard['places'][number]) => {
+    const unsorted = shelves.reduce((left, shelf) => left.minus(shelf.quantity), decimal(quantity).minus(waiting));
+    return [...(waiting === '0' ? [] : [t('picking.waitingGoods', { quantity: waiting })]), ...shelves.map((shelf) => `${shelf.code}: ${shelf.quantity}`), ...(unsorted.isZero() ? [] : [`${t('shelves.unsorted')}: ${unsorted.toFixed()}`])].join(', ');
   };
   return (
     <Dialog wide title={data?.name ?? t('app.loading')} onClose={onClose}>
@@ -173,7 +173,7 @@ function ItemCard({ id, onClose }: { id: string; onClose: () => void }) {
                     <span className="small muted">
                       {[place.number, place.expiryDate ? t('documents.expires', { date: format.date(place.expiryDate) }) : null].filter(Boolean).join(', ')}
                     </span>
-                    {place.shelves.length > 0 ? <span className="small muted block">{shelvesOf(place)}</span> : null}
+                    {place.shelves.length > 0 || place.waiting !== '0' ? <span className="small muted block">{shelvesOf(place)}</span> : null}
                   </span>
                   <span className="num">
                     {place.quantity} {data.unit}

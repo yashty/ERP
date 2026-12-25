@@ -6,6 +6,7 @@ import { type FormEvent, useState } from 'react';
 import { useChange, useLoad } from '../lib/hooks.ts';
 import { useCompany } from './company.tsx';
 import { CheckField, SelectField, TextField, useForm } from './form.tsx';
+import { LabelDialog } from './labels.tsx';
 import { Dialog, ErrorNote, Loading } from './ui.tsx';
 
 export function ItemDialog(props: {
@@ -34,7 +35,9 @@ function LoadedItem(props: {
   onDone: (name: string, item: Item) => void;
 }) {
   const t = useTranslations('app');
+  const words = useTranslations('labels');
   const { path } = useCompany();
+  const [labels, setLabels] = useState(false);
   const { data, error, reload } = useLoad<Item>(`${path}/items/${props.id}`);
   if (!data || !props.units) {
     return (
@@ -45,7 +48,15 @@ function LoadedItem(props: {
   }
   return (
     <Dialog wide key="loaded" title={data.name} onClose={props.onClose}>
+      {data.kind === 'stocked' && (data.barcode ?? data.sku) ? (
+        <p>
+          <button type="button" onClick={() => setLabels(true)}>
+            {words('print')}
+          </button>
+        </p>
+      ) : null}
       <ItemForm item={data} units={props.units} groups={props.groups} onDone={props.onDone} />
+      {labels ? <LabelDialog title={data.name} item={data} from={`items/${data.id}/labels`} onClose={() => setLabels(false)} /> : null}
     </Dialog>
   );
 }

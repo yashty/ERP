@@ -68,6 +68,7 @@ const QUERIES: Record<string, string> = {
   [`get ${C}/cheques`]: '?direction=received&show=all',
   [`get ${C}/unbilled`]: `?partyId=${NIL}`,
   [`get ${C}/uninvoiced`]: `?partyId=${NIL}`,
+  [`get ${C}/pick-lists/waiting`]: `?warehouseId=${NIL}`,
   [`get ${C}/sale-price`]: `?itemId=${NIL}`,
   [`get ${C}/sales-orders`]: '?kind=order',
   [`get ${C}/gst-month`]: `?month=${TODAY.slice(0, 7)}`,
@@ -158,6 +159,10 @@ const BODIES: Record<string, object> = {
   [`post ${C}/warehouses/{warehouseId}/shelves`]: { codes: ['EVIL'] },
   [`put ${C}/shelves/{shelfId}`]: { code: 'EVIL', isActive: true, rowVersion: 1 },
   [`post ${C}/warehouses/{warehouseId}/shelf-moves`]: { lines: [{ itemId: NIL, batchId: null, fromShelfId: null, toShelfId: randomUUID(), quantity: '1' }] },
+  [`post ${C}/pick-lists`]: { warehouseId: NIL, orderIds: [NIL] },
+  [`post ${C}/pick-lists/{pickListId}/picks`]: { lines: [{ lineId: NIL, add: '1' }] },
+  [`post ${C}/pick-lists/{pickListId}/finish`]: { short: [] },
+  [`put ${C}/pick-lists/{pickListId}/orders/{salesOrderId}/boxes`]: { boxes: [], rowVersion: 1 },
   [`put ${C}/stock-settings`]: { allowNegativeStock: true, rowVersion: 1 },
   [`post ${C}/transfers`]: { date: TODAY, fromWarehouseId: NIL, toWarehouseId: randomUUID(), received: true, notes: null, lines: [GOODS] },
   [`post ${C}/transfers/{transferId}/receive`]: { date: TODAY },
@@ -274,6 +279,10 @@ const TABLES = [
   'shelf_movement',
   'shelf_position',
   'warehouse_level',
+  'pick_list',
+  'pick_line',
+  'package',
+  'package_line',
   'purchase_order',
   'purchase_order_line',
   'goods_receipt',
@@ -467,6 +476,12 @@ beforeAll(async () => {
   await b.send('post', `warehouses/${warehouseId}/shelf-moves`, {
     lines: [{ itemId: goods.itemId, batchId: batch?.batchId, fromShelfId: null, toShelfId: shelf?.id, quantity: '1' }],
   });
+  const picked = await b.send<{ id: string }>('post', 'pick-lists', { warehouseId, orderIds: [salesOrder.id] });
+  const [pickLine] = (await b.get<{ lines: { id: string }[] }>(`pick-lists/${picked.id}`)).lines;
+  await b.send('post', `pick-lists/${picked.id}/picks`, { lines: [{ lineId: pickLine?.id, add: '1' }] });
+  await b.send('post', `pick-lists/${picked.id}/finish`, { short: [{ lineId: pickLine?.id, reason: 'later' }] });
+  const { rowVersion } = await b.get<{ rowVersion: number }>(`pick-lists/${picked.id}`);
+  await b.send('put', `pick-lists/${picked.id}/orders/${salesOrder.id}/boxes`, { boxes: [[{ lineId: pickLine?.id, quantity: '1' }]], rowVersion });
   await b.send('put', `stock/${goods.itemId}/warehouse-level`, { warehouseId, rule: { minimum: '900', fillTo: '1000' } });
   const count = await b.send<{ id: string }>('post', 'counts', { date: TODAY, warehouseId, groupId: null, notes: 'Secret' });
   const exported = await b.send<{ id: string }>('post', 'exports', { kind: 'full' });
@@ -509,6 +524,7 @@ beforeAll(async () => {
     adjustmentId: adjustment.id,
     countId: count.id,
     shelfId: shelf?.id ?? '',
+    pickListId: picked.id,
     exportId: exported.id,
     // Not an id: every company has the same reports. What they show is tested below.
     report: 'sales_register',

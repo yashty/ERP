@@ -58,6 +58,8 @@ export const PERMISSIONS = [
   'purchase_returns.post',
   'sales_orders.view',
   'sales_orders.post',
+  'picking.view',
+  'picking.manage',
   'deliveries.view',
   'deliveries.post',
   'deliveries.cancel',
@@ -114,7 +116,7 @@ const PURCHASES_VIEW = [
   'purchase_returns.view',
 ] as const;
 
-const SALES_VIEW = ['sales_orders.view', 'deliveries.view', 'invoices.view', 'credit_notes.view', 'gst.view'] as const;
+const SALES_VIEW = ['sales_orders.view', 'picking.view', 'deliveries.view', 'invoices.view', 'credit_notes.view', 'gst.view'] as const;
 
 /** Changing this list needs a migration that updates the roles of existing companies. */
 export const ROLE_PERMISSIONS: Record<RoleCode, readonly Permission[]> = {
@@ -148,6 +150,7 @@ export const ROLE_PERMISSIONS: Record<RoleCode, readonly Permission[]> = {
     'purchase_returns.post',
     ...SALES_VIEW,
     'sales_orders.post',
+    'picking.manage',
     'deliveries.post',
     'deliveries.cancel',
     'invoices.create',
@@ -199,6 +202,7 @@ export const ROLE_PERMISSIONS: Record<RoleCode, readonly Permission[]> = {
     'stock.view',
     'sales_orders.view',
     'sales_orders.post',
+    'picking.view',
     'deliveries.view',
     'invoices.view',
     'invoices.create',
@@ -234,6 +238,8 @@ export const ROLE_PERMISSIONS: Record<RoleCode, readonly Permission[]> = {
     'purchase_returns.view',
     'purchase_returns.post',
     'sales_orders.view',
+    'picking.view',
+    'picking.manage',
     'deliveries.view',
     'deliveries.post',
     'invoices.view',

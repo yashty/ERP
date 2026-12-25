@@ -34,6 +34,7 @@ import { chooseBatches, planStock, undoPosted } from '../inventory/index.ts';
 import { type ItemLine, readItemLines, readParty, readWarehouse, registrationOf, salePrices, salespersonFor, schemesFor } from '../masters/index.ts';
 import { assertNoEDocument, cancelOutput, type EDocumentPayload, queueEDocument, ratesOn, recordOutput, sellerOn } from '../tax/index.ts';
 import { batchesOf, checkOrdered, invoicedOfDeliveries } from './orders.ts';
+import { releasePicks } from './picking.ts';
 import { creditedOf } from './credited.ts';
 import { creditProblems, getSalesSetting } from './terms.ts';
 
@@ -288,6 +289,9 @@ export const invoiceCommand = defineCommand<InvoiceInput>({
     const invoice = await readInvoice(ctx, input);
     const order = input.orderId ? await tx.salesOrder.findUniqueOrThrow({ where: { tenantId_id: { tenantId, id: input.orderId } } }) : null;
     const salespersonId = await salespersonFor(ctx, input.salespersonId, order ? order.salespersonId : invoice.party.salespersonId);
+    // Goods that went with a delivery left the packing area then.
+    const leaving = invoice.lines.filter(({ line, deliveredCost }) => line.item.kind === 'stocked' && !deliveredCost);
+    await releasePicks(ctx, input.lines.flatMap((line) => (line.deliveryLineId ? [] : (line.orderLineId ?? []))), leaving.map(({ line }) => line.item.id));
     const id = uuidv7();
     const ids = invoice.lines.map(() => uuidv7());
     const moves = await chooseBatches(

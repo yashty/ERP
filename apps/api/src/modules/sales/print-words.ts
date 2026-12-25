@@ -68,6 +68,12 @@ const en = {
   payment: 'Payment made',
   other: 'Adjustment',
   bill: 'Purchase from you',
+  pickList: 'Pick list',
+  shelf: 'Shelf',
+  picked: 'Picked',
+  packingSlip: 'Packing slip',
+  box: 'Box',
+  receivedBy: 'Received by, date and signature:',
 };
 export type PrintWords = typeof en;
 const hi: PrintWords = {
@@ -137,6 +143,12 @@ const hi: PrintWords = {
   payment: 'भुगतान किया',
   other: 'समायोजन',
   bill: 'आपसे खरीद',
+  pickList: 'माल निकालने की सूची',
+  shelf: 'शेल्फ़',
+  picked: 'निकाला',
+  packingSlip: 'पैकिंग पर्ची',
+  box: 'डिब्बा',
+  receivedBy: 'माल पाने वाले का नाम, तारीख और हस्ताक्षर:',
 };
 export const WORDS: Record<PrintLanguage, PrintWords> = { en, hi };
 

@@ -315,7 +315,7 @@ export interface Wanted {
   lineId?: string | null;
 }
 
-/** Chooses batches for goods going out: the ones that expire first, never one that has expired. */
+/** Chooses batches for goods going out: the ones that expire first, never one that has expired or is kept for an order. */
 export async function chooseBatches(ctx: Ctx, lines: readonly Wanted[], date: CalendarDate): Promise<Move[]> {
   const { tx, tenantId } = ctx;
   const open = lines.filter((line) => line.trackBatch && !line.batchId);
@@ -325,9 +325,18 @@ export async function chooseBatches(ctx: Ctx, lines: readonly Wanted[], date: Ca
         include: { batch: true },
       })
     : [];
+  const kept = new Map(
+    positions.length
+      ? (
+          await tx.$queryRaw<{ id: string; kept: string }[]>`
+            SELECT id, kept_for_orders(tenant_id, item_id, warehouse_id, batch_id)::text AS kept FROM stock_position
+            WHERE tenant_id = ${tenantId}::uuid AND id = ANY(${positions.map((p) => p.id)}::uuid[])`
+        ).map((row) => [row.id, row.kept])
+      : [],
+  );
   const left = positions
-    .map((p) => ({ ...p, free: decimal(p.quantity.toFixed()), expiry: p.batch?.expiryDate ? fromDate(p.batch.expiryDate) : '9999' }))
-    .filter((p) => p.expiry >= date)
+    .map((p) => ({ ...p, free: decimal(p.quantity.toFixed()).minus(kept.get(p.id) ?? '0'), expiry: p.batch?.expiryDate ? fromDate(p.batch.expiryDate) : '9999' }))
+    .filter((p) => p.expiry >= date && p.free.greaterThan(0))
     .sort((a, b) => a.expiry.localeCompare(b.expiry) || a.id.localeCompare(b.id));
   const short: { line: Wanted; there: Decimal }[] = [];
   const moves = lines.flatMap((line): Move[] => {

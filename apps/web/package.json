@@ -4,8 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "next dev -p 3000",
-    "build": "next build",
+    "dev": "node copy-scanner.mjs && next dev -p 3000",
+    "build": "node copy-scanner.mjs && next build",
     "start": "next start -p 3000"
   },
   "dependencies": {
@@ -13,6 +13,7 @@
     "next": "16.5.3",
     "next-intl": "4.17.5",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "zxing-wasm": "3.1.9"
   }
 }

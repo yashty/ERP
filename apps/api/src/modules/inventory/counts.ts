@@ -6,7 +6,7 @@ import { plain } from '../../kernel/documents.ts';
 import { AppError, notFound } from '../../kernel/errors.ts';
 import { readWarehouse, stale } from '../masters/index.ts';
 import { estimateValue, writeAdjustment } from './documents.ts';
-import { changeShelves, heldOnShelves, unsortedOf } from './shelves.ts';
+import { changeShelves, heldOnShelves, unsortedOf, waitingIn } from './shelves.ts';
 
 /**
  * Counting the shelves. The expected quantity is noted when the count starts, and only the
@@ -36,11 +36,12 @@ export async function startCount(ctx: Ctx, input: z.output<typeof createCountSch
         orderBy: { shelf: { code: 'asc' } },
       })
     : [];
+  const waiting = await waitingIn(ctx, input.warehouseId, positions.map((position) => position.itemId));
   const lines = positions
     .flatMap((position) => {
       const { itemId, batchId } = position;
       const here = placed.filter((p) => p.itemId === itemId && p.batchId === batchId);
-      const unsorted = here.reduce((left, p) => left.minus(plain(p.quantity)), decimal(plain(position.quantity)));
+      const unsorted = here.reduce((left, p) => left.minus(plain(p.quantity)), decimal(plain(position.quantity)).minus(hasShelves ? (waiting.get(`${itemId}|${batchId}`) ?? '0') : '0'));
       return [
         ...here.map((p) => ({ itemId, batchId, shelfId: p.shelfId, code: p.shelf.code, expected: plain(p.quantity) })),
         ...(unsorted.isZero() ? [] : [{ itemId, batchId, shelfId: null, code: '', expected: unsorted.toFixed() }]),

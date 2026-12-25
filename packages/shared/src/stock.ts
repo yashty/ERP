@@ -62,6 +62,8 @@ export const stockCardSchema = z.object({
       quantity: z.string(),
       /** What is on shelves. The rest of the quantity is unsorted. */
       shelves: z.array(z.object({ code: z.string(), quantity: z.string() })),
+      /** Picked for orders and not sent yet. These are on no shelf. */
+      waiting: z.string(),
     }),
   ),
   /** The least each warehouse should hold. */

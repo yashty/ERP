@@ -119,7 +119,16 @@
     "transfer_month_over": "The month of this tax invoice is over. Receive the goods, then send them back.",
     "not_on_shelf": "There are not that many there now. Someone may have moved or sold some. Load the page again.",
     "shelf_off": "This shelf is switched off. Choose another one.",
-    "shelf_not_empty": "There are still goods on this shelf. Move them first."
+    "shelf_not_empty": "There are still goods on this shelf. Move them first.",
+    "kept_for_orders": "Some of these goods were picked for an order. Cancel the pick list, or take less.",
+    "more_than_asked": "That is more than the list asks for, or less than nothing.",
+    "more_than_picked": "The boxes would hold more than was picked.",
+    "nothing_to_pick": "These orders have nothing left to pick here, or the goods are not in this warehouse.",
+    "nothing_picked": "Nothing was picked for this order.",
+    "not_picked_yet": "Some goods are not picked yet. Give a reason for each one.",
+    "picking_over": "This pick list is finished or cancelled already. Load the page again.",
+    "being_picked": "Someone is picking goods for this order now. Finish or cancel the pick list first.",
+    "no_code": "This item has no code or barcode yet. Add one first."
   },
   "auth": {
     "password": "Password",
@@ -234,7 +243,8 @@
     "reminders": "Payment reminders",
     "chequesReceived": "Cheques received",
     "chequesIssued": "Cheques given",
-    "shelves": "Shelves"
+    "shelves": "Shelves",
+    "picking": "Pick and pack"
   },
   "roles": {
     "owner": "Owner",
@@ -301,7 +311,8 @@
       "journal": "Journal",
       "stock_transfer": "Stock transfer",
       "stock_adjustment": "Stock adjustment",
-      "transfer_invoice": "Tax invoice to own branch"
+      "transfer_invoice": "Tax invoice to own branch",
+      "pick_list": "Pick list"
     }
   },
   "audit": {
@@ -535,7 +546,8 @@
       "reminder_setting": "Payment reminders",
       "post_dated_cheque": "post-dated cheque",
       "shelf": "shelf",
-      "warehouse_level": "minimum in a warehouse"
+      "warehouse_level": "minimum in a warehouse",
+      "pick_list": "pick list"
     },
     "system": "The system"
   },
@@ -677,7 +689,9 @@
     "toShelf": "Put on shelf",
     "shelfCodes": "Names of the shelves",
     "warehouseMinimum": "Keep at least",
-    "fillTo": "Fill up to"
+    "fillTo": "Fill up to",
+    "labelSize": "Paper in the printer",
+    "copies": "How many labels"
   },
   "hints": {
     "name": "Enter a name of 2 to 200 letters.",
@@ -817,7 +831,9 @@
     "toShelf": "Choose another shelf.",
     "shelfCodes": "Write names like A-01, or a row of them like A-01 to A-20. At most 500 at once.",
     "warehouseMinimum": "Enter a number above zero.",
-    "fillTo": "Enter a number not below the minimum."
+    "fillTo": "Enter a number not below the minimum.",
+    "labelSize": "Choose the paper.",
+    "copies": "Enter 1 to 500."
   },
   "masters": {
     "search": "Search",
@@ -1290,7 +1306,8 @@
       "support": "Support access",
       "salespeople": "Salespeople and commission",
       "field": "Taking orders in the shop, from their own customers",
-      "reminders": "Payment reminders to customers"
+      "reminders": "Payment reminders to customers",
+      "picking": "Picking and packing"
     },
     "actions": {
       "view": "See",
@@ -2222,7 +2239,8 @@
     "noHistory": "Nothing was moved yet.",
     "sources": {
       "shelf_move": "Moved",
-      "stock_count": "Stock count"
+      "stock_count": "Stock count",
+      "pick": "Picked for an order"
     },
     "minimumTitle": "Minimum in a warehouse",
     "minimumIs": "{warehouse}: at least {minimum}, fill up to {fillTo}.",
@@ -2232,6 +2250,111 @@
     "bringFrom": "{quantity} from {warehouse}",
     "buy": "Buy",
     "send": "Send from {from} to {to}",
-    "order": "Order for {to}"
+    "order": "Order for {to}",
+    "labels": "Print shelf labels"
+  },
+  "scan": {
+    "cameraOn": "Scan with the camera",
+    "cameraOff": "Camera off",
+    "view": "Camera picture",
+    "enter": "Enter",
+    "denied": "The browser may not use the camera. Allow it in the browser settings, or type the code.",
+    "failed": "The camera could not start. Use a hand-held scanner, or type the code.",
+    "noItem": "No item has the code {code}."
+  },
+  "labels": {
+    "print": "Print labels",
+    "sheet": "A4 sheet, 24 labels",
+    "roll": "Label roll, 50 × 25 mm",
+    "noBatch": "Without a batch",
+    "help": "Print at 100%, without fitting to the page, so the codes stay readable."
+  },
+  "picking": {
+    "help": "Collect the goods of orders with a list in the order of the shelves, pack them, and make the invoice from what was picked.",
+    "waiting": "Orders to pick",
+    "noneWaiting": "No order is waiting to be picked here.",
+    "items": "{count, plural, one {# item} other {# items}}",
+    "stock": {
+      "some": "Not all in stock",
+      "none": "Not in stock"
+    },
+    "start": "Start picking",
+    "lists": "Pick lists",
+    "noLists": "No pick list is open.",
+    "showAll": "Show finished ones too",
+    "for": "For",
+    "progress": "Ready",
+    "of": "{done} of {all}",
+    "onlyLook": "Your role can look at pick lists, but not pick.",
+    "states": {
+      "open": "Being picked",
+      "done": "Ready to send",
+      "sent": "Sent",
+      "cancelled": "Cancelled"
+    },
+    "back": "All pick lists",
+    "batch": "batch {number}",
+    "scan": "Scan an item or a shelf",
+    "got": "{name}: {left} more.",
+    "gotAll": "{name}: all here.",
+    "atShelf": "You are at {shelf}.",
+    "notSaved": "{name} was not saved. Put it back and scan it again.",
+    "scanned": {
+      "unknown": "{code} is not on this list. Put it back.",
+      "wrong_batch": "Wrong batch. Put it back and take the batch on the list.",
+      "enough": "You have all of this already. Put it back."
+    },
+    "packScanned": {
+      "unknown": "{code} does not belong to this order.",
+      "wrong_batch": "This batch was not picked for this order.",
+      "enough": "All of this is in a box already."
+    },
+    "checkBatch": "Check the batch",
+    "isBatch": "{name}: does the pack say batch {batch}?",
+    "yesBatch": "Yes, {batch}",
+    "otherBatch": "No, another batch",
+    "gotOf": "{done} of {all} {unit}",
+    "putBack": "Put back one {name}",
+    "takeOne": "Take one {name}",
+    "takeAll": "All {left}",
+    "takeAllOf": "Take all of {name}",
+    "finish": "Finish picking",
+    "finished": "Picked. Now pack the goods or make the invoice.",
+    "missingTitle": "Not picked",
+    "missingHelp": "The rest stays on the order. The seller sees your reason.",
+    "reasons": {
+      "not_found": "Not found",
+      "damaged": "Damaged",
+      "later": "Send later"
+    },
+    "printList": "Print the list",
+    "planAgain": "Look for the goods again",
+    "planned": "The list was made again from what is in stock now. What you picked is kept.",
+    "cancel": "Cancel the list",
+    "cancelHelp": "Cancel this list? The goods are free again. Picked goods show as unsorted until you put them back on a shelf.",
+    "boxes": "{count, plural, one {# box} other {# boxes}}",
+    "notPacked": "Not packed",
+    "pack": "Pack",
+    "packAgain": "Change the boxes",
+    "slip": "Print packing slip",
+    "boxLabels": "Print box labels",
+    "openOrder": "Open the order",
+    "scanBox": "Scan into box {box}",
+    "packed": "{name} is in box {box}.",
+    "boxesTitle": "Boxes",
+    "box": "Box {box}",
+    "nextBox": "Next box",
+    "inBox": "In box {box}",
+    "emptyBox": "Nothing yet.",
+    "notInBox": "Not in a box yet",
+    "packAllOf": "Put all of {name} in this box",
+    "packRest": "Put everything in box {box}",
+    "restPacked": "Everything is in a box. The rest went into box {box}.",
+    "allPacked": "Everything is in a box.",
+    "savePacking": "Save the boxes",
+    "packSaved": "{count, plural, one {# box} other {# boxes}} saved.",
+    "beingPicked": "Being picked now:",
+    "isReady": "Picked and ready to send:",
+    "waitingGoods": "picked for orders: {quantity}"
   }
 }

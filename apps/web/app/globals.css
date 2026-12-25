@@ -187,3 +187,17 @@ textarea { font: inherit; padding: 8px 14px; border: 1px solid #8b96a3; border-r
   .photo-check { display: grid; gap: 24px; align-items: start; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
   .photo-check > details { position: sticky; top: 0; }
 }
+
+.camera { display: block; width: 100%; max-width: 480px; max-height: 40vh; object-fit: cover; border-radius: 8px; background: #000; }
+.scan { position: sticky; top: 0; z-index: 3; background: var(--page); padding: 8px 0; }
+.scan label { font-weight: 600; }
+.scan input { flex: 1 1 160px; min-width: 0; }
+.picks > li { display: grid; gap: 4px 12px; grid-template-columns: minmax(72px, auto) minmax(0, 1fr) auto auto; align-items: center; }
+.picks .shelf { font-size: 1.125rem; font-weight: 700; overflow-wrap: anywhere; }
+.picks .shelf.here { color: var(--accent); text-decoration: underline; }
+.picks .count { font-weight: 600; }
+.picks > .over { background: var(--done-bg); }
+@media (max-width: 640px) {
+  .picks > li { grid-template-columns: 84px minmax(0, 1fr); }
+  .picks .row { justify-content: flex-end; }
+}

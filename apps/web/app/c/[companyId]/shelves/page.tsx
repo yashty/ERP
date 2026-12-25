@@ -6,13 +6,14 @@ import { type FormEvent, Suspense, useState } from 'react';
 import { useCompany } from '../../../../components/company.tsx';
 import { CheckField, SelectField, TextField, useForm } from '../../../../components/form.tsx';
 import { useWarehouses } from '../../../../components/item-lines.tsx';
+import { LabelDialog } from '../../../../components/labels.tsx';
 import { Dialog, Done, ErrorNote, Loading } from '../../../../components/ui.tsx';
 import { useFormat } from '../../../../lib/format.ts';
 import { useChange, useLoad, usePages } from '../../../../lib/hooks.ts';
 
 const UNSORTED = 'unsorted';
 const keyOf = (row: ShelfStockRow) => `${row.itemId}|${row.batchId}|${row.shelfId}`;
-type Open = { is: 'add' } | { is: 'history' } | { is: 'shelf'; shelf: Shelf } | { is: 'move'; row: ShelfStockRow };
+type Open = { is: 'add' } | { is: 'history' } | { is: 'labels' } | { is: 'shelf'; shelf: Shelf } | { is: 'move'; row: ShelfStockRow };
 
 export default function ShelvesPage() {
   return (
@@ -49,9 +50,14 @@ function Shelves() {
         <h1>{t('nav.shelves')}</h1>
         <div className="row">
           {shelves.data?.length ? (
-            <button type="button" onClick={() => setOpen({ is: 'history' })}>
-              {t('stock.history')}
-            </button>
+            <>
+              <button type="button" onClick={() => setOpen({ is: 'labels' })}>
+                {t('shelves.labels')}
+              </button>
+              <button type="button" onClick={() => setOpen({ is: 'history' })}>
+                {t('stock.history')}
+              </button>
+            </>
           ) : null}
           {can('items.manage') && warehouseId ? (
             <button type="button" className="primary" onClick={() => setOpen({ is: 'add' })}>
@@ -115,6 +121,13 @@ function Shelves() {
       ) : null}
       {warehouseId && open?.is === 'add' ? <AddDialog warehouseId={warehouseId} onClose={close} onDone={done} /> : null}
       {warehouseId && open?.is === 'history' ? <HistoryDialog warehouseId={warehouseId} onClose={close} /> : null}
+      {warehouseId && open?.is === 'labels' ? (
+        <LabelDialog
+          title={chosen ? `${t('shelves.labels')}: ${chosen.code}` : t('shelves.labels')}
+          from={`warehouses/${warehouseId}/shelf-labels${chosen ? `?shelfId=${chosen.id}` : ''}`}
+          onClose={close}
+        />
+      ) : null}
       {open?.is === 'shelf' ? <ShelfDialog shelf={open.shelf} onClose={close} onDone={done} /> : null}
       {warehouseId && open?.is === 'move' ? (
         <MoveDialog warehouseId={warehouseId} row={open.row} shelves={shelves.data ?? []} onClose={close} onDone={done} />
@@ -390,7 +403,7 @@ function HistoryDialog({ warehouseId, onClose }: { warehouseId: string; onClose:
                     </td>
                     <td data-label={t('reports.entry')}>
                       <span>
-                        {row.source === 'shelf_move' || row.source === 'stock_count' ? t(`shelves.sources.${row.source}`) : t(`stock.sources.${row.source}`)}{' '}
+                        {row.source === 'shelf_move' || row.source === 'stock_count' || row.source === 'pick' ? t(`shelves.sources.${row.source}`) : t(`stock.sources.${row.source}`)}{' '}
                         <span className="small muted">{[row.number, row.who].filter(Boolean).join(', ')}</span>
                       </span>
                     </td>

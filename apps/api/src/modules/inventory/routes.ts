@@ -11,6 +11,8 @@ import {
   shelfStockPageSchema,
   shelfStockQuerySchema,
   updateShelfSchema,
+  itemLabelQuerySchema,
+  shelfLabelQuerySchema,
   warehouseLevelSchema,
   countSchema,
   createAdjustmentSchema,
@@ -49,6 +51,7 @@ import {
   listTransfers,
   receiveTransfer,
 } from './documents.ts';
+import { itemLabels, shelfLabels } from './labels.ts';
 import { createShelves, listShelfMovements, listShelves, moveOnShelves, setWarehouseLevel, shelfStock, updateShelf } from './shelves.ts';
 import { changeStockSetting, expiring, exportStock, listMovements, listStock, setReorder, stockCard, stockSetting } from './views.ts';
 
@@ -185,6 +188,28 @@ export const inventoryRoutes: RouteInfo[] = [
     response: done,
     status: 201,
     handler: async ({ params, body, ...ctx }) => { await moveOnShelves(ctx, params.warehouseId, body); return OK; },
+  }),
+  companyRoute(loadPermissions, {
+    method: 'get',
+    path: `${C}/warehouses/{warehouseId}/shelf-labels`,
+    summary: 'Labels with the barcode of each shelf, as PDF',
+    permission: 'stock.view',
+    params: z.object({ warehouseId: z.uuid() }),
+    query: shelfLabelQuerySchema,
+    response: downloadSchema,
+    download: { contentType: 'application/pdf' },
+    handler: ({ params, query, ...ctx }) => shelfLabels(ctx, params.warehouseId, query),
+  }),
+  companyRoute(loadPermissions, {
+    method: 'get',
+    path: `${C}/items/{itemId}/labels`,
+    summary: 'Labels with the barcode of an item or a batch, as PDF',
+    permission: 'items.view',
+    params: z.object({ itemId: z.uuid() }),
+    query: itemLabelQuerySchema,
+    response: downloadSchema,
+    download: { contentType: 'application/pdf' },
+    handler: ({ params, query, ...ctx }) => itemLabels(ctx, params.itemId, query),
   }),
   companyRoute(loadPermissions, {
     method: 'get',

@@ -91,7 +91,7 @@ export const moveOnShelvesSchema = z.strictObject({
 });
 export type MoveOnShelves = z.infer<typeof moveOnShelvesSchema>;
 
-export const SHELF_SOURCES = ['shelf_move', 'stock_count', ...STOCK_SOURCES] as const;
+export const SHELF_SOURCES = ['shelf_move', 'stock_count', 'pick', ...STOCK_SOURCES] as const;
 export const shelfMovementSchema = z.object({
   id,
   at: z.string(),

@@ -20,7 +20,7 @@ import { useCompany } from '../../../../../components/company.tsx';
 import { Totals } from '../../../../../components/documents.tsx';
 import { CheckField, SelectField, TextField, useForm } from '../../../../../components/form.tsx';
 import { ItemDialog } from '../../../../../components/item-form.tsx';
-import { type DraftItem, draftOf, draftsFrom, ItemLines, useWarehouses, WarehouseField } from '../../../../../components/item-lines.tsx';
+import { type DraftItem, draftOf, draftsToSend, ItemLines, useWarehouses, WarehouseField } from '../../../../../components/item-lines.tsx';
 import { PartyDialog } from '../../../../../components/party-page.tsx';
 import { PartyField, type Picked } from '../../../../../components/pickers.tsx';
 import { SalespersonField, ShareButtons, patchLine, useSalePrice, useSchemes, useSharing } from '../../../../../components/sales.tsx';
@@ -85,7 +85,6 @@ function Start() {
   const load = async (): Promise<Draft> => {
     if (order) {
       const source = await api<SalesOrder>(`${path}/sales-orders/${order}`);
-      const lines = await draftsFrom(path, source.lines);
       return {
         ...empty(),
         party: { id: source.partyId, name: source.party },
@@ -94,10 +93,7 @@ function Start() {
         warehouseId: source.warehouseId,
         orderSalespersonId: source.salespersonId,
         reference: source.reference ?? '',
-        lines: lines.flatMap((line, index) => {
-          const quantity = source.lines[index]?.pending ?? '0';
-          return quantity === '0' ? [] : [{ ...line, quantity }];
-        }),
+        lines: await draftsToSend(path, source),
       };
     }
     if (party) {

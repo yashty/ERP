@@ -69,6 +69,11 @@ const NOT_AUDITED = new Set([
   // The same for shelves.
   'shelf_movement',
   'shelf_position',
+  // Who picked what is on the line itself. The pick list is audited.
+  'pick_line',
+  // Boxes are packed again as a whole. They change neither stock nor money.
+  'package',
+  'package_line',
   // A log of messages to customers, with who sent them.
   'payment_reminder',
   // Messages to one person, not business data.
@@ -158,7 +163,10 @@ describe('database rules that every table must follow', () => {
       'membership_role DELETE',
       'notification DELETE',
       'outbox_event DELETE',
+      'package DELETE',
+      'package_line DELETE',
       'party_address DELETE',
+      'pick_line DELETE',
       'price_list_line DELETE',
       'reorder_rule DELETE',
       'user_credential DELETE',

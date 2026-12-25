@@ -6,7 +6,8 @@ export function proxy(request: NextRequest): NextResponse {
   const dev = process.env.NODE_ENV === 'development';
   const policy = [
     "default-src 'self'",
-    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${dev ? " 'unsafe-eval'" : ''}`,
+    // `wasm-unsafe-eval` lets the barcode reader start. It does not allow eval of scripts.
+    `script-src 'self' 'wasm-unsafe-eval' 'nonce-${nonce}' 'strict-dynamic'${dev ? " 'unsafe-eval'" : ''}`,
     `style-src 'self' ${dev ? "'unsafe-inline'" : `'nonce-${nonce}'`}`,
     "img-src 'self' data:",
     `connect-src 'self'${dev ? ' ws:' : ''}`,
@@ -25,4 +26,4 @@ export function proxy(request: NextRequest): NextResponse {
   return response;
 }
 
-export const config = { matcher: ['/((?!api|_next/static|_next/image|favicon.ico|icon.svg|sw.js|app.webmanifest).*)'] };
+export const config = { matcher: ['/((?!api|_next/static|_next/image|favicon.ico|icon.svg|sw.js|zxing_reader.wasm|app.webmanifest).*)'] };

@@ -89,7 +89,7 @@ export async function shelfStock(ctx: Ctx, warehouseId: string, query: ShelfStoc
       placed AS (
         SELECT item_id, batch_id, shelf_id, quantity FROM on_shelves
         UNION ALL
-        SELECT p.item_id, p.batch_id, NULL, p.quantity - coalesce((SELECT sum(o.quantity) FROM on_shelves o
+        SELECT p.item_id, p.batch_id, NULL, p.quantity - picked_waiting(p.tenant_id, p.item_id, p.warehouse_id, p.batch_id) - coalesce((SELECT sum(o.quantity) FROM on_shelves o
             WHERE o.item_id = p.item_id AND o.batch_id IS NOT DISTINCT FROM p.batch_id), 0)
           FROM stock_position p WHERE p.tenant_id = ${tenantId}::uuid AND p.warehouse_id = ${warehouseId}::uuid)
     SELECT i.id AS "itemId", i.name AS item, i.sku, u.code AS unit, p.batch_id AS "batchId", b.batch_number AS batch,
@@ -112,6 +112,11 @@ interface Goods {
   itemId: string;
   batchId: string | null;
 }
+/** Every document that moves stock takes these locks, sorted, so that two never wait for each other. */
+export async function lockItems({ tx }: Pick<Ctx, 'tx'>, itemIds: readonly string[]): Promise<void> {
+  await tx.$queryRaw`SELECT 1 FROM lock_item_costs(${[...new Set(itemIds)]}::uuid[])`;
+}
+
 /** On one shelf, or on all shelves of the warehouse together. */
 export async function heldOnShelves({ tx, tenantId }: Ctx, warehouseId: string, { itemId, batchId }: Goods, shelfId?: string): Promise<string> {
   const { _sum } = await tx.shelfPosition.aggregate({
@@ -120,10 +125,19 @@ export async function heldOnShelves({ tx, tenantId }: Ctx, warehouseId: string, 
   });
   return _sum.quantity?.toFixed() ?? '0';
 }
+/** Picked for orders and not sent yet: neither on a shelf nor unsorted. By item and batch. */
+export async function waitingIn({ tx, tenantId }: Pick<Ctx, 'tx' | 'tenantId'>, warehouseId: string, itemIds: readonly string[]): Promise<Map<string, string>> {
+  const rows = await tx.$queryRaw<{ key: string; quantity: string }[]>`
+    SELECT concat(item_id, '|', coalesce(batch_id::text, 'null')) AS key, sum(least(picked, kept))::text AS quantity FROM pick_line
+    WHERE tenant_id = ${tenantId}::uuid AND warehouse_id = ${warehouseId}::uuid AND item_id = ANY(${itemIds}::uuid[]) AND kept > 0 AND picked > 0
+    GROUP BY item_id, batch_id`;
+  return new Map(rows.map((row) => [row.key, row.quantity]));
+}
 export async function unsortedOf(ctx: Ctx, warehouseId: string, { itemId, batchId }: Goods): Promise<string> {
   const { tx, tenantId } = ctx;
   const position = await tx.stockPosition.findFirst({ where: { tenantId, warehouseId, itemId, batchId } });
-  const left = decimal(position?.quantity.toFixed() ?? '0').minus(await heldOnShelves(ctx, warehouseId, { itemId, batchId }));
+  const waiting = (await waitingIn(ctx, warehouseId, [itemId])).get(`${itemId}|${batchId}`) ?? '0';
+  const left = decimal(position?.quantity.toFixed() ?? '0').minus(await heldOnShelves(ctx, warehouseId, { itemId, batchId })).minus(waiting);
   return left.isNegative() ? '0' : left.toFixed();
 }
 
@@ -137,7 +151,7 @@ interface ShelfChange {
 export async function changeShelves(
   { tx, tenantId, actor }: Ctx,
   warehouseId: string,
-  source: { type: 'shelf_move' | 'stock_count'; id: string },
+  source: { type: 'shelf_move' | 'stock_count' | 'pick'; id: string },
   changes: readonly ShelfChange[],
 ): Promise<void> {
   const rank = (change: ShelfChange) => (decimal(change.quantity).isNegative() ? 0 : 1);
@@ -165,8 +179,7 @@ export async function moveOnShelves(ctx: Ctx, warehouseId: string, { lines }: Mo
       if (id !== null && !known.has(id)) throw invalid(`lines.${index}.${end}`, 'Choose a shelf');
     }
   });
-  // The same lock, in the same order, as every document that moves stock.
-  await tx.$queryRaw`SELECT 1 FROM lock_item_costs(${itemIds}::uuid[])`;
+  await lockItems(ctx, itemIds);
   await changeShelves(
     ctx,
     warehouseId,

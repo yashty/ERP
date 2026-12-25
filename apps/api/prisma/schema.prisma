@@ -103,6 +103,10 @@ model Tenant {
   shelfMovement           ShelfMovement[]
   shelfPosition           ShelfPosition[]
   warehouseLevel          WarehouseLevel[]
+  pickList                PickList[]
+  pickLine                PickLine[]
+  package                 Package[]
+  packageLine             PackageLine[]
 
   @@map("tenant")
 }
@@ -385,6 +389,8 @@ model Warehouse {
   shelf_warehouse             Shelf[]           @relation("shelf_warehouse_id")
   warehouseLevel_warehouse    WarehouseLevel[]  @relation("warehouse_level_warehouse_id")
   salesNote_warehouse         SalesNote[]       @relation("sales_note_warehouse_id")
+  pickList_warehouse          PickList[]        @relation("pick_list_warehouse_id")
+  pickLine_warehouse          PickLine[]        @relation("pick_line_warehouse_id")
 
   @@unique([tenantId, id])
   @@map("warehouse")
@@ -481,6 +487,7 @@ model Item {
   supplierItemName_item    SupplierItemName[]    @relation("supplier_item_name_item_id")
   scheme_item              Scheme[]              @relation("scheme_item_id")
   scheme_freeItem          Scheme[]              @relation("scheme_free_item_id")
+  pickLine_item            PickLine[]            @relation("pick_line_item_id")
 
   @@unique([tenantId, id])
   @@unique([tenantId, sku])
@@ -1102,6 +1109,7 @@ model Batch {
   goodsReceiptLine_batch    GoodsReceiptLine[]    @relation("goods_receipt_line_batch_id")
   supplierBillLine_batch    SupplierBillLine[]    @relation("supplier_bill_line_batch_id")
   purchaseReturnLine_batch  PurchaseReturnLine[]  @relation("purchase_return_line_batch_id")
+  pickLine_batch            PickLine[]            @relation("pick_line_batch_id")
 
   @@unique([tenantId, id])
   @@unique([tenantId, itemId, batchNumber])
@@ -1660,6 +1668,7 @@ model SalesOrder {
   delivery_order       Delivery[]       @relation("delivery_order_id")
   salesInvoice_order   SalesInvoice[]   @relation("sales_invoice_order_id")
   salesperson          Salesperson?     @relation("sales_order_salesperson_id", fields: [tenantId, salespersonId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  package_order        Package[]        @relation("package_order_id")
 
   @@unique([tenantId, id])
   @@index([tenantId, salespersonId], map: "sales_order_salesperson_idx")
@@ -1687,6 +1696,7 @@ model SalesOrderLine {
   unit                       Unit               @relation("sales_order_line_unit_id", fields: [tenantId, unitId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
   deliveryLine_orderLine     DeliveryLine[]     @relation("delivery_line_order_line_id")
   salesInvoiceLine_orderLine SalesInvoiceLine[] @relation("sales_invoice_line_order_line_id")
+  pickLine_orderLine         PickLine[]         @relation("pick_line_order_line_id")
 
   @@unique([tenantId, id])
   @@unique([tenantId, orderId, lineNo])
@@ -2384,6 +2394,7 @@ model Shelf {
   shelfMovement_shelf  ShelfMovement[]  @relation("shelf_movement_shelf_id")
   shelfPosition_shelf  ShelfPosition[]  @relation("shelf_position_shelf_id")
   stockCountLine_shelf StockCountLine[] @relation("stock_count_line_shelf_id")
+  pickLine_shelf       PickLine[]       @relation("pick_line_shelf_id")
 
   @@unique([tenantId, id])
   @@unique([tenantId, warehouseId, id])
@@ -2451,4 +2462,90 @@ model WarehouseLevel {
   @@unique([tenantId, id])
   @@unique([tenantId, itemId, warehouseId])
   @@map("warehouse_level")
+}
+
+model PickList {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  tenantId    String   @map("tenant_id") @db.Uuid
+  warehouseId String   @map("warehouse_id") @db.Uuid
+  status      String   @default("open")
+  rowVersion  Int      @default(1) @map("row_version")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy   String   @map("created_by") @db.Uuid
+
+  tenant            Tenant     @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  warehouse         Warehouse  @relation("pick_list_warehouse_id", fields: [tenantId, warehouseId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  pickLine_pickList PickLine[] @relation("pick_line_pick_list_id")
+  package_pickList  Package[]  @relation("package_pick_list_id")
+
+  @@unique([tenantId, id])
+  @@index([tenantId, status], map: "pick_list_status_idx")
+  @@map("pick_list")
+}
+
+model PickLine {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  tenantId    String    @map("tenant_id") @db.Uuid
+  pickListId  String    @map("pick_list_id") @db.Uuid
+  orderLineId String    @map("order_line_id") @db.Uuid
+  itemId      String    @map("item_id") @db.Uuid
+  warehouseId String    @map("warehouse_id") @db.Uuid
+  batchId     String?   @map("batch_id") @db.Uuid
+  shelfId     String?   @map("shelf_id") @db.Uuid
+  quantity    Decimal   @db.Decimal(18, 3)
+  picked      Decimal   @default(0) @db.Decimal(18, 3)
+  kept        Decimal   @db.Decimal(18, 3)
+  shortReason String?   @map("short_reason")
+  pickedAt    DateTime? @map("picked_at") @db.Timestamptz(3)
+  pickedBy    String?   @map("picked_by") @db.Uuid
+
+  tenant               Tenant         @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  pickList             PickList       @relation("pick_line_pick_list_id", fields: [tenantId, pickListId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  orderLine            SalesOrderLine @relation("pick_line_order_line_id", fields: [tenantId, orderLineId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  item                 Item           @relation("pick_line_item_id", fields: [tenantId, itemId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  warehouse            Warehouse      @relation("pick_line_warehouse_id", fields: [tenantId, warehouseId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  batch                Batch?         @relation("pick_line_batch_id", fields: [tenantId, batchId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  shelf                Shelf?         @relation("pick_line_shelf_id", fields: [tenantId, shelfId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  packageLine_pickLine PackageLine[]  @relation("package_line_pick_line_id")
+
+  @@unique([tenantId, id])
+  @@index([tenantId, pickListId], map: "pick_line_list_idx")
+  @@index([tenantId, orderLineId], map: "pick_line_order_line_idx")
+  @@map("pick_line")
+}
+
+model Package {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  tenantId   String   @map("tenant_id") @db.Uuid
+  pickListId String   @map("pick_list_id") @db.Uuid
+  orderId    String   @map("order_id") @db.Uuid
+  boxNo      Int      @map("box_no")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy  String   @map("created_by") @db.Uuid
+
+  tenant              Tenant        @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  pickList            PickList      @relation("package_pick_list_id", fields: [tenantId, pickListId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  order               SalesOrder    @relation("package_order_id", fields: [tenantId, orderId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  packageLine_package PackageLine[] @relation("package_line_package_id")
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, pickListId, orderId, boxNo])
+  @@map("package")
+}
+
+model PackageLine {
+  id         String  @id @default(uuid(7)) @db.Uuid
+  tenantId   String  @map("tenant_id") @db.Uuid
+  packageId  String  @map("package_id") @db.Uuid
+  pickLineId String  @map("pick_line_id") @db.Uuid
+  quantity   Decimal @db.Decimal(18, 3)
+
+  tenant   Tenant   @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  package  Package  @relation("package_line_package_id", fields: [tenantId, packageId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  pickLine PickLine @relation("package_line_pick_line_id", fields: [tenantId, pickLineId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, packageId, pickLineId])
+  @@index([tenantId, pickLineId], map: "package_line_pick_line_idx")
+  @@map("package_line")
 }

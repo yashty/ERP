@@ -8,7 +8,7 @@ import { rupees, useFormat } from '../lib/format.ts';
 import { useChange } from '../lib/hooks.ts';
 import { useCompany } from './company.tsx';
 import { DocumentDialog, DocumentPage, LinesTable, Totals } from './documents.tsx';
-import { type DraftItem, draftsFrom } from './item-lines.tsx';
+import { type DraftItem, draftsFrom, draftsToSend } from './item-lines.tsx';
 import { DeliveryDialog, SalesOrderDialog, ShareButtons } from './sales.tsx';
 import { ErrorNote } from './ui.tsx';
 
@@ -62,19 +62,12 @@ function View({ id, onClose, onDone }: ViewProps) {
   }
   const open = async (task: 'deliver' | 'order' | 'copy', order: SalesOrder) => {
     try {
-      const lines = await draftsFrom(path, order.lines);
-      setNext({
-        task,
-        order,
-        lines:
-          task === 'deliver'
-            ? lines.flatMap((line, index) => {
-                const quantity = order.lines[index]?.pending ?? '0';
-                return quantity === '0' ? [] : [{ ...line, quantity }];
-              })
-            : // A copy is a new sale: free goods follow the schemes of today.
-              lines.map((line) => ({ ...line, sourceId: null, fromScheme: line.free && task === 'copy' })),
-      });
+      const lines =
+        task === 'deliver'
+          ? await draftsToSend(path, order)
+          : // A copy is a new sale: free goods follow the schemes of today.
+            (await draftsFrom(path, order.lines)).map((line) => ({ ...line, sourceId: null, fromScheme: line.free && task === 'copy' }));
+      setNext({ task, order, lines });
     } catch (e) {
       setFailed(toApiError(e));
     }
@@ -106,6 +99,7 @@ function View({ id, onClose, onDone }: ViewProps) {
               ]}
             />
             <Totals rows={[[t('sales.goods'), order.total]]} />
+            <PickedFor order={order} />
             <ErrorNote error={failed ?? error} />
             <div className="row">
               {pending && isOrder && can('invoices.create') ? (
@@ -144,5 +138,36 @@ function View({ id, onClose, onDone }: ViewProps) {
         );
       }}
     </DocumentDialog>
+  );
+}
+
+/** Where the goods are on their way out of the warehouse, and what the picker could not get. */
+function PickedFor({ order }: { order: SalesOrder }) {
+  const t = useTranslations();
+  const { company, can } = useCompany();
+  const { lists } = order.picking;
+  // Once everything was sent or the order was closed, old gaps say nothing.
+  const missing = order.state === 'open' || order.state === 'part' ? order.picking.missing : [];
+  return (
+    <>
+      {lists.map(({ id, number, open }) => (
+        <p key={id}>
+          {t(open ? 'picking.beingPicked' : 'picking.isReady')}{' '}
+          {can('picking.view') ? <Link href={`/c/${company.id}/picking?open=${id}`}>{number}</Link> : number}
+        </p>
+      ))}
+      {missing.length > 0 ? (
+        <div className="note">
+          <strong>{t('picking.missingTitle')}</strong>
+          <ul className="checks">
+            {missing.map(({ list, item, quantity, reason }) => (
+              <li key={`${list}${item}${reason}`} className="warn">
+                {item}: {quantity}, {t(`picking.reasons.${reason}`)} <span className="small muted">{list}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+    </>
   );
 }

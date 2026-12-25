@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { dateSchema, moneySchema } from './accounting.ts';
 import { documentHead, documentTextSchema, lineHead, percentSchema, priceSchema, quantitySchema } from './documents.ts';
 import { STATE_CODES } from './gst.ts';
+import { SHORT_REASONS } from './picking.ts';
 import { TAX_TREATMENTS } from './tax.ts';
 
 const id = z.uuid();
@@ -121,7 +122,14 @@ export const salesOrderSchema = z.object({
   salesperson: z.string().nullable(),
   salespersonId: id.nullable(),
   total: money,
-  lines: z.array(z.object({ ...lineHead, price: money, discount: money, amount: money, free: z.boolean(), pending: z.string(), trackBatch: z.boolean() })),
+  lines: z.array(z.object({ ...lineHead, price: money, discount: money, amount: money, free: z.boolean(), pending: z.string(), trackBatch: z.boolean(), /** Nobody picks a service. */ service: z.boolean() })),
+  picking: z.object({
+    /** Lists that keep goods for this order. */
+    lists: z.array(z.object({ id, number: z.string().nullable(), open: z.boolean() })),
+    /** Picked and not sent. This is what the next invoice should hold. */
+    ready: z.array(z.object({ orderLineId: id, unitId: id, quantity: z.string(), price: z.string(), batchId: id.nullable(), batch: z.string().nullable() })),
+    missing: z.array(z.object({ list: z.string().nullable(), item: z.string(), quantity: z.string(), reason: z.enum(SHORT_REASONS) })),
+  }),
 });
 export type SalesOrder = z.infer<typeof salesOrderSchema>;
 

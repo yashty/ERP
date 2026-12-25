@@ -116,6 +116,7 @@ export async function listAuditEvents(
       case 'share_link':
       case 'stock_transfer':
       case 'stock_count':
+      case 'pick_list':
       case 'stock_adjustment':
       case 'company_profile':
         return { name: null, role: null };

@@ -1,7 +1,10 @@
 import { type Browser, chromium } from 'playwright-core';
 import { config } from './config.ts';
 
-/** Prints HTML of our own as an A4 file. Nothing in it can run a script or reach the network. */
+/** Labels fill the paper to its edge and have no page numbers. */
+export type Paper = { format: 'A4' } | { width: string; height: string };
+
+/** Prints HTML of our own as a file, on A4 with margins unless told otherwise. Nothing in it can run a script or reach the network. */
 
 let browser: Promise<Browser> | null = null;
 let running = 0;
@@ -24,7 +27,7 @@ async function open(): Promise<Browser> {
   }
 }
 
-export async function pdfOf(html: string): Promise<Buffer> {
+export async function pdfOf(html: string, labels?: Paper): Promise<Buffer> {
   if (running >= AT_ONCE) await new Promise<void>((resolve) => waiting.push(resolve));
   running += 1;
   try {
@@ -32,6 +35,7 @@ export async function pdfOf(html: string): Promise<Buffer> {
     try {
       const page = await context.newPage();
       await page.setContent(html, { waitUntil: 'load', timeout: 10_000 });
+      if (labels) return await page.pdf({ ...labels, printBackground: true });
       return await page.pdf({
         format: 'A4',
         printBackground: true,

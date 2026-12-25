@@ -33,3 +33,4 @@
 | [0027](0027-post-dated-cheques.md) | Post-dated cheques |
 | [0028](0028-several-gstins.md) | Several GSTINs in one company |
 | [0029](0029-shelves.md) | Shelves, and a minimum for each warehouse |
+| [0030](0030-picking-and-packing.md) | Picking, packing, scanning and labels |

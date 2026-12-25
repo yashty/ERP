@@ -1,5 +1,5 @@
 'use client';
-import { decimal, type Item, lineAmount, Money, priceSchema, quantitySchema, percentSchema, type StockCard, type Unit, type Warehouse } from '@erp/shared';
+import { decimal, type Item, lineAmount, Money, priceSchema, quantitySchema, percentSchema, type SalesOrder, sameCode, type StockCard, type Unit, type Warehouse } from '@erp/shared';
 import { useTranslations } from 'next-intl';
 import { type KeyboardEvent, useRef, useState } from 'react';
 import { api } from '../lib/api.ts';
@@ -7,6 +7,7 @@ import { rupees, useFormat } from '../lib/format.ts';
 import { useLoad } from '../lib/hooks.ts';
 import { useCompany } from './company.tsx';
 import { CheckField, type FieldName, SelectField } from './form.tsx';
+import { CameraScan } from './scanner.tsx';
 import { SuggestBox } from './search.tsx';
 
 /** One item being typed into a document. */
@@ -80,6 +81,18 @@ export async function draftsFrom(
   });
 }
 
+/** What an order still needs. When goods were picked, exactly those, with their batches, and the services. */
+export async function draftsToSend(path: string, order: SalesOrder): Promise<DraftItem[]> {
+  const drafts = await draftsFrom(path, order.lines);
+  const { ready } = order.picking;
+  return order.lines.flatMap((line) => {
+    const draft = drafts.find(({ sourceId }) => sourceId === line.id);
+    if (!draft || line.pending === '0') return [];
+    if (ready.length === 0 || line.service) return [{ ...draft, quantity: line.pending }];
+    return ready.filter(({ orderLineId }) => orderLineId === line.id).map(({ unitId, quantity, price, batchId }) => ({ ...draft, key: crypto.randomUUID(), unitId, quantity, price, batchId }));
+  });
+}
+
 export const batchOf = (line: DraftItem) =>
   line.trackBatch ? { number: line.batchNumber, expiryDate: line.expiryDate || null, mrp: line.mrp || null } : null;
 
@@ -128,11 +141,31 @@ export function ItemLines(props: {
   const units = useLoad<Unit[]>(`${path}/units`);
   const box = useRef<HTMLDivElement>(null);
   const [added, setAdded] = useState<string>();
+  const [unknown, setUnknown] = useState<string>();
   const found = useRef(new Map<string, Item>());
   const { lines, show } = props;
   const prefix = props.prefix ?? 'lines';
   const change = (key: string, part: Partial<DraftItem>) =>
     props.onChange(lines.map((line) => (line.key === key ? { ...line, ...part } : line)));
+  const add = (item: Item, scanned: boolean) => {
+    // A scanned piece counts as one, and the box waits for the next.
+    const same = lines.find((line) => line.itemId === item.id && line.unitId === item.unitId && !line.free && !line.sourceId && !line.batchId && !line.batchNumber);
+    if (scanned && same && quantitySchema.safeParse(same.quantity).success) {
+      change(same.key, { quantity: decimal(same.quantity.trim()).plus(1).toFixed() });
+      return;
+    }
+    const line = draftOf(item, scanned ? { quantity: '1' } : {});
+    setAdded(scanned ? undefined : line.key);
+    props.onChange([...lines, line]);
+    props.onPicked?.(item, line.key);
+  };
+  const scan = async (code: string) => {
+    setUnknown(undefined);
+    const page = await api<{ items: Item[] }>(`${path}/items?${new URLSearchParams({ q: code, limit: '8' })}`).catch(() => null);
+    const item = page?.items.find((each) => sameCode(code, each.barcode) || sameCode(code, each.sku));
+    if (item) add(item, true);
+    else setUnknown(code);
+  };
   const next = (event: KeyboardEvent<HTMLElement>) => {
     if (event.key !== 'Enter' || !(event.target instanceof HTMLInputElement) || event.target.role === 'combobox') return;
     if (event.ctrlKey || event.metaKey) {
@@ -242,20 +275,17 @@ export function ItemLines(props: {
             }}
             onPick={({ id }, text) => {
               const item = found.current.get(id);
-              if (!item) return;
-              // A scanned piece counts as one, and the box waits for the next.
-              const scanned = item.barcode !== null && item.barcode === text;
-              const same = lines.find((line) => line.itemId === id && line.unitId === item.unitId && !line.free && !line.sourceId && !line.batchId && !line.batchNumber);
-              if (scanned && same && quantitySchema.safeParse(same.quantity).success) {
-                change(same.key, { quantity: decimal(same.quantity.trim()).plus(1).toFixed() });
-                return;
-              }
-              const line = draftOf(item, scanned ? { quantity: '1' } : {});
-              setAdded(scanned ? undefined : line.key);
-              props.onChange([...lines, line]);
-              props.onPicked?.(item, line.key);
+              if (item) add(item, item.barcode !== null && item.barcode === text);
             }}
           />
+          <div className="row">
+            <CameraScan once onCode={(code) => void scan(code)} />
+            {unknown ? (
+              <span className="hint-error" role="alert">
+                {t('scan.noItem', { code: unknown })}
+              </span>
+            ) : null}
+          </div>
           <p className="small muted wide-only">{t('documents.keys')}</p>
         </>
       )}

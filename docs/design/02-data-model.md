@@ -272,6 +272,10 @@ erDiagram
   SHELF ||--o{ SHELF_MOVEMENT : "goods on and off"
   SHELF ||--o{ SHELF_POSITION : "per item and batch"
   WAREHOUSE ||--o{ WAREHOUSE_LEVEL : "minimum per item"
+  PICK_LIST ||--|{ PICK_LINE : has
+  SALES_ORDER_LINE ||--o{ PICK_LINE : "picked for"
+  PICK_LIST ||--o{ PACKAGE : "boxes per order"
+  PACKAGE ||--|{ PACKAGE_LINE : holds
   STOCK_TRANSFER ||--|{ STOCK_TRANSFER_LINE : has
   STOCK_ADJUSTMENT ||--|{ STOCK_ADJUSTMENT_LINE : has
   STOCK_COUNT ||--|{ STOCK_COUNT_LINE : has
@@ -302,7 +306,8 @@ erDiagram
 ```
 
 **Added later:** the shelf tables and `warehouse_level`. Shelves hold quantities and no value; what is on none is worked
-out. See [ADR 0029](../adr/0029-shelves.md).
+out. See [ADR 0029](../adr/0029-shelves.md). `pick_list`, `pick_line`, `package` and `package_line` belong to sales;
+`pick_line.kept` is what a line keeps for its order until the goods are sent. See [ADR 0030](../adr/0030-picking-and-packing.md).
 
 `ITEM_COST` and `STOCK_POSITION` are totals that a trigger writes in the same transaction
 as the movement. The app may not write to them. Closing a month recomputes them and

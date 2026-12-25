@@ -38,7 +38,8 @@ browser; the rest must stay usable there but are designed for a desktop.
 | P&L, balance sheet | Review results | 6 | |
 | **Stock** | | | |
 | Stock on hand | Search by item, warehouse or batch | 4 | ✓ |
-| Shelves | See where goods lie; put them away and move them | later | ✓ |
+| Shelves | See where goods lie; put them away and move them; print labels | later | ✓ |
+| Pick and pack | Collect the goods of orders by scanning, pack them in boxes, print slips and labels | later | ✓ |
 | Transfer, adjustment, stock count | Move or correct stock | 4 | ✓ |
 | Reorder list, expiring stock | Act on shortages; create purchase orders | 4 | ✓ |
 | **Purchase** | | | |

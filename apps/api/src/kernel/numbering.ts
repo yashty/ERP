@@ -1,6 +1,7 @@
 import {
   type CalendarDate,
   DATE_ORDERED_TYPES,
+  DEFAULT_PREFIXES,
   type DocumentType,
   financialYearOf,
   formatDocumentNumber,
@@ -79,6 +80,28 @@ export async function issueNumber(
   return { seriesId: series.id, financialYear, number, formatted };
 }
 
+/** Holds the series of the company, and finds prefixes that no other one has. */
+async function freePrefixes(tx: Tx, tenantId: string): Promise<(wanted: string) => string> {
+  await tx.$queryRaw`SELECT 1 FROM number_series WHERE tenant_id = ${tenantId}::uuid ORDER BY id FOR UPDATE`;
+  const used = new Set((await tx.numberSeries.findMany({ where: { tenantId } })).map((series) => series.prefix));
+  return (wanted) => {
+    const prefix = ['', ...'ABCDEFGHJKLMNPQRSTUVWXYZ'].map((letter) => wanted + letter).find((p) => !used.has(p));
+    if (!prefix) throw new AppError('series_prefix_taken', 'Another series already uses this prefix');
+    used.add(prefix);
+    return prefix;
+  };
+}
+
+/** Companies older than a kind of document get its series when they need it first. */
+export async function ensureSeries(tx: Tx, { tenantId, userId }: { tenantId: string; userId: string }, documentType: DocumentType): Promise<void> {
+  const missing = async () => (await tx.numberSeries.count({ where: { tenantId, documentType, gstRegistrationId: null, isDefault: true } })) === 0;
+  if (!(await missing())) return;
+  const free = await freePrefixes(tx, tenantId);
+  // Someone else may have made it while this one waited.
+  if (!(await missing())) return;
+  await tx.numberSeries.create({ data: { tenantId, documentType, prefix: free(DEFAULT_PREFIXES[documentType]), padWidth: 5, isDefault: true, createdBy: userId } });
+}
+
 /**
  * Gives a further GSTIN its own series, because numbers of tax invoices run on for each GSTIN.
  * Older companies also get the general series for invoices between their GSTINs.
@@ -87,17 +110,9 @@ export async function startGstinSeries(
   tx: Tx,
   { tenantId, userId, gstRegistrationId, stateCode }: { tenantId: string; userId: string; gstRegistrationId: string; stateCode: string },
 ): Promise<void> {
-  await tx.$queryRaw`SELECT 1 FROM number_series WHERE tenant_id = ${tenantId}::uuid ORDER BY id FOR UPDATE`;
-  const used = new Set((await tx.numberSeries.findMany({ where: { tenantId } })).map((series) => series.prefix));
-  const free = (wanted: string): string => {
-    const prefix = ['', ...'ABCDEFGHJKLMNPQRSTUVWXYZ'].map((letter) => wanted + letter).find((p) => !used.has(p));
-    if (!prefix) throw new AppError('series_prefix_taken', 'Another series already uses this prefix');
-    used.add(prefix);
-    return prefix;
-  };
+  await ensureSeries(tx, { tenantId, userId }, 'transfer_invoice');
+  const free = await freePrefixes(tx, tenantId);
   const common = { tenantId, padWidth: 5, isDefault: true, createdBy: userId };
-  const general = await tx.numberSeries.count({ where: { tenantId, documentType: 'transfer_invoice', gstRegistrationId: null, isDefault: true } });
-  if (general === 0) await tx.numberSeries.create({ data: { ...common, documentType: 'transfer_invoice', prefix: free('TI') } });
   await tx.numberSeries.createMany({
     data: Object.entries(GSTIN_SERIES).map(([documentType, letter]) => ({
       ...common,
