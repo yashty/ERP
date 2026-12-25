@@ -41,7 +41,7 @@ what remains, and the first period cannot be closed until it is zero.
 | P6 | Freight and other charges on the bill | Inventory, spread by value (or Freight expense, if chosen); GST credit | Trade payables | value only |
 | P7 | GST credit not allowed by law | Inventory or the expense, instead of GST credit | Trade payables | value only |
 | P8 | Expense or service bill | Expense; GST credit awaiting 2B | Trade payables | none |
-| P9 | Reverse-charge bill | Expense or Inventory; Reverse-charge GST credit | Trade payables, without tax; Reverse-charge GST payable | as P5 or P8 |
+| P9 | Reverse-charge bill | Expense or Inventory; GST credit awaiting 2B | Trade payables, without tax; Reverse-charge GST payable | as P5 or P8 |
 | P10 | Return before billing | Goods received, not billed, at receipt price | Inventory at average cost; difference to Purchase price difference | − quantity |
 | P11 | Return after billing (debit note) | Trade payables | Inventory at average cost; GST credit reversed; difference to Purchase price difference | − quantity |
 | P12 | Payment to supplier | Trade payables | Bank or Cash; Discount received, if any | none |
@@ -73,7 +73,7 @@ difference, as in P4.
 | S11 | Receipt from customer | Bank or Cash; Discount allowed, if any | Trade receivables | none |
 | S12 | Advance from customer (goods) | Bank or Cash | Advances from customers | none |
 | S13 | Advance set against an invoice | Advances from customers | Trade receivables | none |
-| S14 | Cheque bounced | Trade receivables (invoice reopens); Bank charges, if any | Bank | none |
+| S14 | Cheque bounced | Trade receivables (invoice reopens). Bank charges are entered separately | Bank | none |
 | S15 | Bad debt written off | Bad debts | Trade receivables | none |
 | S16 | TDS deducted by customer | TDS receivable | Trade receivables | none |
 
@@ -125,7 +125,7 @@ Releasing or cancelling an order posts nothing.
 | A4 | Monthly GST set-off | Output CGST, SGST, IGST | GST credit available, in the legal order; remainder to GST payable |
 | A5 | GST paid | GST payable; Reverse-charge GST payable; Interest and late fee | Bank |
 | A6 | TDS paid | TDS payable | Bank |
-| A7 | Year close | Income accounts | Expense accounts; net to Retained earnings or Capital |
+| A7 | Year close | Income accounts | Expense accounts; net to Retained earnings |
 | A8 | Reversal of any document | The original credits | The original debits |
 
 A7 is marked `year_close` and left out of the P&L report, so last year's P&L still
