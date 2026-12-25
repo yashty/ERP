@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { type FormEvent, useState } from 'react';
 import { useCompany } from '../../../../components/company.tsx';
 import { TextField, useForm } from '../../../../components/form.tsx';
+import { GstinField, ofGstin, useGstins } from '../../../../components/gstins.tsx';
 import { Dialog, Done, ErrorNote, Loading } from '../../../../components/ui.tsx';
 import { rupees, useFormat } from '../../../../lib/format.ts';
 import { useChange, usePages } from '../../../../lib/hooks.ts';
@@ -19,7 +20,9 @@ export default function GstCreditPage() {
   const format = useFormat();
   const { path, can, company } = useCompany();
   const [show, setShow] = useState<(typeof SHOW)[number]>('open');
-  const list = usePages<InputMatch>(`${path}/gst-credit?show=${show}`);
+  const gstins = useGstins();
+  const [registration, setRegistration] = useState<string | null>(null);
+  const list = usePages<InputMatch>(`${path}/gst-credit?show=${show}${ofGstin(registration)}`);
   const [picked, setPicked] = useState<ReadonlyMap<string, InputMatch>>(new Map());
   const [task, setTask] = useState<'accept' | { undo: string }>();
   const [message, setMessage] = useState<string>();
@@ -35,10 +38,18 @@ export default function GstCreditPage() {
     <>
       <div className="row between">
         <h1>{t('nav.gstCredit')}</h1>
-        {can('gst.manage') && can('imports.view') ? <Link href={`/c/${company.id}/import?kind=gstr2b`}>{t('gst.import2b')}</Link> : null}
+        {can('gst.manage') && can('imports.view') ? <Link href={`/c/${company.id}/import?kind=gstr2b${ofGstin(registration)}`}>{t('gst.import2b')}</Link> : null}
       </div>
       <p>{t('gst.creditHelp')}</p>
       <Done>{message}</Done>
+      <GstinField
+        gstins={gstins}
+        value={registration}
+        onPick={(id) => {
+          setRegistration(id);
+          setPicked(new Map());
+        }}
+      />
       <select
         aria-label={t('masters.status')}
         value={show}

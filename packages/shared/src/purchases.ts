@@ -143,6 +143,8 @@ export const createBillSchema = z
     dueDate: dateSchema,
     /** Needed when goods come with the bill. */
     warehouseId: id.nullable(),
+    /** Our GSTIN on the bill, when no goods tell it. Empty: the main one. */
+    gstRegistrationId: id.nullable().default(null),
     notes: documentTextSchema(500),
     lines: z.array(billLine).min(1).max(200),
     charges: moneySchema.default('0.00'),
@@ -181,6 +183,8 @@ export const billSchema = z.object({
   roundOff: z.string(),
   total: z.string(),
   tds: z.string(),
+  /** Our GSTIN that the bill was made out to. */
+  ownGstin: z.string().nullable(),
   outstanding: z.string(),
   lines: z.array(
     z.object({

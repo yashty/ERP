@@ -153,7 +153,14 @@ export interface ImportExtension {
   manage: Permission;
   reader: (tx: Tx, tenantId: string, permissions: Permissions, sources: SourceRow[]) => Promise<Reader>;
   /** Writes every row, in one go. */
-  write: (tx: Tx, tenantId: string, actor: Actor, permissions: Permissions, inputs: unknown[]) => Promise<void>;
+  write: (
+    tx: Tx,
+    tenantId: string,
+    actor: Actor,
+    permissions: Permissions,
+    inputs: unknown[],
+    job: { gstRegistrationId: string | null },
+  ) => Promise<void>;
 }
 type ExtraKind = Exclude<ImportKind, 'customers' | 'suppliers' | 'items'>;
 const extensions = new Map<ImportKind, ImportExtension>();

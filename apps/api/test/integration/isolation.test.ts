@@ -88,6 +88,7 @@ const UPLOADS: Record<string, string | undefined> = {
   [`post ${C}/bill-photos`]: 'bill-photos',
 };
 
+const REGISTRATION = { gstin: '07ABCDE1234F2Z4', line1: 'Taken over', line2: null, city: null, pincode: null };
 /** Valid bodies, so a request fails because of isolation and not validation. */
 const BODIES: Record<string, object> = {
   'put /companies/{companyId}': { name: 'Taken over', rowVersion: 1 },
@@ -107,6 +108,8 @@ const BODIES: Record<string, object> = {
     rowVersion: 1,
   },
   [`put ${C}/details`]: { ...DETAILS, rowVersion: 1 },
+  [`post ${C}/gst-registrations`]: REGISTRATION,
+  [`put ${C}/gst-registrations/{registrationId}`]: { ...REGISTRATION, isActive: false, rowVersion: 1 },
   [`post ${C}/units`]: UNIT,
   [`put ${C}/bill-reader`]: { isEnabled: false, rowVersion: 1 },
   [`post ${C}/bill-photos/{photoId}/names`]: { partyId: NIL, itemId: NIL, line: 0 },
@@ -410,6 +413,7 @@ beforeAll(async () => {
   });
   // B sells with GST, under the made-up rules.
   const s = await Seller.of(b);
+  const registration = await b.send<{ id: string }>('post', 'gst-registrations', { ...REGISTRATION, gstin: '07ABCDE1234F1Z5', line1: 'Secret' });
   const buyer = await s.registered('Secret buyer', '27', { salespersonId, routeId });
   await s.rate(goods.itemId);
   const sale = { date: TODAY, partyId: buyer, warehouseId, reference: 'Secret', lines: [{ ...line, quantity: '1', price: '20' }] };
@@ -455,6 +459,7 @@ beforeAll(async () => {
   const pick = async (sql: string) => first(await asTenant<{ id: string }>(companyB, null, sql)).id;
   idsOfB = {
     chequeId: cheque?.id ?? '',
+    registrationId: registration.id,
     photoId: await pick('SELECT id FROM bill_photo'),
     accessId: await pick('SELECT id FROM support_access'),
     accountId: accounts.bank ?? '',

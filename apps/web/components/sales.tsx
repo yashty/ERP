@@ -526,3 +526,20 @@ export function EDocumentStatus({ document }: { document: EDocument }) {
     </>
   );
 }
+
+/** E-invoice and e-way bill of one document. */
+export function EDocuments({ sourceId }: { sourceId: string }) {
+  const t = useTranslations('eDocuments');
+  const { path } = useCompany();
+  const { data } = useLoad<EDocument[]>(`${path}/e-documents?sourceId=${sourceId}`);
+  if (!data?.length) return null;
+  return (
+    <ul className="list">
+      {data.map((document) => (
+        <li key={document.id}>
+          {t(`kinds.${document.kind}`)} <EDocumentStatus document={document} />
+        </li>
+      ))}
+    </ul>
+  );
+}

@@ -160,10 +160,10 @@ export class Company {
     });
     return { itemId: id, unitId, boxId };
   }
-  async warehouse(name?: string): Promise<string> {
+  async warehouse(name?: string, more: object = {}): Promise<string> {
     if (!name) return (await this.get<{ id: string; isDefault: boolean }[]>('warehouses')).find((w) => w.isDefault)?.id ?? '';
     const place = { line1: null, city: null, stateCode: null, pincode: null };
-    return (await this.send<{ id: string }>('post', 'warehouses', { name, ...place, isDefault: false, isActive: true })).id;
+    return (await this.send<{ id: string }>('post', 'warehouses', { name, ...place, isDefault: false, isActive: true, ...more })).id;
   }
   /** Account ids by role, or by name for accounts without one. */
   async accounts(): Promise<Record<string, string>> {

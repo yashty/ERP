@@ -15,6 +15,7 @@ import { useSearchParams } from 'next/navigation';
 import { type FormEvent, Suspense, useEffect, useState } from 'react';
 import { useCompany } from '../../../../components/company.tsx';
 import { CheckField, Field, TextField } from '../../../../components/form.tsx';
+import { GstinField, useGstins } from '../../../../components/gstins.tsx';
 import { useOpenRecord } from '../../../../components/master-list.tsx';
 import { Dialog, Done, ErrorNote, Loading } from '../../../../components/ui.tsx';
 import { type ApiError, download, toApiError } from '../../../../lib/api.ts';
@@ -52,14 +53,21 @@ function Start({ onOpen }: { onOpen: (id: string) => void }) {
   const { busy, error, run } = useChange();
   const kinds = IMPORT_KINDS.filter((kind) => can('imports.manage') && can(MANAGE[kind]));
   const [chosen, setKind] = useState<ImportKind>();
-  const asked = useSearchParams().get('kind');
+  const search = useSearchParams();
+  const asked = search.get('kind');
+  const gstins = useGstins();
+  const [registration, setRegistration] = useState(search.get('gstRegistrationId'));
   const kind = chosen ?? kinds.find((value) => value === asked) ?? kinds[0];
   const [file, setFile] = useState<File>();
   const [failed, setFailed] = useState<ApiError>();
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (!file || !kind) return;
-    const query = new URLSearchParams({ kind, fileName: file.name.slice(-200) });
+    const query = new URLSearchParams({
+      kind,
+      fileName: file.name.slice(-200),
+      ...(kind === 'gstr2b' && registration ? { gstRegistrationId: registration } : {}),
+    });
     const job = await run<ImportJob>('POST', `${path}/imports?${query}`, file);
     if (job) onOpen(job.id);
   };
@@ -79,6 +87,7 @@ function Start({ onOpen }: { onOpen: (id: string) => void }) {
               ))}
             </select>
           </label>
+          {kind === 'gstr2b' ? <GstinField gstins={gstins} value={registration} onPick={setRegistration} /> : null}
           <label className="field">
             {t('imports.file')}
             <input type="file" accept=".xlsx" required onChange={(event) => setFile(event.target.files?.[0])} />

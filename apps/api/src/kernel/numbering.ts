@@ -4,6 +4,7 @@ import {
   type DocumentType,
   financialYearOf,
   formatDocumentNumber,
+  GSTIN_SERIES,
   MAX_DOCUMENT_NUMBER_LENGTH,
 } from '@erp/shared';
 import type { Tx } from './db.ts';
@@ -30,14 +31,18 @@ export async function issueNumber(
     date: CalendarDate;
     /** Leave out to use the default series. */
     seriesId?: string;
+    /** The GSTIN the document is from, when that is not the main one. Its own series comes before the general one. */
+    gstRegistrationId?: string | null;
   },
 ): Promise<IssuedNumber> {
   // FOR SHARE: nobody may change the prefix between this read and our commit.
   const found = await tx.$queryRaw<{ id: string; prefix: string; padWidth: number }[]>`
     SELECT id, prefix, pad_width AS "padWidth" FROM number_series
     WHERE document_type = ${document.type} AND is_active
-      AND CASE WHEN ${document.seriesId ?? null}::uuid IS NULL THEN is_default
+      AND CASE WHEN ${document.seriesId ?? null}::uuid IS NULL
+          THEN is_default AND (gst_registration_id IS NULL OR gst_registration_id = ${document.gstRegistrationId ?? null}::uuid)
           ELSE id = ${document.seriesId ?? null}::uuid END
+    ORDER BY gst_registration_id NULLS LAST LIMIT 1
     FOR SHARE`;
   const series = found[0];
   if (!series) throw notFound();
@@ -72,4 +77,33 @@ export async function issueNumber(
     },
   });
   return { seriesId: series.id, financialYear, number, formatted };
+}
+
+/**
+ * Gives a further GSTIN its own series, because numbers of tax invoices run on for each GSTIN.
+ * Older companies also get the general series for invoices between their GSTINs.
+ */
+export async function startGstinSeries(
+  tx: Tx,
+  { tenantId, userId, gstRegistrationId, stateCode }: { tenantId: string; userId: string; gstRegistrationId: string; stateCode: string },
+): Promise<void> {
+  await tx.$queryRaw`SELECT 1 FROM number_series WHERE tenant_id = ${tenantId}::uuid ORDER BY id FOR UPDATE`;
+  const used = new Set((await tx.numberSeries.findMany({ where: { tenantId } })).map((series) => series.prefix));
+  const free = (wanted: string): string => {
+    const prefix = ['', ...'ABCDEFGHJKLMNPQRSTUVWXYZ'].map((letter) => wanted + letter).find((p) => !used.has(p));
+    if (!prefix) throw new AppError('series_prefix_taken', 'Another series already uses this prefix');
+    used.add(prefix);
+    return prefix;
+  };
+  const common = { tenantId, padWidth: 5, isDefault: true, createdBy: userId };
+  const general = await tx.numberSeries.count({ where: { tenantId, documentType: 'transfer_invoice', gstRegistrationId: null, isDefault: true } });
+  if (general === 0) await tx.numberSeries.create({ data: { ...common, documentType: 'transfer_invoice', prefix: free('TI') } });
+  await tx.numberSeries.createMany({
+    data: Object.entries(GSTIN_SERIES).map(([documentType, letter]) => ({
+      ...common,
+      documentType,
+      gstRegistrationId,
+      prefix: free(letter + stateCode),
+    })),
+  });
 }

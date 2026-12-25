@@ -25,6 +25,7 @@ import { moneyOf, rupees, useFormat } from '../lib/format.ts';
 import { useChange, useLoad } from '../lib/hooks.ts';
 import { useCompany } from './company.tsx';
 import { CheckField, SelectField, TextField, useForm } from './form.tsx';
+import { GstinField, useGstins } from './gstins.tsx';
 import { amountOf, batchOf, type DraftItem, draftOf, ItemLines, sumOf, useWarehouses, WarehouseField } from './item-lines.tsx';
 import { AccountOptions, PartyField, type Picked } from './pickers.tsx';
 import { SuggestBox } from './search.tsx';
@@ -189,6 +190,7 @@ interface BillDraft {
   billDate: string;
   dueDate: string;
   warehouseId: string | null;
+  gstRegistrationId: string | null;
   notes: string;
   lines: DraftItem[];
   expenses: Expense[];
@@ -297,6 +299,7 @@ function BillForm(props: { party: Picked; unbilled: Unbilled; accounts: Account[
     billDate: draft ? (draft.billDate ?? '') : today,
     dueDate: draft ? (draft.dueDate ?? draft.billDate ?? '') : today,
     warehouseId: null,
+    gstRegistrationId: null,
     notes: '',
     lines: placed?.goods.map(goodsOf) ?? [],
     expenses: [],
@@ -324,6 +327,9 @@ function BillForm(props: { party: Picked; unbilled: Unbilled; accounts: Account[
     moneyOf(values.charges),
     values.reverseCharge ? Money.ZERO : gst,
   ]);
+  const gstins = useGstins();
+  // The warehouse of the goods says whose bill it is.
+  const withGoods = chosen.length + values.lines.length > 0;
   const goodsAt = chosen.length;
   const expensesAt = goodsAt + values.lines.length;
   const submit = async (event: FormEvent) => {
@@ -336,6 +342,7 @@ function BillForm(props: { party: Picked; unbilled: Unbilled; accounts: Account[
       billDate: values.billDate,
       dueDate: values.dueDate,
       warehouseId: values.lines.length > 0 ? warehouseId : null,
+      gstRegistrationId: withGoods ? null : values.gstRegistrationId,
       notes: values.notes,
       lines: [
         ...chosen.map(({ line, row }) => ({
@@ -357,7 +364,7 @@ function BillForm(props: { party: Picked; unbilled: Unbilled; accounts: Account[
         ...values.expenses.map((expense) => ({ kind: 'expense', ...expense })),
       ],
       charges: money(values.charges),
-      chargesTo: chosen.length + values.lines.length === 0 ? 'expense' : values.chargesTo,
+      chargesTo: withGoods ? values.chargesTo : 'expense',
       cgst: money(values.cgst),
       sgst: money(values.sgst),
       igst: money(values.igst),
@@ -497,6 +504,7 @@ function BillForm(props: { party: Picked; unbilled: Unbilled; accounts: Account[
 
       <h3>{t('purchases.gst')}</h3>
       <p className="small muted">{t('purchases.gstHelp')}</p>
+      {withGoods ? null : <GstinField gstins={gstins} value={values.gstRegistrationId} wrong={wrong.has('gstRegistrationId')} onPick={(id) => set({ gstRegistrationId: id })} />}
       <div className="grid2">
         {GST_PARTS.map(money)}
         {money('charges')}

@@ -12,7 +12,7 @@ import { PAGE, pageOf } from '../../kernel/documents.ts';
 import { AppError, notFound } from '../../kernel/errors.ts';
 import { issueNumber } from '../../kernel/numbering.ts';
 import { type PostLine, postJournal, reverseJournal } from '../accounting/index.ts';
-import { readAmount, readDate, registerImport } from '../masters/index.ts';
+import { chosenRegistration, readAmount, readDate, registerImport } from '../masters/index.ts';
 
 /** Compares purchases with the suppliers' data from the GST portal, uploaded as Excel. */
 
@@ -58,10 +58,10 @@ registerImport('gstr2b', {
       return { existing: null, write: { kind: 'other', input, existing: null } };
     };
   },
-  write: async (tx, tenantId, actor, _permissions, inputs) => {
+  write: async (tx, tenantId, actor, _permissions, inputs, { gstRegistrationId }) => {
     const rows = inputs as (Record<'supplierGstin' | 'documentKind' | 'documentNumber' | 'documentDate' | 'taxable', string>)[];
     await tx.gstr2bLine.createMany({
-      data: rows.map((row) => ({ ...row, documentDate: toDate(row.documentDate), tenantId, createdBy: actor.userId })),
+      data: rows.map((row) => ({ ...row, documentDate: toDate(row.documentDate), gstRegistrationId, tenantId, createdBy: actor.userId })),
     });
   },
 });
@@ -84,19 +84,25 @@ interface Row {
   note: string | null;
 }
 
-export async function listMatches({ tx, tenantId }: Ctx, query: { show: string; after?: string | undefined }) {
+export async function listMatches(
+  { tx, tenantId }: Ctx,
+  query: { show: string; gstRegistrationId?: string | undefined; after?: string | undefined },
+) {
+  const gstin = await chosenRegistration({ tx, tenantId }, query.gstRegistrationId);
   const rows = await tx.$queryRaw<Row[]>`
     WITH d AS (
-      SELECT i.*, p.name, coalesce(i.document_number, n.formatted) AS number,
-        CASE i.source_type WHEN 'supplier_bill' THEN 'invoice' ELSE 'credit_note' END AS kind,
+      SELECT i.*, coalesce(p.name, t.name) AS name, coalesce(i.document_number, n.formatted) AS number,
+        CASE i.source_type WHEN 'purchase_return' THEN 'credit_note' ELSE 'invoice' END AS kind,
         regexp_replace(upper(coalesce(i.document_number, n.formatted, '')), '[^A-Z0-9]', '', 'g') AS plain
-      FROM input_document i JOIN party p ON p.tenant_id = i.tenant_id AND p.id = i.party_id
+      -- Goods from another GSTIN of the company have no supplier but the company itself.
+      FROM input_document i JOIN tenant t ON t.id = i.tenant_id LEFT JOIN party p ON p.tenant_id = i.tenant_id AND p.id = i.party_id
       LEFT JOIN document_number n ON n.tenant_id = i.tenant_id AND n.document_id = i.source_id
-      WHERE i.tenant_id = ${tenantId}::uuid AND NOT i.is_cancelled),
+      WHERE i.tenant_id = ${tenantId}::uuid AND NOT i.is_cancelled AND i.gst_registration_id IS NOT DISTINCT FROM ${gstin}::uuid),
     -- One portal line for each document. A return has our number, not the supplier's, so its amounts decide.
     pairs AS (
       SELECT DISTINCT ON (g.id) d.id AS document_id, g.id AS line_id
       FROM d JOIN gstr2b_line g ON g.tenant_id = d.tenant_id AND g.supplier_gstin = d.gstin AND g.document_kind = d.kind
+        AND g.gst_registration_id IS NOT DISTINCT FROM d.gst_registration_id
         AND CASE d.kind WHEN 'invoice' THEN regexp_replace(upper(g.document_number), '[^A-Z0-9]', '', 'g') = d.plain
           ELSE (g.cgst, g.sgst, g.igst, g.cess) = (d.cgst, d.sgst, d.igst, d.cess) AND g.document_date >= d.document_date - 90 END
       WHERE d.journal_id IS NULL
@@ -116,7 +122,8 @@ export async function listMatches({ tx, tenantId }: Ctx, query: { show: string; 
       SELECT NULL, NULL, NULL, g.id, coalesce(g.supplier_name, g.supplier_gstin), g.supplier_gstin, g.document_number, g.document_date,
         false, NULL, NULL, NULL, NULL,
         jsonb_build_object('taxable', g.taxable::text, 'cgst', g.cgst::text, 'sgst', g.sgst::text, 'igst', g.igst::text, 'cess', g.cess::text), NULL
-      FROM gstr2b_line g WHERE g.tenant_id = ${tenantId}::uuid AND NOT EXISTS (SELECT 1 FROM one WHERE one.line_id = g.id)
+      FROM gstr2b_line g WHERE g.tenant_id = ${tenantId}::uuid AND g.gst_registration_id IS NOT DISTINCT FROM ${gstin}::uuid
+        AND NOT EXISTS (SELECT 1 FROM one WHERE one.line_id = g.id)
         AND NOT EXISTS (SELECT 1 FROM input_document u WHERE u.tenant_id = g.tenant_id AND u.line_id = g.id)),
     named AS (SELECT *, CASE WHEN journal_id IS NOT NULL THEN 'accepted' WHEN document_id IS NULL THEN 'only_portal'
         WHEN line_id IS NULL THEN 'only_books' WHEN equal THEN 'same' ELSE 'differs' END AS match FROM joined)
@@ -139,6 +146,7 @@ export async function acceptInput(ctx: Ctx, input: z.output<typeof acceptInputSc
     if (document.isCancelled || document.journalId) throw new AppError('conflict', 'This was already accepted or cancelled');
     const line = chosen.lineId ? await tx.gstr2bLine.findUnique({ where: { tenantId_id: { tenantId, id: chosen.lineId } } }) : null;
     if (chosen.lineId && line?.supplierGstin !== document.gstin) throw invalid(`documents.${index}.lineId`, 'Of another supplier');
+    if (line && line.gstRegistrationId !== document.gstRegistrationId) throw invalid(`documents.${index}.lineId`, 'Of another GSTIN of ours');
     const same = line && GST_PARTS.every((part) => line[part].equals(document[part]));
     // The person takes responsibility in words when the portal does not confirm the amount.
     if (!same && !chosen.note) throw invalid(`documents.${index}.note`, 'Say why');
@@ -155,6 +163,7 @@ export async function acceptInput(ctx: Ctx, input: z.output<typeof acceptInputSc
       date: input.date,
       source: { type: 'gst_2b', id: uuidv7() },
       narration: chosen.note,
+      gstRegistrationId: document.gstRegistrationId,
       lines,
     });
     await tx.inputDocument.update({

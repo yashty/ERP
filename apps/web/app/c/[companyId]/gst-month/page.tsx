@@ -5,6 +5,7 @@ import { type ReactNode, useState } from 'react';
 import { useCompany } from '../../../../components/company.tsx';
 import { CancelDocument } from '../../../../components/documents.tsx';
 import { DownloadButton } from '../../../../components/download.tsx';
+import { GstinField, ofGstin, useGstins } from '../../../../components/gstins.tsx';
 import { Done, ErrorNote, Loading } from '../../../../components/ui.tsx';
 import { rupees, useFormat } from '../../../../lib/format.ts';
 import { useChange, useLoad } from '../../../../lib/hooks.ts';
@@ -22,25 +23,29 @@ export default function GstMonthPage() {
   const format = useFormat();
   const { path } = useCompany();
   const [month, setMonth] = useState(lastMonth);
-  const { data, error, reload } = useLoad<GstMonth>(`${path}/gst-month?month=${month}`);
+  const gstins = useGstins();
+  const [registration, setRegistration] = useState<string | null>(null);
+  const query = `month=${month}${ofGstin(registration)}`;
+  const { data, error, reload } = useLoad<GstMonth>(`${path}/gst-month?${query}`);
   return (
     <>
       <div className="row between">
         <h1>{t('nav.gstMonth')}</h1>
-        <DownloadButton path={`${path}/gst-month/export?month=${month}`} />
+        <DownloadButton path={`${path}/gst-month/export?${query}`} />
       </div>
       <label className="row">
         {t('gst.month')}
         <input type="month" max={todayInIndia().slice(0, 7)} value={month} onChange={(event) => event.target.value && setMonth(event.target.value)} />
       </label>
+      <GstinField gstins={gstins} value={registration} onPick={setRegistration} />
       <p className="muted">{t('gst.monthHelp')}</p>
       <ErrorNote error={error} onRetry={reload} />
-      {data ? <Month key={month} data={data} title={format.month(`${month}-01`)} onChanged={reload} /> : error ? null : <Loading />}
+      {data ? <Month key={query} data={data} registration={registration} title={format.month(`${month}-01`)} onChanged={reload} /> : error ? null : <Loading />}
     </>
   );
 }
 
-function Month({ data, title, onChanged }: { data: GstMonth; title: string; onChanged: () => void }) {
+function Month({ data, registration, title, onChanged }: { data: GstMonth; registration: string | null; title: string; onChanged: () => void }) {
   const t = useTranslations();
   const format = useFormat();
   const { path, can } = useCompany();
@@ -97,7 +102,7 @@ function Month({ data, title, onChanged }: { data: GstMonth; title: string; onCh
               className="primary"
               disabled={busy}
               onClick={() =>
-                void run('POST', `${path}/gst-setoffs`, { month: data.month }).then((done) => {
+                void run('POST', `${path}/gst-setoffs`, { month: data.month, gstRegistrationId: registration }).then((done) => {
                   if (!done) return;
                   setMessage(t('gst.setoffDone'));
                   onChanged();

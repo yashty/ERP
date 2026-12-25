@@ -26,7 +26,7 @@ search did not show it, **not** that it is missing. Try the products, or ask thr
 | Batch and expiry | Yes | ? | Yes | Yes | ? | ? |
 | TDS | Recorded only | Yes | Yes | ? | ? | ? |
 | Payroll | No | Yes | In higher editions | ? | ? | ? |
-| Several GSTINs in one company | No | ? | ? | ? | ? | ? |
+| Several GSTINs in one company | Yes, since this review. Taxed transfers between them wait for a CA | ? | ? | ? | ? | ? |
 
 ## Prices to compare with
 
@@ -64,7 +64,8 @@ As quoted, without GST where the source says so. Resellers disagree, so ask befo
 8. Barcode labels to print, and scanning with the phone's camera.
 9. Fetching GSTR-2B and sending returns through the provider of number 2.
 10. Bank connection. Until then, more kinds of statement files.
-11. Several GSTINs in one company. The data model leaves room.
+11. Several GSTINs in one company, and a register of post-dated cheques, are built since. Missing: sharing costs between
+    branches (input service distributor), profit for each GSTIN, and deposit slips for cheques.
 
 ### Leave out for now
 

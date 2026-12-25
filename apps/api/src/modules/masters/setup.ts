@@ -11,6 +11,7 @@ import { onCompanyCreated } from '../../kernel/company-hooks.ts';
 import type { Actor, Tx } from '../../kernel/db.ts';
 import { AppError, notFound } from '../../kernel/errors.ts';
 import { priceText, stale } from './common.ts';
+import { assertGstinFits, lockRegistrations, mainRegistration, placeRegistration } from './registrations.ts';
 
 /** Company details, units, item groups, warehouses and price lists: things set up once. */
 
@@ -63,10 +64,18 @@ async function assertNameFree(
 
 // Company -----------------------------------------------------------------------------
 
-export async function getCompanyDetails(tx: Tx, tenantId: string): Promise<CompanyDetails> {
+/** The company, as it signs with its main GSTIN or with another one. */
+export async function getCompanyDetails(tx: Tx, tenantId: string, gstRegistrationId: string | null = null): Promise<CompanyDetails> {
   const profile = await tx.companyProfile.findUnique({ where: { tenantId } });
   if (!profile) throw notFound();
-  const gst = await tx.gstRegistration.findUnique({ where: { tenantId } });
+  if (gstRegistrationId) {
+    const other = await tx.gstRegistration.findUniqueOrThrow({ where: { tenantId_id: { tenantId, id: gstRegistrationId } } });
+    if (!other.isMain) {
+      const { gstin, line1, line2, city, pincode } = other;
+      return { ...profile, gstScheme: 'regular', gstin, line1, line2, city, pincode, stateCode: other.stateCode as StateCode };
+    }
+  }
+  const gst = await mainRegistration(tx, tenantId);
   return {
     ...profile,
     stateCode: profile.stateCode as StateCode | null,
@@ -87,12 +96,14 @@ export async function updateCompanyDetails(
     data: { ...details, rowVersion: { increment: 1 } },
   });
   if (count === 0) throw stale();
-  const current = await tx.gstRegistration.findUnique({ where: { tenantId } });
+  await lockRegistrations(tx, tenantId);
+  const current = await mainRegistration(tx, tenantId);
+  await assertGstinFits(tx, tenantId, { id: current?.id, isMain: true, scheme, gstin });
   if (scheme === null) {
     if (current) throw new AppError('validation_failed', 'Choose a GST type');
   } else if (!current) {
     const { id } = await tx.gstRegistration.create({
-      data: { tenantId, scheme, gstin, createdBy: actor.userId },
+      data: { tenantId, scheme, gstin, isMain: true, createdBy: actor.userId },
     });
     await tx.warehouse.updateMany({
       where: { tenantId, gstRegistrationId: null, isTransit: false },
@@ -100,7 +111,7 @@ export async function updateCompanyDetails(
     });
   } else if (current.scheme !== scheme || current.gstin !== gstin) {
     await tx.gstRegistration.update({
-      where: { tenantId },
+      where: { tenantId_id: { tenantId, id: current.id } },
       data: { scheme, gstin, rowVersion: { increment: 1 } },
     });
   }
@@ -197,13 +208,14 @@ export async function createWarehouse(
   actor: Actor,
   input: New<Warehouse>,
 ): Promise<Warehouse> {
+  await lockRegistrations(tx, tenantId);
   await lockWarehouses(tx, tenantId);
   await assertNameFree(tx, 'warehouse', tenantId, input.name);
   if (input.isDefault && !input.isActive) throw new AppError('needs_default', 'The default must be on');
   if (input.isDefault) await clearDefaultWarehouse(tx, tenantId);
-  const gst = await tx.gstRegistration.findUnique({ where: { tenantId } });
+  const gstRegistrationId = await placeRegistration(tx, tenantId, input);
   const { id } = await tx.warehouse.create({
-    data: { ...input, gstRegistrationId: gst?.id ?? null, tenantId, createdBy: actor.userId },
+    data: { ...input, gstRegistrationId, tenantId, createdBy: actor.userId },
   });
   return findWarehouse(tx, tenantId, id);
 }
@@ -214,6 +226,7 @@ export async function updateWarehouse(
   id: string,
   input: Change<Warehouse>,
 ): Promise<Warehouse> {
+  await lockRegistrations(tx, tenantId);
   await lockWarehouses(tx, tenantId);
   const current = await findWarehouse(tx, tenantId, id);
   const { rowVersion, ...data } = input;
@@ -223,9 +236,11 @@ export async function updateWarehouse(
     throw new AppError('needs_default', 'Make another warehouse the default first');
   }
   if (input.isDefault && !current.isDefault) await clearDefaultWarehouse(tx, tenantId);
+  // The database refuses another GSTIN once the warehouse was used.
+  const gstRegistrationId = await placeRegistration(tx, tenantId, { ...input, gstRegistrationId: input.gstRegistrationId ?? current.gstRegistrationId });
   await tx.warehouse.update({
     where: { tenantId_id: { tenantId, id } },
-    data: { ...data, rowVersion: rowVersion + 1 },
+    data: { ...data, gstRegistrationId, rowVersion: rowVersion + 1 },
   });
   return findWarehouse(tx, tenantId, id);
 }

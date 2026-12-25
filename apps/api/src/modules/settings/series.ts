@@ -24,6 +24,7 @@ export async function listSeries(tx: Tx, tenantId: string): Promise<NumberSeries
       padWidth: row.padWidth,
       isDefault: row.isDefault,
       isActive: row.isActive,
+      gstRegistrationId: row.gstRegistrationId,
       inUse: row.counters.length > 0,
       nextNumber: formatDocumentNumber(row, year, last + 1n),
       rowVersion: row.rowVersion,
@@ -42,9 +43,9 @@ async function lockSeries(tx: Tx, tenantId: string): Promise<void> {
   await tx.$queryRaw`SELECT 1 FROM number_series WHERE tenant_id = ${tenantId}::uuid ORDER BY id FOR UPDATE`;
 }
 
-async function clearDefault(tx: Tx, tenantId: string, documentType: string): Promise<void> {
+async function clearDefault(tx: Tx, tenantId: string, documentType: string, gstRegistrationId: string | null): Promise<void> {
   await tx.numberSeries.updateMany({
-    where: { tenantId, documentType, isDefault: true },
+    where: { tenantId, documentType, gstRegistrationId, isDefault: true },
     data: { isDefault: false, rowVersion: { increment: 1 } },
   });
 }
@@ -64,10 +65,15 @@ export async function createSeries(
   tx: Tx,
   tenantId: string,
   actor: Actor,
-  input: { documentType: DocumentType; prefix: string; padWidth: number; isDefault: boolean },
+  input: { documentType: DocumentType; prefix: string; padWidth: number; isDefault: boolean; gstRegistrationId: string | null },
 ): Promise<NumberSeries> {
   await lockSeries(tx, tenantId);
-  if (input.isDefault) await clearDefault(tx, tenantId, input.documentType);
+  if (input.gstRegistrationId) {
+    // The main GSTIN uses the general series.
+    const other = await tx.gstRegistration.count({ where: { tenantId, id: input.gstRegistrationId, isMain: false } });
+    if (other === 0) throw notFound();
+  }
+  if (input.isDefault) await clearDefault(tx, tenantId, input.documentType, input.gstRegistrationId);
   const row = await withPrefixCheck(() =>
     tx.numberSeries.create({ data: { ...input, tenantId, createdBy: actor.userId } }),
   );
@@ -101,7 +107,7 @@ export async function updateSeries(
     throw new AppError('series_needs_default', 'Make another series the default first');
   }
   if (input.isDefault && !current.isDefault) {
-    await clearDefault(tx, tenantId, current.documentType);
+    await clearDefault(tx, tenantId, current.documentType, current.gstRegistrationId);
   }
   const { rowVersion, ...data } = input;
   await withPrefixCheck(() =>

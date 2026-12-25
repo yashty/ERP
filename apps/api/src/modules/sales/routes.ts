@@ -330,6 +330,17 @@ export const salesRoutes: RouteInfo[] = [
   }),
   companyRoute(loadPermissions, {
     method: 'get',
+    path: `${C}/transfers/{transferId}/pdf`,
+    summary: 'Tax invoice for goods sent to another GSTIN of the company',
+    permission: 'stock.view',
+    params: z.object({ transferId: z.uuid() }),
+    query: invoicePrintQuery,
+    response: downloadSchema,
+    download: { contentType: PDF },
+    handler: ({ params, query, ...ctx }) => printed(ctx, 'stock_transfer', params.transferId, query.language, query.copies),
+  }),
+  companyRoute(loadPermissions, {
+    method: 'get',
     path: `${C}/sales-notes`,
     summary: 'Credit and debit notes',
     permission: 'credit_notes.view',

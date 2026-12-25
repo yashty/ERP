@@ -49,6 +49,29 @@ export const updateCompanyDetailsSchema = z
 export const companyDetailsSchema = z.object({ ...companyDetails, rowVersion });
 export type CompanyDetails = z.infer<typeof companyDetailsSchema>;
 
+/** A GSTIN besides the main one, which is part of the company details. Its state is read from the GSTIN. */
+const registrationFields = {
+  gstin,
+  line1: optional(text(200)),
+  line2: optional(text(200)),
+  city: optional(text(100)),
+  pincode: optional(pincode),
+};
+export const createRegistrationSchema = z.strictObject(registrationFields);
+export const updateRegistrationSchema = z.strictObject({ ...registrationFields, isActive: z.boolean(), rowVersion });
+export const registrationSchema = z.object({
+  id,
+  ...registrationFields,
+  gstin: z.string().nullable(),
+  stateCode: stateSchema.nullable(),
+  isMain: z.boolean(),
+  isActive: z.boolean(),
+  /** A warehouse of it was used, so the GSTIN itself is fixed. */
+  inUse: z.boolean(),
+  rowVersion,
+});
+export type Registration = z.infer<typeof registrationSchema>;
+
 // Units, groups, warehouses -------------------------------------------------------
 
 const unitFields = {
@@ -75,6 +98,8 @@ const warehouseFields = {
   city: optional(text(100)),
   stateCode: stateSchema.nullable(),
   pincode: optional(pincode),
+  /** Empty: the main GSTIN for a new warehouse, and no change for another. */
+  gstRegistrationId: id.nullable().default(null),
   isDefault: z.boolean(),
   isActive: z.boolean(),
 };
@@ -384,6 +409,8 @@ export type ImportSummary = z.infer<typeof importSummarySchema>;
 export const importUploadQuerySchema = z.object({
   kind: z.enum(IMPORT_KINDS),
   fileName: z.string().trim().min(1).max(200),
+  /** Whose GSTR-2B the file is. Empty: the main GSTIN. */
+  gstRegistrationId: id.optional(),
 });
 export const importKindQuerySchema = z.object({ kind: z.enum(IMPORT_KINDS) });
 export const importMappingSchema = z.strictObject({ mapping, updateExisting: z.boolean() });

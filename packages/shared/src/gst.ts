@@ -58,6 +58,9 @@ export function stateOfGstin(gstin: string): StateCode | undefined {
   return STATE_CODES.find((state) => state === code);
 }
 
+/** The income tax number (PAN) inside a GSTIN. All GSTINs of one company share it. */
+export const panOfGstin = (gstin: string) => gstin.slice(2, 12);
+
 export const isGstin = (text: string) => stateOfGstin(text) !== undefined;
 
 /**

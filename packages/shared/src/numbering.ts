@@ -16,6 +16,7 @@ export const DOCUMENT_TYPES = [
   'contra',
   'journal',
   'stock_transfer',
+  'transfer_invoice',
   'stock_adjustment',
 ] as const;
 export type DocumentType = (typeof DOCUMENT_TYPES)[number];
@@ -36,6 +37,7 @@ export const DEFAULT_PREFIXES: Record<DocumentType, string> = {
   contra: 'CTR',
   journal: 'JV',
   stock_transfer: 'ST',
+  transfer_invoice: 'TI',
   stock_adjustment: 'SA',
 };
 
@@ -45,7 +47,16 @@ export const DATE_ORDERED_TYPES: readonly DocumentType[] = [
   'sales_invoice',
   'credit_note',
   'debit_note',
+  'transfer_invoice',
 ];
+
+/**
+ * Tax documents. Each further GSTIN numbers its own, with a letter and the state code in front:
+ * I07 for invoices of Delhi. The main GSTIN uses the general series.
+ */
+export const GSTIN_SERIES = { sales_invoice: 'I', credit_note: 'C', debit_note: 'D', transfer_invoice: 'T' } as const satisfies Partial<
+  Record<DocumentType, string>
+>;
 
 /** GST limit on document numbers: CGST Rule 46(b), rule T12 in docs/tax-rules.md. */
 export const MAX_DOCUMENT_NUMBER_LENGTH = 16;

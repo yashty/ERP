@@ -20,7 +20,7 @@ import { AppError, notFound } from '../../kernel/errors.ts';
 import { issueNumber } from '../../kernel/numbering.ts';
 import { type PostLine, postJournalIfAny } from '../accounting/index.ts';
 import { type Move, planStock } from '../inventory/index.ts';
-import { readWarehouse } from '../masters/index.ts';
+import { readWarehouse, registrationOf } from '../masters/index.ts';
 import { queueEDocument, recordOutput, rulesByCode } from '../tax/index.ts';
 import { creditedOf } from './credited.ts';
 import { openItemOf, partsText, sumParts, unitCodes } from './invoices.ts';
@@ -40,6 +40,8 @@ async function readNote(ctx: Ctx, input: SalesNoteInput) {
   const invoiceDate = fromDate(invoice.invoiceDate);
   if (input.date < invoiceDate) throw invalid('date', 'Before the invoice');
   if (input.warehouseId) await readWarehouse(ctx, input.warehouseId);
+  // The note is from the GSTIN of the invoice, so the goods come back to a warehouse of it.
+  const gstRegistrationId = await registrationOf(ctx, [invoice.warehouseId, ...(input.warehouseId ? [input.warehouseId] : [])]);
   if (new Set(input.lines.map((line) => line.lineId)).size !== input.lines.length) throw invalid('lines', 'A line is there twice');
   const rules = await rulesByCode(ctx, invoice.ruleSet);
   const taxed = input.withGst && rules !== null;
@@ -91,7 +93,7 @@ async function readNote(ctx: Ctx, input: SalesNoteInput) {
   const tax = sumParts(lines.map((line) => line.tax));
   const exact = goodsTotal.plus(sumOfTax(tax));
   const total = (await getSalesSetting(ctx)).roundTotal ? exact.toNearestRupee() : exact;
-  return { invoice, invoiceDate, rules, taxed, lines, goodsTotal, tax, roundOff: total.minus(exact), total };
+  return { invoice, gstRegistrationId, invoiceDate, rules, taxed, lines, goodsTotal, tax, roundOff: total.minus(exact), total };
 }
 
 /** The GST that goes with a part of a line. When nothing is left to credit, the last note takes the odd paise. */
@@ -260,6 +262,7 @@ export const noteCommand = defineCommand<SalesNoteInput>({
       date: input.date,
       source: { type, id },
       narration: input.notes,
+      gstRegistrationId: note.gstRegistrationId,
       lines,
       openItems: [
         {
@@ -274,7 +277,7 @@ export const noteCommand = defineCommand<SalesNoteInput>({
       settlements: due && !settled.isZero() ? [{ openItemId: due.id, amount: settled }] : [],
     });
     if (input.kind === 'credit') await plan.save({ type: 'credit_note', id }, input.date, journalId);
-    const { formatted } = await issueNumber(tx, tenantId, { type, id, date: input.date });
+    const { formatted } = await issueNumber(tx, tenantId, { type, id, date: input.date, gstRegistrationId: note.gstRegistrationId });
     if (note.taxed) await reportNote(ctx, { id, number: formatted, type, input, note });
     return { id, number: formatted };
   },
@@ -300,6 +303,7 @@ async function reportNote(
     type,
     id,
     date: input.date,
+    gstRegistrationId: note.gstRegistrationId,
     party: { id: invoice.partyId, name: billTo.name, gstin: billTo.gstin, treatment },
     placeOfSupply: invoice.placeOfSupply,
     interState: invoice.interState,

@@ -10,8 +10,8 @@ e-invoice provider (12) and prices (17).
    gets two tenants and switches between them, so books can never mix.
 2. **How many GSTINs per company?** *Recommend one in v1, with the data model
    ready for more.* Several GSTINs bring taxable transfers between states and
-   separate returns. If your pilot customers have branches in other states, this
-   answer must change now.
+   separate returns. *Changed since:* several are possible, see
+   [ADR 0028](../adr/0028-several-gstins.md).
 3. **Where will it be hosted?** *Recommend one cloud provider's Mumbai region,
    with managed PostgreSQL.* You need to pick the provider and own the account. Can
    wait until staging is set up at the end of Phase 1.
@@ -46,7 +46,7 @@ e-invoice provider (12) and prices (17).
    approvals stay off until there is a second user with an approver role.*
 10. **What counts towards a credit limit?** (Phase 5) *Recommend unpaid invoices,
     plus deliveries not invoiced, plus this sale, less unallocated receipts.* Open
-    orders and post-dated cheques only show as a warning.
+    orders and post-dated cheques only show as a warning (cheques: [ADR 0027](../adr/0027-post-dated-cheques.md)).
 11. **How does 2B data arrive?** (Phase 5) *Recommend uploading the file from the
     GST portal in v1.* Fetching it automatically needs a GSP contract and the
     customer's OTP consent.
@@ -74,6 +74,7 @@ e-invoice provider (12) and prices (17).
 - Questions 5, 6, 8 and 14 above.
 - Discounts agreed on sales made before 1 November 2026 but credited after it:
   old or new rule?
+- Goods sent between two GSTINs of one company: which value to use, and T40 to T45.
 - Rounding the invoice total to a whole rupee, with tax kept in paise per line.
 - Reversing GST credit on lost, expired and free-sample goods.
 

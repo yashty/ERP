@@ -34,8 +34,10 @@ export async function rulesByCode({ tx }: Pick<Ctx, 'tx'>, code: string | null):
 export async function sellerOn(
   ctx: Pick<Ctx, 'tx' | 'tenantId'>,
   date: CalendarDate,
+  /** The GSTIN it sells with. Empty: the main one. */
+  gstRegistrationId: string | null = null,
 ): Promise<{ company: CompanyDetails; rules: TaxRules | null }> {
-  const company = await getCompanyDetails(ctx.tx, ctx.tenantId);
+  const company = await getCompanyDetails(ctx.tx, ctx.tenantId, gstRegistrationId);
   switch (company.gstScheme) {
     case null:
       throw new AppError('company_incomplete', 'Choose the GST type of the company first');

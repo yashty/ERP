@@ -39,12 +39,16 @@ export interface PostLine {
   debit?: Money;
   credit?: Money;
   memo?: string | null;
+  /** Whose GST this is, when not that of the posting. */
+  gstRegistrationId?: string | null;
 }
 export interface Posting {
   date: CalendarDate;
   kind?: 'normal' | 'opening' | 'year_close';
   source: { type: JournalSource; id: string };
   narration: string | null;
+  /** The GSTIN whose tax this posting is about. Empty: the main one. Set on GST lines only. */
+  gstRegistrationId?: string | null;
   lines: PostLine[];
   /** Bills and advances this posting creates. */
   openItems?: {
@@ -98,13 +102,26 @@ export async function accountIds(
   return map;
 }
 
-async function addLines(ctx: Ctx, journalId: string, lines: readonly PostLine[], after = 0): Promise<void> {
+/** Accounts that are kept for each GSTIN. */
+const GST_ROLE = /^(input_|output_|gst_payable$|reverse_charge_payable$)/;
+
+async function addLines(
+  ctx: Ctx,
+  journalId: string,
+  lines: readonly PostLine[],
+  { after = 0, gstRegistrationId = null }: { after?: number; gstRegistrationId?: string | null | undefined } = {},
+): Promise<void> {
   const { tx, tenantId } = ctx;
   const nets = lines
     .map((line) => ({ ...line, net: (line.debit ?? Money.ZERO).minus(line.credit ?? Money.ZERO) }))
     .filter((line) => !line.net.isZero());
   if (!Money.sum(nets.map((line) => line.net)).isZero()) throw new Error('Posting does not balance');
   const roles = await accountIds(ctx, nets.flatMap(({ account }) => (typeof account === 'string' ? [account] : [])));
+  const separate = gstRegistrationId !== null || nets.some((line) => line.gstRegistrationId);
+  // Opening balances name the account and not its role.
+  const chosen = separate ? await tx.accountRole.findMany({ where: { tenantId, accountId: { in: nets.flatMap(({ account }) => (typeof account === 'string' ? [] : [account.id])) } } }) : [];
+  const isGst = (account: PostLine['account']) =>
+    typeof account === 'string' ? GST_ROLE.test(account) : chosen.some((row) => row.accountId === account.id && GST_ROLE.test(row.role));
   const rows = nets.map((line, index) => ({
     tenantId,
     journalId,
@@ -114,6 +131,7 @@ async function addLines(ctx: Ctx, journalId: string, lines: readonly PostLine[],
     debit: line.net.compare(Money.ZERO) > 0 ? line.net.toString() : '0',
     credit: line.net.compare(Money.ZERO) < 0 ? line.net.negate().toString() : '0',
     memo: line.memo ?? null,
+    gstRegistrationId: isGst(line.account) ? (line.gstRegistrationId === undefined ? gstRegistrationId : line.gstRegistrationId) : null,
   }));
   for (let i = 0; i < rows.length; i += CHUNK) await tx.journalLine.createMany({ data: rows.slice(i, i + CHUNK) });
 }
@@ -139,7 +157,7 @@ export async function postJournal(ctx: Ctx, posting: Posting): Promise<string> {
       createdBy: ctx.actor.userId,
     },
   });
-  await addLines(ctx, id, posting.lines);
+  await addLines(ctx, id, posting.lines, { gstRegistrationId: posting.gstRegistrationId });
   const items = (posting.openItems ?? []).filter((item) => !item.amount.isZero());
   for (let i = 0; i < items.length; i += CHUNK) {
     await tx.openItem.createMany({
@@ -230,9 +248,10 @@ export async function reverseJournal(
       debit: line.credit,
       credit: line.debit,
       memo: line.memo,
+      gstRegistrationId: line.gstRegistrationId,
     })),
   });
-  await addLines(ctx, id, extra, original.journalLine_journal.length);
+  await addLines(ctx, id, extra, { after: original.journalLine_journal.length });
   const settlements = [
     ...original.settlement_journal.map((s) => ({ openItemId: s.openItemId, amount: s.amount.negated() })),
     ...original.openItem_journal.map((item) => ({ openItemId: item.id, amount: item.amount })),

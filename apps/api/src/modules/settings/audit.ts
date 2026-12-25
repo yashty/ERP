@@ -68,6 +68,8 @@ export async function listAuditEvents(
         return { name: null, role: value.code as RoleCode };
       case 'invitation':
         return { name: value.email ?? null, role: null };
+      case 'gst_registration':
+        return { name: value.gstin ?? null, role: null };
       case 'number_series':
         return { name: value.prefix ?? null, role: null };
       case 'item_pack':
@@ -113,7 +115,6 @@ export async function listAuditEvents(
       case 'stock_count':
       case 'stock_adjustment':
       case 'company_profile':
-      case 'gst_registration':
         return { name: null, role: null };
       case 'support_visit':
         return { name: value.staff_name ?? null, role: null };

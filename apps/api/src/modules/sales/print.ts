@@ -5,9 +5,10 @@ import { validate as isUuid, v7 as uuidv7 } from 'uuid';
 import { config } from '../../kernel/config.ts';
 import { type Ctx, fromDate, toDate } from '../../kernel/context.ts';
 import { withTenant } from '../../kernel/db.ts';
+import { plain } from '../../kernel/documents.ts';
 import { AppError, notFound } from '../../kernel/errors.ts';
 import { pdfOf } from '../../kernel/pdf.ts';
-import { getCompanyDetails } from '../masters/index.ts';
+import { getCompanyDetails, registrationOf } from '../masters/index.ts';
 import { acceptedEDocuments, rulesByCode } from '../tax/index.ts';
 import { getInvoice } from './invoices.ts';
 import { getNote } from './notes.ts';
@@ -24,7 +25,7 @@ import { getSalesSetting } from './terms.ts';
 
 export const PRINT_COPIES = ['original', 'all'] as const;
 export type PrintCopies = (typeof PRINT_COPIES)[number];
-export type PrintedType = 'sales_invoice' | 'sales_note' | 'sales_order';
+export type PrintedType = 'sales_invoice' | 'sales_note' | 'sales_order' | 'stock_transfer';
 type Reader = Pick<Ctx, 'tx' | 'tenantId' | 'actor' | 'permissions'>;
 
 const isZero = (amount: string) => Number(amount) === 0;
@@ -234,7 +235,7 @@ async function noteSheet(ctx: Reader, id: string): Promise<{ sheet: Sheet; numbe
 
 async function orderSheet(ctx: Reader, id: string, language: PrintLanguage): Promise<{ sheet: Sheet; number: string | null }> {
   const order = await getOrder(ctx, id);
-  const company = await getCompanyDetails(ctx.tx, ctx.tenantId);
+  const company = await getCompanyDetails(ctx.tx, ctx.tenantId, await registrationOf(ctx, [order.warehouseId]));
   const tenant = await ctx.tx.tenant.findUniqueOrThrow({ where: { id: ctx.tenantId } });
   const party = await ctx.tx.party.findUniqueOrThrow({
     where: { tenantId_id: { tenantId: ctx.tenantId, id: order.partyId } },
@@ -275,7 +276,61 @@ async function orderSheet(ctx: Reader, id: string, language: PrintLanguage): Pro
   };
 }
 
-const SHEETS = { sales_invoice: invoiceSheet, sales_note: noteSheet, sales_order: orderSheet };
+/** The tax invoice for goods sent to another GSTIN of the company. */
+async function transferSheet(ctx: Reader, id: string, language: PrintLanguage, copies: PrintCopies): Promise<{ sheet: Sheet; number: string | null }> {
+  const row = await ctx.tx.stockTransfer.findUnique({
+    where: { tenantId_id: { tenantId: ctx.tenantId, id } },
+    include: { stockTransferLine_transfer: { include: { item: true, unit: true, batch: true }, orderBy: { lineNo: 'asc' } } },
+  });
+  // Goods that stay with one GSTIN need no tax invoice.
+  if (!row?.goodsTotal || !row.total) throw notFound();
+  const number = await ctx.tx.documentNumber.findFirst({ where: { tenantId: ctx.tenantId, documentId: id } });
+  const portal = await acceptedEDocuments(ctx, id);
+  const rules = await rulesByCode(ctx, row.ruleSet);
+  const lines = row.stockTransferLine_transfer;
+  const batches = lines.some((line) => line.batch);
+  return {
+    number: number?.formatted ?? null,
+    sheet: {
+      copies: portal.length > 0 ? [] : copies === 'all' ? ['original', 'duplicate', 'triplicate'] : ['original'],
+      title: lines.some((line) => line.treatment === 'taxable') ? 'tax_invoice' : 'bill_of_supply',
+      marks: [...only(rules?.fictional === true || portal.some((p) => p.isTest), 'test' as const), ...only(row.isCancelled, 'cancelled' as const)],
+      seller: row.seller as unknown as PrintAddress,
+      billTo: row.billTo as unknown as PrintAddress,
+      facts: [
+        ['number', number?.formatted ?? null],
+        ['date', day(fromDate(row.transferDate))],
+        ['place', stateName(row.placeOfSupply as StateCode | null)],
+        ['reverseCharge', WORDS[language].no],
+      ],
+      columns: ['item', 'hsn', ...only(batches, 'batch' as const), 'quantity', 'price', 'amount', 'gst'],
+      rows: lines.map((line) => [
+        line.item.name,
+        line.hsnCode ?? '',
+        ...only(batches, line.batch?.batchNumber ?? ''),
+        `${plain(line.unitQuantity)} ${line.unit.code}`,
+        show(line.price ? plain(line.price) : '0'),
+        show(line.amount?.toFixed(2) ?? '0'),
+        line.cessRate.isZero() ? plain(line.gstRate) : `${plain(line.gstRate)} + ${plain(line.cessRate)}`,
+      ]),
+      totals: [
+        ['goods', row.goodsTotal.toFixed(2)],
+        ['cgst', row.cgst.toFixed(2)],
+        ['sgst', row.sgst.toFixed(2)],
+        ['igst', row.igst.toFixed(2)],
+        ['cess', row.cess.toFixed(2)],
+      ],
+      total: row.total.toFixed(2),
+      blocks: [
+        ['notes', row.notes],
+        ['eInvoice', portal[0]?.referenceNumber ?? null],
+      ],
+      qr: portal[0]?.qrText ?? null,
+    },
+  };
+}
+
+const SHEETS = { sales_invoice: invoiceSheet, sales_note: noteSheet, sales_order: orderSheet, stock_transfer: transferSheet };
 
 export async function printedHtml(ctx: Reader, type: PrintedType, id: string, language: PrintLanguage, copies: PrintCopies = 'original') {
   const { sheet, number } = await SHEETS[type](ctx, id, language, copies);

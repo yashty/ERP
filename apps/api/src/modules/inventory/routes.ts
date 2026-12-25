@@ -168,7 +168,7 @@ export const inventoryRoutes: RouteInfo[] = [
     params: z.object({ transferId: z.uuid() }),
     body: cancelSchema,
     response: done,
-    handler: async ({ params, body, ...ctx }) => { await cancelTransfer(ctx, params.transferId, body.date); return OK; },
+    handler: async ({ params, body, ...ctx }) => { await cancelTransfer(ctx, params.transferId, body); return OK; },
   }),
   companyRoute(loadPermissions, {
     method: 'get',

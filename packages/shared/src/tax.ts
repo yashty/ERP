@@ -51,6 +51,11 @@ export const taxRulesSchema = z.strictObject({
   chargesTaxedWithGoods: z.boolean(),
   /** Goods given free on an invoice beside goods that are paid for carry no GST of their own. Otherwise they are refused. */
   freeGoodsWithSale: z.boolean().default(false),
+  /**
+   * Goods sent to a warehouse of another GSTIN of the same company are a taxed supply at the value entered,
+   * and the receiving GSTIN may take the credit. Otherwise such transfers are refused.
+   */
+  transfersBetweenGstins: z.boolean().default(false),
   /** Last day for a credit note with GST, in the year after the sale's financial year. `null`: no limit. */
   creditNoteUntil: z.string().regex(/^\d\d-\d\d$/).nullable(),
   /** Buyers whose invoices go to the e-invoice portal. */
@@ -155,7 +160,10 @@ export const setItemRatesSchema = z
 // GST summaries -------------------------------------------------------------------------
 
 export const monthSchema = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/);
-export const gstMonthQuerySchema = z.object({ month: monthSchema });
+/** Whose figures. Empty: the main GSTIN. */
+const ofGstin = { gstRegistrationId: id.optional() };
+export const ofGstinQuerySchema = z.object(ofGstin);
+export const gstMonthQuerySchema = z.object({ month: monthSchema, ...ofGstin });
 const amounts = { taxable: z.string(), cgst: z.string(), sgst: z.string(), igst: z.string(), cess: z.string() };
 export const gstMonthSchema = z.object({
   month: monthSchema,
@@ -163,7 +171,7 @@ export const gstMonthSchema = z.object({
   registered: z.array(
     z.object({
       sourceId: id,
-      kind: z.enum(['sales_invoice', 'credit_note', 'debit_note']),
+      kind: z.enum(['sales_invoice', 'credit_note', 'debit_note', 'stock_transfer']),
       number: z.string().nullable(),
       date: dateSchema,
       name: z.string(),
@@ -196,7 +204,7 @@ export const gstMonthSchema = z.object({
   }),
 });
 export type GstMonth = z.infer<typeof gstMonthSchema>;
-export const setoffSchema = z.strictObject({ month: monthSchema });
+export const setoffSchema = z.strictObject({ month: monthSchema, gstRegistrationId: id.nullable().default(null) });
 
 export const TAX_DUES = ['gst', 'reverseCharge', 'tds'] as const;
 export const taxDuesSchema = z.object({ gst: z.string(), reverseCharge: z.string(), tds: z.string() });
@@ -205,6 +213,8 @@ export const createTaxPaymentSchema = z
     date: dateSchema,
     moneyAccountId: id,
     reference: documentTextSchema(50),
+    /** Whose GST. Income tax is paid by the company as a whole. */
+    gstRegistrationId: id.nullable().default(null),
     gst: moneySchema,
     reverseCharge: moneySchema,
     tds: moneySchema,
@@ -217,6 +227,7 @@ export const taxPaymentListSchema = z.array(
     id,
     number: z.string().nullable(),
     date: dateSchema,
+    gstin: z.string().nullable(),
     reference: z.string().nullable(),
     gst: z.string(),
     reverseCharge: z.string(),
@@ -233,7 +244,7 @@ export const inputMatchSchema = z.object({
   match: z.enum(INPUT_MATCHES),
   /** Ours. */
   documentId: id.nullable(),
-  sourceType: z.enum(['supplier_bill', 'purchase_return']).nullable(),
+  sourceType: z.enum(['supplier_bill', 'purchase_return', 'stock_transfer']).nullable(),
   sourceId: id.nullable(),
   /** The portal's. */
   lineId: id.nullable(),
@@ -251,6 +262,7 @@ export type InputMatch = z.infer<typeof inputMatchSchema>;
 export const inputMatchListSchema = z.object({ items: z.array(inputMatchSchema), nextAfter: z.string().nullable() });
 export const inputMatchQuerySchema = z.object({
   show: z.enum(['open', ...INPUT_MATCHES]).default('open'),
+  ...ofGstin,
   after: z.string().regex(/^\d{1,9}$/).optional(),
 });
 export const acceptInputSchema = z.strictObject({
@@ -275,7 +287,7 @@ export const E_DOCUMENT_STATES = ['waiting', 'accepted', 'refused', 'cancelling'
 export const eDocumentSchema = z.object({
   id,
   kind: z.enum(['e_invoice', 'e_way_bill']),
-  sourceType: z.enum(['sales_invoice', 'sales_note']),
+  sourceType: z.enum(['sales_invoice', 'sales_note', 'stock_transfer']),
   sourceId: id,
   documentNumber: z.string(),
   buyer: z.string(),

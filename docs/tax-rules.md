@@ -39,6 +39,7 @@ up and production refuses it. **No real rule file exists yet.** For each entry t
 | `buyerAddressFrom` | From which taxable value an invoice to an unregistered buyer needs their address and state (`null`: never). Without this entry every such invoice needs it | T38 |
 | `chargesTaxedWithGoods` | Whether freight carries the tax of the goods. If not, freight is refused | T5 |
 | `freeGoodsWithSale` | Whether goods given free beside paid goods carry no GST of their own. If not, free lines are refused | T35 |
+| `transfersBetweenGstins` | Whether goods sent to a warehouse of another GSTIN of the company are taxed as the app does it. If not, such transfers are refused | T40 to T45 |
 | `creditNoteUntil` | Last day for a credit note with GST | T15 |
 | `eInvoiceFor` | Buyers whose invoices go to the portal | T25 |
 | `setOff` | The order in which credit pays tax | T20 |
@@ -107,6 +108,19 @@ turnover is not checked yet.
 | T20 | IGST credit is used first, then CGST and SGST; CGST and SGST credit cannot pay each other | Monthly set-off. The Rule lets IGST credit pay CGST and SGST in any order; CGST first is our choice | CGST Rule 88A, same document | Read (2022 text) |
 | T21 | No credit on certain purchases, or on goods lost, destroyed, written off or given free | Bill line flag; write-off journal | CGST s.17(5) | Unchecked |
 | T22 | Buyers accept, reject or keep pending each supplier record in the Invoice Management System; silence counts as acceptance. Since Oct 2025 credit notes can be kept pending and the reversal amount stated | 2B reconciliation actions | [GSTN advisory](https://tutorial.gst.gov.in/downloads/news/revised_advisory_on_ims.pdf) | Secondary |
+
+## Several GSTINs in one company
+
+See [ADR 0028](adr/0028-several-gstins.md).
+
+| # | Rule | How the system uses it | Source | Status |
+|---|---|---|---|---|
+| T40 | Registrations of one person in different states, or several in one state, count as distinct persons. Goods sent between them are a supply even without payment (Schedule I, para 2) | A transfer to a warehouse of another GSTIN makes a tax invoice, output GST for the sender and credit for the receiver | [CGST s.25(4)](https://taxinformation.cbic.gov.in/content/html/tax_repository/gst/acts/2017_CGST_act/active/chapter6/section25_v1.00.html); Schedule I: [article](https://taxguru.in/goods-and-service-tax/stock-transfers-gst-rules-compliance.html) | s.25(4) Excerpt; Schedule I Secondary |
+| T41 | Value between distinct persons is the open market value, or else that of like goods; if the receiver may take full credit, the value on the invoice is accepted | The person enters the value without GST. The app asks them to check it with their CA | [Rule 28](https://taxinformation.cbic.gov.in/content/html/tax_repository/gst/rules/cgst_rules/active/chapter4/rule28_v1.00.html); [Circular 210/04/2024](https://gstcouncil.gov.in/sites/default/files/2024-09/circular-no-210-04-2024.pdf) | Excerpt |
+| T42 | The composition scheme is for all registrations of a PAN or none (s.10(2) proviso) | Further GSTINs are possible only while the main one is regular | [GST Council flyer](https://www.gstcouncil.gov.in/sites/default/files/e-version-gst-flyers/composition-levy-scheme.pdf) | Excerpt |
+| T43 | From 1 Apr 2025 credit on services shared by several GSTINs goes through an input service distributor registration | **Not built.** A bill belongs to one GSTIN | [EY alert](https://ey.com/en_in/alerts-hub/2024/08/government-notifies-effective-date-for-amendments-made-in-gst-law-vide-finance-act-2024) | Secondary |
+| T44 | Credit and tax to pay are kept apart for each GSTIN | Month, set-off, dues and payments are for one GSTIN | None found | Unchecked |
+| T45 | Each GSTIN may have its own number series, and transfers between GSTINs are reported in GSTR-1 as sales to a registered buyer | Own series for each further GSTIN; transfers stand in the table of registered buyers | None found | Unchecked |
 
 ## Returns
 

@@ -108,7 +108,15 @@
     "nothing_overdue": "Nothing is overdue now.",
     "reminder_limit": "No more reminders can be sent now. The limit starts again tomorrow for email, and next month for WhatsApp.",
     "reminded_today": "This customer was already reminded today in this way.",
-    "cheque_used": "This cheque was used or given back already. Reload the page."
+    "cheque_used": "This cheque was used or given back already. Reload the page.",
+    "warehouse_in_use": "This warehouse was used, so its GSTIN cannot change. Add a new warehouse instead.",
+    "registration_in_use": "This GSTIN is in use. Its number cannot change, and its warehouses must be switched off first.",
+    "gstin_taken": "This GSTIN is already in the list.",
+    "gstin_other_pan": "This GSTIN has a different PAN. Make a separate company for it.",
+    "needs_regular": "Several GSTINs work only for a regular GST taxpayer. Check the GST type and GSTIN in the company details.",
+    "different_gstins": "One document can have only one of your GSTINs. Make a separate document for each.",
+    "branch_transfer_unconfirmed": "The GST rules in use do not cover goods sent to another GSTIN yet. A CA must confirm them first.",
+    "transfer_month_over": "The month of this tax invoice is over. Receive the goods, then send them back."
   },
   "auth": {
     "password": "Password",
@@ -288,7 +296,8 @@
       "contra": "Contra",
       "journal": "Journal",
       "stock_transfer": "Stock transfer",
-      "stock_adjustment": "Stock adjustment"
+      "stock_adjustment": "Stock adjustment",
+      "transfer_invoice": "Tax invoice to own branch"
     }
   },
   "audit": {
@@ -655,7 +664,8 @@
     "messageLanguage": "Language of the message",
     "chequeNumber": "Cheque number",
     "chequeDate": "Date on the cheque",
-    "bankName": "Bank on the cheque"
+    "bankName": "Bank on the cheque",
+    "ownGstin": "Your GSTIN"
   },
   "hints": {
     "name": "Enter a name of 2 to 200 letters.",
@@ -789,7 +799,8 @@
     "messageLanguage": "Choose a language.",
     "chequeNumber": "Enter the 6 digits, for a cheque that is not here yet.",
     "chequeDate": "Enter the date on the cheque.",
-    "bankName": "Use at most 100 letters."
+    "bankName": "Use at most 100 letters.",
+    "ownGstin": "Enter the 15-character GSTIN."
   },
   "masters": {
     "search": "Search",
@@ -1072,7 +1083,8 @@
       "debit_note": "Debit note",
       "gst_2b": "GST credit taken",
       "gst_setoff": "GST credit used",
-      "tax_payment": "Tax payment"
+      "tax_payment": "Tax payment",
+      "stock_transfer": "Goods to own branch"
     }
   },
   "reports": {
@@ -1382,7 +1394,9 @@
     "arrived": "The goods are already there",
     "receive": "Goods have arrived",
     "arrivedOn": "Arrived on {date}",
-    "oneWarehouse": "Add a second warehouse first."
+    "oneWarehouse": "Add a second warehouse first.",
+    "taxed": "These warehouses have different GSTINs, so the app makes a tax invoice and adds GST. Enter a price without GST. Ask your CA which value to use.",
+    "between": "From {from} to {to}"
   },
   "adjustments": {
     "add": "Correct stock",
@@ -2159,5 +2173,16 @@
       "used": "Used",
       "returned": "Given back"
     }
+  },
+  "gstins": {
+    "title": "Your GSTINs",
+    "help": "Add the GSTINs of your branches in other states. They must have the same PAN. Then choose a GSTIN for each warehouse: bills from that warehouse carry it.",
+    "add": "Add GSTIN",
+    "main": "Main",
+    "saved": "GSTIN saved.",
+    "active": "This GSTIN is in use",
+    "fixed": "Documents were made with this GSTIN, so it cannot change.",
+    "openingHelp": "GST credit and GST to pay go to this GSTIN. Save the balances of each GSTIN separately.",
+    "billOf": "Bought with GSTIN {gstin}"
   }
 }

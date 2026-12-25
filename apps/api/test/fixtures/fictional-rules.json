@@ -18,6 +18,7 @@
   "buyerAddressFrom": "40000",
   "chargesTaxedWithGoods": true,
   "freeGoodsWithSale": true,
+  "transfersBetweenGstins": true,
   "creditNoteUntil": "09-15",
   "eInvoiceFor": ["registered", "sez"],
   "setOff": [

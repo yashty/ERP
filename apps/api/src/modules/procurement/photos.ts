@@ -22,7 +22,7 @@ import type { Actor, Tx } from '../../kernel/db.ts';
 import { AppError, notFound } from '../../kernel/errors.ts';
 import { emit } from '../../kernel/outbox.ts';
 import { reportError } from '../../kernel/report-error.ts';
-import { getCompanyDetails, readParty, readUnit, stale } from '../masters/index.ts';
+import { listRegistrations, readParty, readUnit, stale } from '../masters/index.ts';
 import { type BillText, billTextSchema, CannotRead, readBillPhoto, readerReady } from './reader.ts';
 
 /**
@@ -263,9 +263,9 @@ async function itemsOf(ctx: Company, partyId: string | undefined, names: string[
 }
 
 async function draftOf(ctx: Company, bill: BillText, partyId?: string): Promise<BillDraft> {
-  const own = (await getCompanyDetails(ctx.tx, ctx.tenantId)).gstin;
+  const own = (await listRegistrations(ctx.tx, ctx.tenantId)).map((registration) => registration.gstin);
   const printed = bill.supplierGstin.replaceAll(/\s/g, '').toUpperCase();
-  const gstin = isGstin(printed) && printed !== own ? printed : null;
+  const gstin = isGstin(printed) && !own.includes(printed) ? printed : null;
   const supplier = await supplierOf(ctx, gstin, bill.supplierName);
   const lines = bill.lines.slice(0, MAX_LINES);
   const items = await itemsOf(ctx, partyId ?? supplier?.id, lines.map((line) => line.name));

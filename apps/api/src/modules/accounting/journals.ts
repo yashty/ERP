@@ -3,7 +3,7 @@ import { v7 as uuidv7 } from 'uuid';
 import { defineCommand } from '../../kernel/approvals.ts';
 import { AppError, notFound } from '../../kernel/errors.ts';
 import { issueNumber } from '../../kernel/numbering.ts';
-import { stale } from '../masters/index.ts';
+import { chosenRegistration, stale } from '../masters/index.ts';
 import { type Ctx, fromDate, invalid, need, toDate } from '../../kernel/context.ts';
 import { accountIds, type PostLine, postJournal, reverseJournal } from './ledger.ts';
 
@@ -218,6 +218,7 @@ export async function postOpening(
     kind: 'opening',
     source: { type: 'opening', id },
     narration,
+    gstRegistrationId: await chosenRegistration(ctx, input.gstRegistrationId),
     lines: [...lines, { account: 'opening_difference', credit: net }],
     openItems: input.bills.map((bill) => ({ ...bill, amount: Money.of(bill.amount) })),
   });

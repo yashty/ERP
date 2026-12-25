@@ -38,7 +38,7 @@ for (const kind of ['customer_dues', 'supplier_dues'] as const) {
       };
     },
     write: async (tx, tenantId, actor, permissions, inputs) => {
-      await postOpening({ tx, tenantId, actor, permissions }, { lines: [], bills: inputs as OpeningBill[] });
+      await postOpening({ tx, tenantId, actor, permissions }, { gstRegistrationId: null, lines: [], bills: inputs as OpeningBill[] });
     },
   });
 }

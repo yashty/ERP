@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useCompany } from '../../../../components/company.tsx';
 import { CancelDocument, DocumentDialog, DocumentPage, LinesTable, Totals } from '../../../../components/documents.tsx';
+import { useGstins } from '../../../../components/gstins.tsx';
 import { FromPhoto } from '../../../../components/bill-photos.tsx';
 import { BillDialog, ReturnDialog, useSavedMessage } from '../../../../components/purchases.tsx';
 import { VoucherDialog } from '../../../../components/voucher.tsx';
@@ -30,6 +31,7 @@ function View({ id, onClose, onDone }: { id: string; onClose: () => void; onDone
   const format = useFormat();
   const { can } = useCompany();
   const saved = useSavedMessage();
+  const gstins = useGstins();
   const [task, setTask] = useState<{ kind: 'pay' | 'return'; bill: Bill }>();
   if (task?.kind === 'pay') {
     const { partyId, party } = task.bill;
@@ -49,6 +51,7 @@ function View({ id, onClose, onDone }: { id: string; onClose: () => void; onDone
         const row = (label: string, amount: string): [string, string] | false => (amount === '0.00' ? false : [label, amount]);
         return (
           <>
+            {bill.ownGstin && gstins.several ? <p className="small muted">{t('gstins.billOf', { gstin: bill.ownGstin })}</p> : null}
             <p>{t('purchases.billDates', { bill: `${bill.supplierNumber}, ${format.date(bill.billDate)}`, due: format.date(bill.dueDate) })}</p>
             <LinesTable
               lines={bill.lines}

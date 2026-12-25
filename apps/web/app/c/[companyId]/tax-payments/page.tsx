@@ -6,6 +6,7 @@ import type { z } from 'zod';
 import { useCompany } from '../../../../components/company.tsx';
 import { CancelDocument } from '../../../../components/documents.tsx';
 import { TextField, useForm } from '../../../../components/form.tsx';
+import { GstinField, ofGstin, useGstins } from '../../../../components/gstins.tsx';
 import { AccountField } from '../../../../components/pickers.tsx';
 import { useSavedMessage } from '../../../../components/purchases.tsx';
 import { Dialog, Done, ErrorNote, Loading } from '../../../../components/ui.tsx';
@@ -19,7 +20,9 @@ export default function TaxPaymentsPage() {
   const t = useTranslations();
   const format = useFormat();
   const { path, can } = useCompany();
-  const dues = useLoad<Dues>(`${path}/tax-dues`);
+  const gstins = useGstins();
+  const [registration, setRegistration] = useState<string | null>(null);
+  const dues = useLoad<Dues>(`${path}/tax-dues?${ofGstin(registration)}`);
   const list = useLoad<Payment[]>(`${path}/tax-payments`);
   const [task, setTask] = useState<'pay' | Payment>();
   const [message, setMessage] = useState<string>();
@@ -45,6 +48,7 @@ export default function TaxPaymentsPage() {
         ) : null}
       </div>
       <Done>{message}</Done>
+      <GstinField gstins={gstins} value={registration} onPick={setRegistration} />
       <ErrorNote error={error} onRetry={reload} />
       {dues.data ? (
         <dl className="facts">
@@ -66,6 +70,7 @@ export default function TaxPaymentsPage() {
               <span>
                 <strong>{row.number}</strong> {format.date(row.date)} {row.reference}
                 {row.cancelled ? <span className="tag">{t('money.cancelled')}</span> : null}
+                {gstins.several ? <span className="small muted block">{row.gstin}</span> : null}
                 <span className="small muted block">
                   {([...TAX_DUES, 'interest'] as const)
                     .filter((name) => row[name] !== '0.00')
@@ -82,7 +87,7 @@ export default function TaxPaymentsPage() {
           ))}
         </ul>
       ) : null}
-      {task === 'pay' && dues.data ? <PayDialog dues={dues.data} onClose={() => setTask(undefined)} onDone={done} /> : null}
+      {task === 'pay' && dues.data ? <PayDialog dues={dues.data} registration={registration} onClose={() => setTask(undefined)} onDone={done} /> : null}
       {task && task !== 'pay' ? (
         <Dialog title={task.number ?? ''} onClose={() => setTask(undefined)}>
           <CancelDocument path={`tax-payments/${task.id}`} number={task.number} from={task.date} onDone={done} />
@@ -92,7 +97,7 @@ export default function TaxPaymentsPage() {
   );
 }
 
-function PayDialog({ dues, onClose, onDone }: { dues: Dues; onClose: () => void; onDone: (message: string) => void }) {
+function PayDialog({ dues, registration, onClose, onDone }: { dues: Dues; registration: string | null; onClose: () => void; onDone: (message: string) => void }) {
   const t = useTranslations();
   const { path } = useCompany();
   const saved = useSavedMessage();
@@ -114,6 +119,7 @@ function PayDialog({ dues, onClose, onDone }: { dues: Dues; onClose: () => void;
     event.preventDefault();
     const input = {
       ...values,
+      gstRegistrationId: registration,
       moneyAccountId,
       gst: values.gst || '0',
       reverseCharge: values.reverseCharge || '0',

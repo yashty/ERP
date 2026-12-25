@@ -8,10 +8,13 @@ import { AppError } from '../../kernel/errors.ts';
  */
 
 export interface OutputDocument {
-  type: 'sales_invoice' | 'credit_note' | 'debit_note';
+  type: 'sales_invoice' | 'credit_note' | 'debit_note' | 'stock_transfer';
   id: string;
   date: CalendarDate;
-  party: { id: string; name: string; gstin: string | null; treatment: string };
+  /** The GSTIN whose sale this is. Empty: the main one. */
+  gstRegistrationId: string | null;
+  /** The id is empty when the buyer is another GSTIN of the same company. */
+  party: { id: string | null; name: string; gstin: string | null; treatment: string };
   placeOfSupply: string | null;
   interState: boolean;
   total: Money;
@@ -27,6 +30,7 @@ export async function recordOutput({ tx, tenantId, actor }: Ctx, document: Outpu
       sourceType: document.type,
       sourceId: document.id,
       entryDate: toDate(document.date),
+      gstRegistrationId: document.gstRegistrationId,
       partyId: document.party.id,
       partyName: document.party.name,
       gstin: document.party.gstin,
@@ -65,9 +69,12 @@ export async function cancelOutput({ tx, tenantId, actor }: Ctx, sourceId: strin
 }
 
 export interface InputDocument {
-  type: 'supplier_bill' | 'purchase_return';
+  type: 'supplier_bill' | 'purchase_return' | 'stock_transfer';
   id: string;
-  partyId: string;
+  /** The GSTIN that takes the credit. Empty: the main one. */
+  gstRegistrationId: string | null;
+  /** The supplier, or the GSTIN of the same company that sent the goods. */
+  from: { partyId: string } | { gstin: string };
   number: string | null;
   date: CalendarDate;
   taxable: Money;
@@ -78,14 +85,16 @@ export interface InputDocument {
 /** GST on a purchase that credit may be taken for. It waits until the supplier's data confirms it. */
 export async function recordInput({ tx, tenantId, actor }: Ctx, document: InputDocument): Promise<void> {
   if (GST_PARTS.every((part) => Money.of(document.gst[part]).isZero())) return;
-  const party = await tx.party.findUniqueOrThrow({ where: { tenantId_id: { tenantId, id: document.partyId } } });
+  const partyId = 'partyId' in document.from ? document.from.partyId : null;
+  const party = partyId ? await tx.party.findUniqueOrThrow({ where: { tenantId_id: { tenantId, id: partyId } } }) : null;
   await tx.inputDocument.create({
     data: {
       tenantId,
       sourceType: document.type,
       sourceId: document.id,
-      partyId: party.id,
-      gstin: party.gstin,
+      gstRegistrationId: document.gstRegistrationId,
+      partyId,
+      gstin: 'gstin' in document.from ? document.from.gstin : (party?.gstin ?? null),
       documentNumber: document.number,
       documentDate: toDate(document.date),
       taxable: document.taxable.toString(),

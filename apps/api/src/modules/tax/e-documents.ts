@@ -11,7 +11,7 @@ import { provider, Refused, type EDocumentPayload } from './provider.ts';
  * a portal that is down never stops billing (docs/adr/0009-e-invoice-submission.md).
  */
 
-type Source = 'sales_invoice' | 'sales_note';
+type Source = 'sales_invoice' | 'sales_note' | 'stock_transfer';
 
 export async function queueEDocument(
   { tx, tenantId, actor }: Ctx,

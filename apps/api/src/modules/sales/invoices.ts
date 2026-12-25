@@ -31,7 +31,7 @@ import { AppError, notFound } from '../../kernel/errors.ts';
 import { issueNumber } from '../../kernel/numbering.ts';
 import { outstanding, type PostLine, postJournalIfAny } from '../accounting/index.ts';
 import { chooseBatches, planStock, undoPosted } from '../inventory/index.ts';
-import { type ItemLine, readItemLines, readParty, readWarehouse, salePrices, salespersonFor, schemesFor } from '../masters/index.ts';
+import { type ItemLine, readItemLines, readParty, readWarehouse, registrationOf, salePrices, salespersonFor, schemesFor } from '../masters/index.ts';
 import { assertNoEDocument, cancelOutput, type EDocumentPayload, queueEDocument, ratesOn, recordOutput, sellerOn } from '../tax/index.ts';
 import { batchesOf, checkOrdered, invoicedOfDeliveries } from './orders.ts';
 import { creditedOf } from './credited.ts';
@@ -48,7 +48,7 @@ export const sumParts = (all: readonly TaxParts[]) =>
 
 const linesOf = (a: { line1: string | null; line2: string | null; city: string | null; pincode: string | null }) =>
   [a.line1, a.line2, [a.city, a.pincode].filter(Boolean).join(' ')].filter((line): line is string => !!line);
-const sellerAddress = (company: CompanyDetails, name: string): PrintAddress => ({
+export const sellerAddress = (company: CompanyDetails, name: string): PrintAddress => ({
   name: company.legalName ?? name,
   gstin: company.gstin,
   lines: linesOf(company),
@@ -74,6 +74,8 @@ interface ReadLine {
 }
 export interface ReadInvoice {
   party: Party;
+  /** The GSTIN that sells. Empty: the main one. */
+  gstRegistrationId: string | null;
   seller: PrintAddress;
   billTo: PrintAddress;
   shipTo: PrintAddress | null;
@@ -95,7 +97,13 @@ async function readInvoice(ctx: Ctx, input: InvoiceInput): Promise<ReadInvoice> 
   const { tx, tenantId } = ctx;
   const party = await readParty(ctx, input.partyId, 'customer');
   await readWarehouse(ctx, input.warehouseId);
-  const { company, rules } = await sellerOn(ctx, input.date);
+  const deliveries = await tx.delivery.findMany({
+    where: { tenantId, deliveryLine_delivery: { some: { id: { in: input.lines.flatMap((line) => line.deliveryLineId ?? []) } } } },
+    select: { warehouseId: true },
+  });
+  // The GSTIN of the warehouse sells. One invoice cannot be from two.
+  const gstRegistrationId = await registrationOf(ctx, [input.warehouseId, ...deliveries.map((row) => row.warehouseId)]);
+  const { company, rules } = await sellerOn(ctx, input.date, gstRegistrationId);
   const tenant = await tx.tenant.findUniqueOrThrow({ where: { id: tenantId } });
   const addresses = await tx.partyAddress.findMany({ where: { tenantId, partyId: party.id }, orderBy: { position: 'asc' } });
   const billTo = buyerAddress(party, addresses[0]);
@@ -165,6 +173,7 @@ async function readInvoice(ctx: Ctx, input: InvoiceInput): Promise<ReadInvoice> 
   const total = (await getSalesSetting(ctx)).roundTotal ? exact.toNearestRupee() : exact;
   return {
     party,
+    gstRegistrationId,
     seller: sellerAddress(company, tenant.name),
     billTo,
     shipTo,
@@ -366,6 +375,7 @@ export const invoiceCommand = defineCommand<InvoiceInput>({
       date: input.date,
       source: { type: 'sales_invoice', id },
       narration: input.notes,
+      gstRegistrationId: invoice.gstRegistrationId,
       lines: [
         { account: 'receivables', partyId, debit: invoice.total },
         { account: 'sales', credit: invoice.goodsTotal },
@@ -379,7 +389,12 @@ export const invoiceCommand = defineCommand<InvoiceInput>({
       openItems: [{ partyId, side: 'receivable', reference: null, date: input.date, dueDate: input.dueDate, amount: invoice.total }],
     });
     await plan.save({ type: 'sales_invoice', id }, input.date, journalId);
-    const { formatted } = await issueNumber(tx, tenantId, { type: 'sales_invoice', id, date: input.date });
+    const { formatted } = await issueNumber(tx, tenantId, {
+      type: 'sales_invoice',
+      id,
+      date: input.date,
+      gstRegistrationId: invoice.gstRegistrationId,
+    });
     if (invoice.rules) await reportInvoice(ctx, { id, number: formatted, input, invoice, rules: invoice.rules });
     return { id, number: formatted };
   },
@@ -396,6 +411,7 @@ async function reportInvoice(
     type: 'sales_invoice',
     id,
     date: input.date,
+    gstRegistrationId: invoice.gstRegistrationId,
     party: { id: party.id, name: party.name, gstin: party.gstin, treatment: party.gstTreatment },
     placeOfSupply: invoice.place,
     interState: invoice.otherState,

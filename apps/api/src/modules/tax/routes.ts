@@ -12,6 +12,7 @@ import {
   inputMatchQuerySchema,
   itemRatePageSchema,
   itemRateQuerySchema,
+  ofGstinQuerySchema,
   setItemRatesSchema,
   setoffSchema,
   taxDuesSchema,
@@ -66,7 +67,7 @@ export const taxRoutes: RouteInfo[] = [
     permission: 'gst.view',
     query: gstMonthQuerySchema,
     response: gstMonthSchema,
-    handler: ({ query, ...ctx }) => gstMonth(ctx, query.month),
+    handler: ({ query, ...ctx }) => gstMonth(ctx, query),
   }),
   companyRoute(loadPermissions, {
     method: 'get',
@@ -76,7 +77,7 @@ export const taxRoutes: RouteInfo[] = [
     query: gstMonthQuerySchema,
     response: downloadSchema,
     download: { contentType: XLSX },
-    handler: ({ query, ...ctx }) => exportGstMonth(ctx, query.month),
+    handler: ({ query, ...ctx }) => exportGstMonth(ctx, query),
   }),
   companyRoute(loadPermissions, {
     method: 'post',
@@ -86,7 +87,7 @@ export const taxRoutes: RouteInfo[] = [
     body: setoffSchema,
     response: createdSchema,
     status: 201,
-    handler: ({ body, ...ctx }) => postSetoff(ctx, body.month),
+    handler: ({ body, ...ctx }) => postSetoff(ctx, body),
   }),
   companyRoute(loadPermissions, {
     method: 'post',
@@ -103,8 +104,9 @@ export const taxRoutes: RouteInfo[] = [
     path: `${C}/tax-dues`,
     summary: 'What is owed to the government now',
     permission: 'gst.view',
+    query: ofGstinQuerySchema,
     response: taxDuesSchema,
-    handler: (ctx) => taxDues(ctx),
+    handler: ({ query, ...ctx }) => taxDues(ctx, query.gstRegistrationId),
   }),
   companyRoute(loadPermissions, {
     method: 'get',

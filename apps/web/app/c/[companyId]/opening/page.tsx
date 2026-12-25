@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import { type FormEvent, useState } from 'react';
 import { useCompany } from '../../../../components/company.tsx';
 import { SelectField, TextField, useForm } from '../../../../components/form.tsx';
+import { GstinField, useGstins } from '../../../../components/gstins.tsx';
 import { EMPTY_LINE, filledLines, LineEditor } from '../../../../components/journal.tsx';
 import { PartyField, type Picked } from '../../../../components/pickers.tsx';
 import { Done, ErrorNote, Loading } from '../../../../components/ui.tsx';
@@ -121,6 +122,8 @@ function OpeningForm({ onDone }: { onDone: () => void }) {
   const accounts = useLoad<Account[]>(`${path}/accounts`);
   const { busy, error, run } = useChange();
   const { values, set, wrong, check } = useForm({ lines: [EMPTY_LINE, EMPTY_LINE, EMPTY_LINE], bills: [] as Bill[] });
+  const gstins = useGstins();
+  const [gstRegistrationId, setRegistration] = useState<string | null>(null);
   const usable = (accounts.data ?? []).filter(
     (a) => a.isActive && !a.needsParty && a.role !== 'inventory' && a.role !== 'opening_difference',
   );
@@ -129,6 +132,7 @@ function OpeningForm({ onDone }: { onDone: () => void }) {
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     const input = {
+      gstRegistrationId,
       lines: filledLines(values.lines),
       bills: values.bills.map(({ party, dueDate, ...bill }) => ({ ...bill, partyId: party?.id ?? '', dueDate: dueDate || bill.date })),
     };
@@ -139,6 +143,8 @@ function OpeningForm({ onDone }: { onDone: () => void }) {
     <form className="panel stack" noValidate onSubmit={(event) => void submit(event)}>
       <h2>{t('opening.balances')}</h2>
       <p className="muted">{t('opening.stockLater')}</p>
+      <GstinField gstins={gstins} value={gstRegistrationId} onPick={setRegistration} />
+      {gstins.several ? <p className="small muted">{t('gstins.openingHelp')}</p> : null}
       <LineEditor accounts={usable} lines={values.lines} wrong={wrong} onChange={(lines) => set({ lines })} />
       <h2>{t('opening.bills')}</h2>
       <p className="muted">{t('opening.billsHelp')}</p>

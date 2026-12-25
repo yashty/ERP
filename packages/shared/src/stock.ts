@@ -114,7 +114,8 @@ export const createTransferSchema = z
     /** False when the goods are still on the way. */
     received: z.boolean(),
     notes: documentTextSchema(500),
-    lines: z.array(issueLineSchema).min(1).max(200),
+    /** Prices are needed when the two warehouses have different GSTINs: it is then a taxed supply. */
+    lines: z.array(issueLineSchema.extend({ price: priceSchema.nullable().default(null) })).min(1).max(200),
   })
   .refine((t) => t.fromWarehouseId !== t.toWarehouseId, { path: ['toWarehouseId'], message: 'Choose another warehouse' });
 export type TransferInput = z.infer<typeof createTransferSchema>;
@@ -123,7 +124,20 @@ export const transferSchema = z.object({
   from: z.string(),
   to: z.string(),
   receivedDate: dateSchema.nullable(),
-  lines: z.array(z.object(lineHead)),
+  /** For goods sent to another GSTIN: the tax invoice. */
+  supply: z
+    .object({
+      fromGstin: z.string().nullable(),
+      toGstin: z.string().nullable(),
+      goodsTotal: z.string(),
+      cgst: z.string(),
+      sgst: z.string(),
+      igst: z.string(),
+      cess: z.string(),
+      total: z.string(),
+    })
+    .nullable(),
+  lines: z.array(z.object({ ...lineHead, price: z.string().nullable(), amount: z.string().nullable(), gstRate: z.string().nullable() })),
 });
 export type Transfer = z.infer<typeof transferSchema>;
 export const receiveTransferSchema = z.strictObject({ date: dateSchema });

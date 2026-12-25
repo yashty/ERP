@@ -2,10 +2,12 @@
 import { createWarehouseSchema, type Warehouse } from '@erp/shared';
 import { useTranslations } from 'next-intl';
 import { CheckField, StateField, TextField } from '../../../../components/form.tsx';
+import { GstinField, useGstins } from '../../../../components/gstins.tsx';
 import { SimpleSetup } from '../../../../components/simple-setup.tsx';
 
 export default function WarehousesPage() {
   const t = useTranslations();
+  const gstins = useGstins();
   return (
     <SimpleSetup<Warehouse, Omit<Warehouse, 'id' | 'rowVersion'>>
       title={t('nav.warehouses')}
@@ -15,6 +17,7 @@ export default function WarehousesPage() {
       columns={[
         { label: t('fields.city'), cell: (warehouse) => warehouse.city },
         { label: t('fields.stateCode'), cell: (warehouse) => (warehouse.stateCode ? t(`states.${warehouse.stateCode}`) : null) },
+        ...(gstins.several ? [{ label: t('fields.gstin'), cell: ({ gstRegistrationId }: Warehouse) => (gstins.all.find((row) => row.id === gstRegistrationId) ?? gstins.main)?.gstin }] : []),
       ]}
       tags={(warehouse) => (
         <>
@@ -28,12 +31,14 @@ export default function WarehousesPage() {
         city: warehouse?.city ?? null,
         stateCode: warehouse?.stateCode ?? null,
         pincode: warehouse?.pincode ?? null,
+        gstRegistrationId: warehouse?.gstRegistrationId ?? null,
         isDefault: warehouse?.isDefault ?? false,
         isActive: warehouse?.isActive ?? true,
       })}
       fields={({ values, set, wrong }, warehouse) => (
         <>
           <TextField name="name" value={values.name} wrong={wrong.has('name')} onText={(name) => set({ name })} />
+          <GstinField gstins={gstins} value={values.gstRegistrationId} wrong={wrong.has('gstRegistrationId')} onPick={(id) => set({ gstRegistrationId: id ?? gstins.main?.id ?? null })} />
           <TextField name="line1" value={values.line1} wrong={wrong.has('line1')} onText={(line1) => set({ line1 })} />
           <TextField name="city" value={values.city} wrong={wrong.has('city')} onText={(city) => set({ city })} />
           <StateField value={values.stateCode} onPick={(stateCode) => set({ stateCode })} />

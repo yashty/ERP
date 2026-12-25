@@ -19,7 +19,7 @@ import { AppError, notFound } from '../../kernel/errors.ts';
 import { issueNumber } from '../../kernel/numbering.ts';
 import { onRecordCheck, outstanding, type PostLine, postJournalIfAny } from '../accounting/index.ts';
 import { batchFor, chooseBatches, type Move, planStock, undoPosted } from '../inventory/index.ts';
-import { readItemLines, readParty, readWarehouse } from '../masters/index.ts';
+import { chosenRegistration, getCompanyDetails, readItemLines, readParty, readWarehouse, registrationOf } from '../masters/index.ts';
 import { cancelInput, recordInput } from '../tax/index.ts';
 import { usedOfReceipts } from './orders.ts';
 
@@ -194,6 +194,12 @@ async function readBill(ctx: Ctx, input: BillInput) {
     };
   });
 
+  const warehouseIds = [...new Set(lines.flatMap((line) => line.warehouseId ?? []))];
+  const chosen = await chosenRegistration(ctx, input.gstRegistrationId);
+  // Goods tell which of our GSTINs the bill is for. Without goods somebody says so.
+  const gstRegistrationId = warehouseIds.length > 0 ? await registrationOf(ctx, warehouseIds) : chosen;
+  if (input.gstRegistrationId && chosen !== gstRegistrationId) throw new AppError('different_gstins', 'The goods came to another GSTIN');
+
   const goodsTotal = Money.sum(lines.map((line) => line.amount));
   const charges = Money.of(input.charges);
   const gst = Money.sum(GST_PARTS.map((part) => Money.of(input[part])));
@@ -225,7 +231,7 @@ async function readBill(ctx: Ctx, input: BillInput) {
   }
   const costs = lines.map((_, index) => (bases[index] ?? Money.ZERO).plus(gstShares[index] ?? Money.ZERO));
   const freight = (chargesInStock ? Money.ZERO : charges).plus(gstShares[lines.length] ?? Money.ZERO);
-  return { party, lines, costs, freight, goodsTotal, gst, roundOff, total, tds };
+  return { party, gstRegistrationId, lines, costs, freight, goodsTotal, gst, roundOff, total, tds };
 }
 
 /** How far the bill is from what the goods were received at. */
@@ -262,6 +268,7 @@ export const billCommand = defineCommand<BillInput>({
         tenantId,
         partyId: input.partyId,
         warehouseId: input.warehouseId,
+        gstRegistrationId: bill.gstRegistrationId,
         supplierNumber: input.supplierNumber,
         billDate: toDate(input.billDate),
         financialYear: financialYearOf(input.billDate),
@@ -334,6 +341,7 @@ export const billCommand = defineCommand<BillInput>({
       date: input.date,
       source: { type: 'supplier_bill', id },
       narration: input.notes,
+      gstRegistrationId: bill.gstRegistrationId,
       lines,
       openItems: [
         {
@@ -351,7 +359,8 @@ export const billCommand = defineCommand<BillInput>({
       await recordInput(ctx, {
         type: 'supplier_bill',
         id,
-        partyId,
+        gstRegistrationId: bill.gstRegistrationId,
+        from: { partyId },
         number: input.supplierNumber,
         date: input.billDate,
         taxable: bill.goodsTotal.plus(Money.of(input.charges)),
@@ -438,6 +447,7 @@ export async function getBill(ctx: Ctx, id: string): Promise<Bill> {
     partyId: row.partyId,
     party: row.party.name,
     supplierNumber: row.supplierNumber,
+    ownGstin: (await getCompanyDetails(tx, tenantId, row.gstRegistrationId)).gstin,
     billDate: fromDate(row.billDate),
     dueDate: fromDate(row.dueDate),
     goodsTotal: row.goodsTotal.toFixed(2),
@@ -591,6 +601,7 @@ export async function createReturn(ctx: Ctx, input: PurchaseReturnInput): Promis
   });
   const [warehouseId, ...others] = [...new Set(lines.map((line) => line.source.warehouseId))];
   if (!warehouseId || others.length > 0) throw invalid('lines', 'Return goods of one warehouse at a time');
+  const gstRegistrationId = await registrationOf(ctx, [warehouseId]);
   const goodsTotal = Money.sum(lines.map((line) => line.amount));
   const total = goodsTotal.plus(reverseCharge ? Money.ZERO : gst);
   await tx.purchaseReturn.create({
@@ -654,6 +665,7 @@ export async function createReturn(ctx: Ctx, input: PurchaseReturnInput): Promis
     date: input.date,
     source: { type: 'purchase_return', id },
     narration: input.reason,
+    gstRegistrationId,
     lines: [
       ...plan.lines,
       ...against,
@@ -666,7 +678,8 @@ export async function createReturn(ctx: Ctx, input: PurchaseReturnInput): Promis
     await recordInput(ctx, {
       type: 'purchase_return',
       id,
-      partyId,
+      gstRegistrationId,
+      from: { partyId },
       number: null,
       date: input.date,
       taxable: goodsTotal,

@@ -50,6 +50,9 @@ import {
   updateUnitSchema,
   updateWarehouseSchema,
   warehouseSchema,
+  createRegistrationSchema,
+  registrationSchema,
+  updateRegistrationSchema,
 } from '@erp/shared';
 import { z } from 'zod';
 import { companyRoute, downloadSchema, type RouteInfo } from '../../kernel/http.ts';
@@ -62,6 +65,7 @@ import { createParty, getParty, listParties, updateParty } from './parties.ts';
 import { search } from './search.ts';
 import { createGroup, createPriceList, createUnit, createWarehouse, getCompanyDetails, listGroups, listPriceLists, listPrices, listUnits, listWarehouses, removePrice, setPrice, updateCompanyDetails, updateGroup, updatePriceList, updateUnit, updateWarehouse } from './setup.ts';
 import { createRoute, createSalesperson, listLogins, listRoutes, listSalespeople, updateRoute, updateSalesperson } from './salespeople.ts';
+import { createRegistration, listRegistrations, updateRegistration } from './registrations.ts';
 import { createScheme, listSchemes, previewSchemes, updateScheme } from './schemes.ts';
 
 const done = z.object({ ok: z.literal(true) });
@@ -87,6 +91,34 @@ export const mastersRoutes: RouteInfo[] = [
     body: updateCompanyDetailsSchema,
     response: companyDetailsSchema,
     handler: ({ tx, tenantId, actor, body }) => updateCompanyDetails(tx, tenantId, actor, body),
+  }),
+  companyRoute(loadPermissions, {
+    method: 'get',
+    path: '/companies/{companyId}/gst-registrations',
+    summary: 'All GSTINs of the company, the main one first',
+    permission: ['company.view', 'items.view', 'gst.view'],
+    response: z.array(registrationSchema),
+    handler: ({ tx, tenantId }) => listRegistrations(tx, tenantId),
+  }),
+  companyRoute(loadPermissions, {
+    method: 'post',
+    path: '/companies/{companyId}/gst-registrations',
+    summary: 'Add a GSTIN of another state or place',
+    permission: 'company.manage',
+    body: createRegistrationSchema,
+    response: registrationSchema,
+    status: 201,
+    handler: ({ tx, tenantId, actor, body }) => createRegistration(tx, tenantId, actor, body),
+  }),
+  companyRoute(loadPermissions, {
+    method: 'put',
+    path: '/companies/{companyId}/gst-registrations/{registrationId}',
+    summary: 'Change such a GSTIN',
+    permission: 'company.manage',
+    params: z.object({ registrationId: z.uuid() }),
+    body: updateRegistrationSchema,
+    response: registrationSchema,
+    handler: ({ tx, tenantId, params, body }) => updateRegistration(tx, tenantId, params.registrationId, body),
   }),
   companyRoute(loadPermissions, {
     method: 'get',

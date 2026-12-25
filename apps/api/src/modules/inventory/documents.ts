@@ -7,17 +7,19 @@ import {
   INCOMING_REASONS,
   lineAmount,
   Money,
+  type PrintAddress,
   type Transfer,
   type TransferInput,
 } from '@erp/shared';
 import { v7 as uuidv7 } from 'uuid';
 import { defineCommand } from '../../kernel/approvals.ts';
 import { type Ctx, fromDate, invalid, toDate } from '../../kernel/context.ts';
+import type { Prisma } from '../../kernel/db.ts';
 import { headOf, listDocuments, lockDocument, plain, sql } from '../../kernel/documents.ts';
 import { AppError, notFound } from '../../kernel/errors.ts';
 import { issueNumber } from '../../kernel/numbering.ts';
 import { type AccountRole, lockOpenPeriod, openingStatus, type PostLine, postJournalIfAny, reverseJournal } from '../accounting/index.ts';
-import { readItemLines, readWarehouse } from '../masters/index.ts';
+import { type ItemLine, readItemLines, readWarehouse, registrationOf } from '../masters/index.ts';
 import { batchFor, type BatchInput, chooseBatches, type Move, movesToUndo, planStock } from './ledger.ts';
 
 // Transfers ---------------------------------------------------------------------------
@@ -46,12 +48,39 @@ async function carry(ctx: Ctx, moves: readonly Move[], toWarehouseId: string, id
   await arrive.save({ type: 'stock_transfer', id }, date, null);
 }
 
+type LineColumns = Prisma.StockTransferLineCreateManyInput;
+/** Goods that go to another GSTIN of the company are a supply. What it needs is worked out before anything is written. */
+export interface BranchSupply {
+  document: Pick<
+    Prisma.StockTransferUncheckedCreateInput,
+    'ruleSet' | 'seller' | 'billTo' | 'placeOfSupply' | 'goodsTotal' | 'cgst' | 'sgst' | 'igst' | 'cess' | 'total'
+  >;
+  lines: Pick<LineColumns, 'hsnCode' | 'price' | 'amount' | 'treatment' | 'gstRate' | 'cessRate' | 'cgst' | 'sgst' | 'igst' | 'cess'>[];
+  /** Posts the tax and gives the invoice its number. */
+  post: (id: string) => Promise<string>;
+}
+interface BranchSupplies {
+  read: (ctx: Ctx, input: TransferInput, lines: readonly ItemLine[], places: { from: string | null; to: string | null }) => Promise<BranchSupply>;
+  cancel: (ctx: Ctx, transfer: { id: string; date: string }, cancel: { date: string; reason: string }) => Promise<void>;
+}
+let branchSupplies: BranchSupplies | undefined;
+/** Tax invoices belong to sales, and this module may not depend on it. */
+export const onBranchSupply = (supplies: BranchSupplies): void => {
+  branchSupplies = supplies;
+};
+function supplies(): BranchSupplies {
+  if (!branchSupplies) throw new Error('Nothing handles transfers between GSTINs');
+  return branchSupplies;
+}
+
 export async function createTransfer(ctx: Ctx, input: TransferInput): Promise<{ id: string; number: string }> {
   const { tx, tenantId, actor } = ctx;
   const from = await readWarehouse(ctx, input.fromWarehouseId, 'fromWarehouseId');
   const to = await readWarehouse(ctx, input.toWarehouseId, 'toWarehouseId');
   await lockOpenPeriod(ctx, input.date);
   const lines = await readItemLines(ctx, input.lines, { stocked: true });
+  const places = { from: await registrationOf(ctx, [from.id]), to: await registrationOf(ctx, [to.id]) };
+  const supply = places.from === places.to ? null : await supplies().read(ctx, input, lines, places);
   const id = uuidv7();
   await tx.stockTransfer.create({
     data: {
@@ -62,6 +91,7 @@ export async function createTransfer(ctx: Ctx, input: TransferInput): Promise<{ 
       transferDate: toDate(input.date),
       receivedDate: input.received ? toDate(input.date) : null,
       notes: input.notes,
+      ...supply?.document,
       createdBy: actor.userId,
     },
   });
@@ -75,6 +105,7 @@ export async function createTransfer(ctx: Ctx, input: TransferInput): Promise<{ 
     unitId: line.unitId,
     unitQuantity: line.unitQuantity,
     quantity: line.quantity,
+    ...supply?.lines[index],
   }));
   await tx.stockTransferLine.createMany({ data: rows });
   const moves = await chooseBatches(
@@ -90,6 +121,8 @@ export async function createTransfer(ctx: Ctx, input: TransferInput): Promise<{ 
     input.date,
   );
   await carry(ctx, moves, input.received ? to.id : await transitPlace(ctx), id, input.date);
+  // The tax invoice has a number of its own kind, and the transfer goes by that number.
+  if (supply) return { id, number: await supply.post(id) };
   const { formatted } = await issueNumber(tx, tenantId, { type: 'stock_transfer', id, date: input.date });
   return { id, number: formatted };
 }
@@ -124,13 +157,15 @@ export async function receiveTransfer(ctx: Ctx, id: string, date: string): Promi
 }
 
 /** Goods still on the way go back. After they arrive, send them back with another transfer. */
-export async function cancelTransfer(ctx: Ctx, id: string, date: string): Promise<void> {
+export async function cancelTransfer(ctx: Ctx, id: string, input: { date: string; reason: string }): Promise<void> {
   const { tx, tenantId } = ctx;
+  const { date } = input;
   await lockDocument(ctx, 'stock_transfer', id);
   const transfer = await tx.stockTransfer.findUniqueOrThrow({ where: { tenantId_id: { tenantId, id } } });
   if (transfer.receivedDate) throw new AppError('has_later_documents', 'These goods have arrived');
   if (date < fromDate(transfer.transferDate)) throw invalid('date', 'Before the original date');
   await lockOpenPeriod(ctx, date);
+  if (transfer.ruleSet) await supplies().cancel(ctx, { id, date: fromDate(transfer.transferDate) }, input);
   const plan = await planStock(ctx, await movesToUndo(ctx, { type: 'stock_transfer', id }));
   if (!plan.total.isZero()) throw new AppError('not_enough_stock', 'Not enough stock');
   await plan.save({ type: 'stock_transfer', id }, date, null);
@@ -145,7 +180,7 @@ export const listTransfers = (ctx: Ctx, query: DocumentQuery) =>
     ctx,
     query,
     sql`SELECT t.id, NULL::uuid AS party_id, t.transfer_date AS date, f.name || ' → ' || o.name AS name, t.notes AS reference,
-        NULL::numeric AS total,
+        t.total,
         CASE WHEN t.is_cancelled THEN 'cancelled' WHEN t.received_date IS NULL THEN 'sent' ELSE 'received' END AS state
       FROM stock_transfer t
       JOIN warehouse f ON f.tenant_id = t.tenant_id AND f.id = t.from_warehouse_id
@@ -170,6 +205,19 @@ export async function getTransfer(ctx: Ctx, id: string): Promise<Transfer> {
     from: row.fromWarehouse.name,
     to: row.toWarehouse.name,
     receivedDate: row.receivedDate ? fromDate(row.receivedDate) : null,
+    supply:
+      row.goodsTotal && row.total
+        ? {
+            fromGstin: (row.seller as unknown as PrintAddress).gstin,
+            toGstin: (row.billTo as unknown as PrintAddress).gstin,
+            goodsTotal: row.goodsTotal.toFixed(2),
+            cgst: row.cgst.toFixed(2),
+            sgst: row.sgst.toFixed(2),
+            igst: row.igst.toFixed(2),
+            cess: row.cess.toFixed(2),
+            total: row.total.toFixed(2),
+          }
+        : null,
     lines: row.stockTransferLine_transfer.map((line) => ({
       id: line.id,
       itemId: line.itemId,
@@ -178,6 +226,9 @@ export async function getTransfer(ctx: Ctx, id: string): Promise<Transfer> {
       unit: line.unit.code,
       quantity: plain(line.unitQuantity),
       batch: line.batch?.batchNumber ?? null,
+      price: line.price ? plain(line.price) : null,
+      amount: line.amount?.toFixed(2) ?? null,
+      gstRate: line.amount ? plain(line.gstRate) : null,
     })),
   };
 }
@@ -274,6 +325,7 @@ export async function writeAdjustment(
     kind: reason === 'opening' ? 'opening' : 'normal',
     source: { type: 'stock_adjustment', id },
     narration: input.notes,
+    gstRegistrationId: await registrationOf(ctx, [input.warehouseId]),
     lines: [
       ...plan.lines,
       { account: against(true), credit: found },

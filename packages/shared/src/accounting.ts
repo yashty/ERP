@@ -199,6 +199,7 @@ export const JOURNAL_SOURCES = [
   'supplier_bill',
   'purchase_return',
   'stock_adjustment',
+  'stock_transfer',
   'delivery',
   'sales_invoice',
   'credit_note',
@@ -322,7 +323,12 @@ const openingBill = z
   .refine((b) => b.dueDate >= b.date, { path: ['dueDate'], message: 'Due before the bill date' });
 export type OpeningBill = z.infer<typeof openingBill>;
 export const openingBalancesSchema = z
-  .strictObject({ lines: z.array(journalLineInput).max(200), bills: z.array(openingBill).max(200) })
+  .strictObject({
+    lines: z.array(journalLineInput).max(200),
+    bills: z.array(openingBill).max(200),
+    /** Whose GST the GST balances are. Empty: the main GSTIN. */
+    gstRegistrationId: id.nullable().default(null),
+  })
   .refine((o) => o.lines.length + o.bills.length > 0, { path: ['lines'], message: 'Nothing to save' });
 export type OpeningBalances = z.infer<typeof openingBalancesSchema>;
 export const openingStatusSchema = z.object({

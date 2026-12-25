@@ -7,6 +7,7 @@ through account roles.
 ## Principles
 
 - Everything on a row posts in one transaction, or nothing does.
+- Post-dated cheques post nothing until they go to the bank (S-rules for receipts apply then).
 - Quotations, orders, transfers inside one GST registration and stock counts have
   no journal.
 - To undo a posted document, a reversal is posted with debits and credits swapped
@@ -87,7 +88,7 @@ creates the invoice by default, and S3 asks for a reason. See question 5.
 | # | Document | Debit | Credit | Stock |
 |---|---|---|---|---|
 | I1 | Transfer sent and received, same GST registration | none | none | − source, + in transit; then − in transit, + destination |
-| I2 | Transfer to another state's registration | Not in v1 (it is a taxable supply) | | |
+| I2 | Transfer sent to a warehouse of another GSTIN | GST waiting for 2B (receiving GSTIN) | Output GST (sending GSTIN) | as I1, at cost |
 | I3 | Adjustment, stock found | Inventory at average cost | Stock gain | + quantity |
 | I4 | Adjustment, stock lost, damaged or expired | Stock written off | Inventory at average cost | − quantity |
 | I5 | GST credit reversed on goods in I4 | Stock written off | GST credit reversed | none |

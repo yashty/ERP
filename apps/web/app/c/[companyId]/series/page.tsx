@@ -4,6 +4,7 @@ import {
   type DocumentType,
   financialYearOf,
   formatDocumentNumber,
+  GSTIN_SERIES,
   type NumberSeries,
   SERIES_PREFIX_PATTERN,
   seriesFits,
@@ -12,6 +13,7 @@ import {
 import { useTranslations } from 'next-intl';
 import { type FormEvent, useState } from 'react';
 import { useCompany } from '../../../../components/company.tsx';
+import { type Gstins, GstinField, useGstins } from '../../../../components/gstins.tsx';
 import { Dialog, Done, ErrorNote, Loading } from '../../../../components/ui.tsx';
 import { useChange, useLoad } from '../../../../lib/hooks.ts';
 
@@ -22,6 +24,7 @@ export default function SeriesPage() {
   const [editing, setEditing] = useState<NumberSeries | 'new'>();
   const [saved, setSaved] = useState(false);
   const manage = can('series.manage');
+  const gstins = useGstins();
   if (error) return <ErrorNote error={error} onRetry={reload} />;
   if (!data) return <Loading />;
   const order = (series: NumberSeries) => DOCUMENT_TYPES.indexOf(series.documentType);
@@ -52,7 +55,12 @@ export default function SeriesPage() {
               .toSorted((a, b) => order(a) - order(b))
               .map((series) => (
                 <tr key={series.id}>
-                  <td>{t(`types.${series.documentType}`)}</td>
+                  <td>
+                    {t(`types.${series.documentType}`)}
+                    {series.gstRegistrationId ? (
+                      <span className="small muted block">{gstins.all.find((row) => row.id === series.gstRegistrationId)?.gstin}</span>
+                    ) : null}
+                  </td>
                   <td data-label={t('next')} className="code">
                     {series.nextNumber}
                   </td>
@@ -78,6 +86,7 @@ export default function SeriesPage() {
       </div>
       {editing ? (
         <SeriesDialog
+          gstins={gstins}
           series={editing === 'new' ? undefined : editing}
           onClose={() => setEditing(undefined)}
           onDone={() => {
@@ -93,6 +102,7 @@ export default function SeriesPage() {
 
 function SeriesDialog(props: {
   series: NumberSeries | undefined;
+  gstins: Gstins;
   onClose: () => void;
   onDone: () => void;
 }) {
@@ -101,6 +111,8 @@ function SeriesDialog(props: {
   const { series } = props;
   const { busy, error, run } = useChange();
   const [documentType, setDocumentType] = useState<DocumentType>(series?.documentType ?? 'sales_invoice');
+  const [registration, setRegistration] = useState(series?.gstRegistrationId ?? null);
+  const ofOne = documentType in GSTIN_SERIES;
   const [prefix, setPrefix] = useState(series?.prefix ?? '');
   const [padWidth, setPadWidth] = useState(series?.padWidth ?? 4);
   const [isDefault, setDefault] = useState(series?.isDefault ?? false);
@@ -123,7 +135,7 @@ function SeriesDialog(props: {
           isActive,
           rowVersion: series.rowVersion,
         })
-      : await run('POST', `${path}/number-series`, { ...common, documentType });
+      : await run('POST', `${path}/number-series`, { ...common, documentType, gstRegistrationId: ofOne ? registration : null });
     if (ok) props.onDone();
   };
 
@@ -147,6 +159,7 @@ function SeriesDialog(props: {
             ))}
           </select>
         </label>
+        {ofOne && !series ? <GstinField gstins={props.gstins} value={registration} onPick={setRegistration} /> : null}
         {series?.inUse ? <p className="muted">{t('series.locked')}</p> : null}
         <label className="field">
           {t('series.prefix')}

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { companyAccountSchema } from './billing.ts';
-import { DOCUMENT_TYPES, SERIES_PREFIX_PATTERN, seriesFits } from './numbering.ts';
+import { DOCUMENT_TYPES, GSTIN_SERIES, SERIES_PREFIX_PATTERN, seriesFits } from './numbering.ts';
 import { PERMISSIONS, ROLE_CODES } from './permissions.ts';
 
 /** Request and response shapes shared by the API, its OpenAPI file and the web app. */
@@ -70,6 +70,14 @@ export const ERROR_CODES = [
   'not_enough_stock',
   'not_enough_stock_then',
   'item_in_use',
+  'warehouse_in_use',
+  'registration_in_use',
+  'gstin_taken',
+  'gstin_other_pan',
+  'needs_regular',
+  'different_gstins',
+  'branch_transfer_unconfirmed',
+  'transfer_month_over',
   'quantity_left',
   'free_goods_unconfirmed',
   'buyer_address_missing',
@@ -256,6 +264,8 @@ export const numberSeriesSchema = z.object({
   padWidth: z.number().int(),
   isDefault: z.boolean(),
   isActive: z.boolean(),
+  /** Only for documents of this GSTIN. Empty: for all others. */
+  gstRegistrationId: id.nullable(),
   inUse: z.boolean(),
   nextNumber: z.string(),
   rowVersion: z.number().int(),
@@ -269,7 +279,8 @@ const fits = {
   options: { path: ['prefix'], message: 'Document numbers can have at most 16 characters' },
 };
 export const createNumberSeriesSchema = z
-  .strictObject({ documentType: z.enum(DOCUMENT_TYPES), prefix, padWidth, isDefault: z.boolean() })
+  .strictObject({ documentType: z.enum(DOCUMENT_TYPES), prefix, padWidth, isDefault: z.boolean(), gstRegistrationId: id.nullable().default(null) })
+  .refine((s) => s.gstRegistrationId === null || s.documentType in GSTIN_SERIES, { path: ['gstRegistrationId'] })
   .refine(fits.check, fits.options);
 export const updateNumberSeriesSchema = z
   .strictObject({

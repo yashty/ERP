@@ -22,6 +22,7 @@ import { type Permissions, requirePermission } from './common.ts';
 import { readSheet, writeSheet } from './excel.ts';
 import { updateItem } from './items.ts';
 import { creditData, updateParty } from './parties.ts';
+import { chosenRegistration } from './registrations.ts';
 import { extensionFor, type PlannedRow, planRows, type Values, valuesOf } from './plan.ts';
 
 /**
@@ -49,7 +50,7 @@ export async function uploadImport(
   tenantId: string,
   actor: Actor,
   permissions: Permissions,
-  input: { kind: ImportKind; fileName: string; file: Buffer },
+  input: { kind: ImportKind; fileName: string; gstRegistrationId?: string | undefined; file: Buffer },
 ): Promise<ImportJob> {
   requirePermission(permissions, manageRight(input.kind));
   if (input.kind === 'gstr2b') await assertPaid(tx, tenantId, 'gst_matching');
@@ -63,6 +64,7 @@ export async function uploadImport(
       createdBy: actor.userId,
       kind: input.kind,
       fileName: input.fileName,
+      gstRegistrationId: await chosenRegistration({ tx, tenantId }, input.gstRegistrationId),
       headers,
       mapping: Object.fromEntries(Object.entries(guess).filter(([c]) => allowed.includes(c as ImportColumn))),
     },
@@ -330,7 +332,7 @@ export async function runImport(
   }
   const { counts } = await getImport(tx, tenantId, permissions, id);
   const others = planned.flatMap((row) => (row.write?.kind === 'other' ? [row.write.input] : []));
-  if (others.length > 0) await extensionFor(job.kind as ImportKind).write(tx, tenantId, actor, permissions, others);
+  if (others.length > 0) await extensionFor(job.kind as ImportKind).write(tx, tenantId, actor, permissions, others, job);
   await writeRows(tx, tenantId, actor, permissions, planned);
   await tx.importRow.deleteMany({ where: { tenantId, jobId: id } });
   await tx.importJob.update({ where, data: { status: 'done', result: counts } });

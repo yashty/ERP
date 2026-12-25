@@ -1,15 +1,14 @@
 'use client';
-import { type EDocument, GST_PARTS, type SalesInvoice } from '@erp/shared';
+import { GST_PARTS, type SalesInvoice } from '@erp/shared';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useState } from 'react';
 import { useCompany } from '../../../../components/company.tsx';
 import { CancelDocument, DocumentDialog, DocumentPage, ItemName, LinesTable, Totals } from '../../../../components/documents.tsx';
 import { useSavedMessage } from '../../../../components/purchases.tsx';
-import { EDocumentStatus, EWayBillDialog, NoteDialog, ShareButtons } from '../../../../components/sales.tsx';
+import { EDocuments, EWayBillDialog, NoteDialog, ShareButtons } from '../../../../components/sales.tsx';
 import { VoucherDialog } from '../../../../components/voucher.tsx';
 import { rupees, useFormat } from '../../../../lib/format.ts';
-import { useLoad } from '../../../../lib/hooks.ts';
 
 export default function InvoicesPage() {
   const t = useTranslations();
@@ -87,7 +86,7 @@ function View({ id, onClose, onDone }: { id: string; onClose: () => void; onDone
               ]}
             />
             {invoice.profit !== null && live ? <p className="small muted">{t('sales.profit', { amount: rupees(invoice.profit) })}</p> : null}
-            <EDocuments invoiceId={id} />
+            <EDocuments sourceId={id} />
             <div className="row">
               {live && invoice.outstanding !== '0.00' && (can('receipts.create') || can('receipts.post')) ? (
                 <button type="button" className="primary" onClick={() => setTask({ kind: 'receive', invoice })}>
@@ -111,21 +110,5 @@ function View({ id, onClose, onDone }: { id: string; onClose: () => void; onDone
         );
       }}
     </DocumentDialog>
-  );
-}
-
-function EDocuments({ invoiceId }: { invoiceId: string }) {
-  const t = useTranslations('eDocuments');
-  const { path } = useCompany();
-  const { data } = useLoad<EDocument[]>(`${path}/e-documents?sourceId=${invoiceId}`);
-  if (!data?.length) return null;
-  return (
-    <ul className="list">
-      {data.map((document) => (
-        <li key={document.id}>
-          {t(`kinds.${document.kind}`)} <EDocumentStatus document={document} />
-        </li>
-      ))}
-    </ul>
   );
 }
