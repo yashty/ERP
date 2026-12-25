@@ -10,6 +10,7 @@ import { emit } from '../../kernel/outbox.ts';
 import { assignRoles } from './members.ts';
 
 const VALID_DAYS = 7;
+const NIL = '00000000-0000-0000-0000-000000000000';
 
 /**
  * The link's secret is computed from the invitation id, so it is never stored: not in the
@@ -95,6 +96,21 @@ export async function cancelInvitation(tx: Tx, tenantId: string, id: string): Pr
     data: { status: 'cancelled' },
   });
   if (count === 0) throw notFound();
+}
+
+/** Whether this link still invites this address, asked before the person has an account. */
+export async function isInvited(token: string, email: string): Promise<boolean> {
+  let ids: ReturnType<typeof readToken>;
+  try {
+    ids = readToken(token);
+  } catch {
+    return false;
+  }
+  const { tenantId, invitationId } = ids;
+  return withTenant(tenantId, { userId: NIL }, async (tx) => {
+    const where = { tenantId, id: invitationId, email, status: 'pending', expiresAt: { gt: new Date() } };
+    return (await tx.invitation.count({ where })) > 0;
+  });
 }
 
 export async function acceptInvitation(actor: Actor, token: string) {

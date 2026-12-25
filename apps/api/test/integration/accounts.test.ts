@@ -273,3 +273,48 @@ describe('privacy', () => {
     expect(results.filter((status) => status === 200)).toHaveLength(20);
   });
 });
+
+describe('during a pilot', () => {
+  const chosen = newEmail();
+  beforeAll(() => void (config.SIGN_UP_EMAILS = [chosen]));
+  afterAll(() => void (config.SIGN_UP_EMAILS = []));
+  const started = async (cookie: string) => {
+    const csrf = (await readSession(cookie.split('=')[1] ?? ''))?.csrfToken ?? '';
+    return errorCode(await request(app).post('/api/v1/companies').set('Cookie', cookie).set('X-CSRF-Token', csrf).set('Idempotency-Key', randomUUID()).send({ name: 'Pilot Traders' }));
+  };
+
+  it('only chosen people open an account and a company, and a stranger learns nothing on the screen', async () => {
+    await signUp(chosen).expect(200);
+    expect(await started(cookieOf(await setPassword(lastToken(chosen)).expect(200)))).toBeUndefined();
+    const stranger = newEmail();
+    const answer = await signUp(stranger).expect(200);
+    expect(answer.body).toEqual((await signUp(chosen).expect(200)).body);
+    expect(lastToken(stranger)).toBe('none');
+    expect(mailsTo(stranger).at(-1)).toContain('a few companies first');
+  });
+
+  it('an invited colleague gets an account, but no company of their own', async () => {
+    const company = await Company.create().catch(() => undefined);
+    expect(company).toBeUndefined();
+    config.SIGN_UP_EMAILS = [];
+    const own = await Company.create();
+    config.SIGN_UP_EMAILS = [chosen];
+    const email = newEmail();
+    const { id } = await own.send<{ id: string }>('post', 'invitations', { email, roles: ['sales'] });
+    const invitation = invitationToken(own.id, id);
+    const ask = (to: string, token: string) => post('sign-up', { ...common, email: to, name: 'Asha Kumar', privacyVersion: PRIVACY_VERSION, invitation: token }).expect(200);
+    const other = newEmail();
+    await ask(other, invitation);
+    await ask(email, `${invitation}x`);
+    expect([lastToken(other), lastToken(email)]).toEqual(['none', 'none']);
+    await ask(email, invitation);
+    const cookie = cookieOf(await setPassword(lastToken(email)).expect(200));
+    expect(await started(cookie)).toBe('sign_up_closed');
+    await own.send('delete', `invitations/${id}`);
+    const late = newEmail();
+    const second = await own.send<{ id: string }>('post', 'invitations', { email: late, roles: ['sales'] });
+    await own.send('delete', `invitations/${second.id}`);
+    await ask(late, invitationToken(own.id, second.id));
+    expect(lastToken(late)).toBe('none');
+  });
+});

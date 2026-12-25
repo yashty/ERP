@@ -6,8 +6,9 @@ import { useEffect, useState } from 'react';
 import { ErrorNote, Loading } from '../../components/ui.tsx';
 import { setCsrfToken, authUrl } from '../../lib/api.ts';
 import { useChange, useLoad } from '../../lib/hooks.ts';
+import { INVITATION } from '../../lib/invitation.ts';
 
-const STORE = 'invitation';
+const STORE = INVITATION;
 
 export default function InvitePage() {
   const t = useTranslations();

@@ -37,7 +37,7 @@ import { limitRate } from '../../kernel/rate-limit.ts';
 import { reportError } from '../../kernel/report-error.ts';
 import type { SessionData } from '../../kernel/session.ts';
 import { activeAccess } from '../../kernel/support.ts';
-import { forgotPassword, setPassword, signIn, signOut, signUp } from './accounts.ts';
+import { assertMayStart, forgotPassword, setPassword, signIn, signOut, signUp } from './accounts.ts';
 import { createCompany, getCompany, renameCompany } from './companies.ts';
 import { acceptInvitation, cancelInvitation, invite, listInvitations } from './invitations.ts';
 import { changeRoles, listMembers, loadPermissions, removeMember } from './members.ts';
@@ -255,6 +255,7 @@ export const identityRoutes: RouteInfo[] = [
     status: 201,
     handler: async ({ actor, body, idempotencyKey }) => {
       await limitRate(`create-company:${actor.userId}`, 20, 3600);
+      await assertMayStart(actor);
       return createCompany(actor, body.name, idempotencyKey);
     },
   }),

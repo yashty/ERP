@@ -3,6 +3,7 @@ import { PRIVACY_VERSION } from '@erp/shared';
 import { useTranslations } from 'next-intl';
 import { type FormEvent, useState } from 'react';
 import { useChange } from '../lib/hooks.ts';
+import { INVITATION } from '../lib/invitation.ts';
 import { AuthLink, AuthPage, useAppLocale, useReturnTo } from './auth.tsx';
 import { Done, ErrorNote } from './ui.tsx';
 
@@ -19,7 +20,8 @@ export function EmailLinkForm({ kind }: { kind: 'sign-up' | 'forgot-password' })
   const signUp = kind === 'sign-up';
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    const body = { email, locale, returnTo, ...(signUp ? { name, privacyVersion: PRIVACY_VERSION } : {}) };
+    const invitation = localStorage.getItem(INVITATION);
+    const body = { email, locale, returnTo, ...(signUp ? { name, privacyVersion: PRIVACY_VERSION, ...(invitation ? { invitation } : {}) } : {}) };
     if (await run('POST', `/auth/${kind}`, body)) setSentTo(email);
   };
   return (

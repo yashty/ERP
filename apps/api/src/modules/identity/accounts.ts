@@ -3,7 +3,7 @@ import type { Locale } from '@erp/shared';
 import type { Request, Response } from 'express';
 import { z } from 'zod';
 import { config } from '../../kernel/config.ts';
-import { withLoginEmail, withUser } from '../../kernel/db.ts';
+import { type Actor, withLoginEmail, withUser } from '../../kernel/db.ts';
 import { AppError } from '../../kernel/errors.ts';
 import { logger } from '../../kernel/logger.ts';
 import { sendMail } from '../../kernel/mail.ts';
@@ -20,6 +20,7 @@ import {
   type SessionData,
   setSessionCookie,
 } from '../../kernel/session.ts';
+import { isInvited } from './invitations.ts';
 import { checkSecondStep, hasSecondStep } from './second-step.ts';
 
 /**
@@ -60,11 +61,24 @@ interface LinkRequest {
 
 const limitLinks = (email: string) => limitRate(`link:${email}`, 5, 3600);
 
+/** During a pilot only the chosen people may start a company. */
+const mayStart = (email: string) => config.SIGN_UP_EMAILS.length === 0 || config.SIGN_UP_EMAILS.includes(email);
+
+export async function assertMayStart(actor: Actor): Promise<void> {
+  const user = await withUser(actor, (tx) => tx.appUser.findUniqueOrThrow({ where: { id: actor.userId } }));
+  if (!mayStart(user.email)) throw new AppError('sign_up_closed', 'New companies are not open to everyone yet');
+}
+
 /** The answer is the same whether or not the account exists; only the email differs. */
-export async function signUp(request: LinkRequest & { name: string; privacyVersion: string }): Promise<void> {
-  const { email, name, locale, returnTo, privacyVersion } = request;
+export async function signUp(
+  request: LinkRequest & { name: string; privacyVersion: string; invitation?: string | undefined },
+): Promise<void> {
+  const { email, name, locale, returnTo, privacyVersion, invitation } = request;
   await limitLinks(email);
   const user = await findUser(email);
+  if (!user && !mayStart(email) && !(invitation && (await isInvited(invitation, email)))) {
+    return sendMail({ to: email, ...MAIL[locale].closed('') });
+  }
   const link = await createLink({ email, locale, returnTo, ...(user ? {} : { name, privacyVersion }) });
   await sendMail({ to: email, ...MAIL[locale][user ? 'existing' : 'welcome'](link) });
 }
@@ -172,7 +186,7 @@ export async function signOut(req: Request, res: Response): Promise<void> {
 }
 
 type Template = (link: string) => { subject: string; text: string };
-const MAIL: Record<Locale, Record<'welcome' | 'existing' | 'reset' | 'unknown', Template>> = {
+const MAIL: Record<Locale, Record<'welcome' | 'existing' | 'reset' | 'closed' | 'unknown', Template>> = {
   en: {
     welcome: (link) => ({
       subject: 'Finish creating your ERP account',
@@ -185,6 +199,10 @@ const MAIL: Record<Locale, Record<'welcome' | 'existing' | 'reset' | 'unknown', 
     reset: (link) => ({
       subject: 'Set a new ERP password',
       text: `Open this link to choose a new password:\n${link}\n\nThe link works once, for ${LINK_MINUTES} minutes. If you did not ask for this, you can ignore it: your password has not changed.\n`,
+    }),
+    closed: () => ({
+      subject: 'ERP is not open to everyone yet',
+      text: `Someone, probably you, tried to create an account with this email. ERP is being tried by a few companies first, so no account was made.\n\nDoes your company use it already? Ask the owner for an invitation, and open the link in that email. If this was not you, you can ignore it.\n`,
     }),
     unknown: (link) => ({
       subject: 'No ERP account for this email',
@@ -203,6 +221,10 @@ const MAIL: Record<Locale, Record<'welcome' | 'existing' | 'reset' | 'unknown', 
     reset: (link) => ({
       subject: 'नया ERP पासवर्ड बनाएँ',
       text: `नया पासवर्ड चुनने के लिए यह लिंक खोलें:\n${link}\n\nलिंक एक ही बार और ${LINK_MINUTES} मिनट तक चलेगा। अगर यह आपने नहीं माँगा, तो इसे अनदेखा करें: आपका पासवर्ड नहीं बदला है।\n`,
+    }),
+    closed: () => ({
+      subject: 'ERP अभी सबके लिए खुला नहीं है',
+      text: `किसी ने, शायद आपने, इस ईमेल से खाता बनाने की कोशिश की। ERP को अभी कुछ ही कंपनियाँ आज़मा रही हैं, इसलिए खाता नहीं बना।\n\nक्या आपकी कंपनी इसे इस्तेमाल करती है? मालिक से निमंत्रण माँगें और उस ईमेल का लिंक खोलें। अगर यह आप नहीं थे, तो इसे अनदेखा करें।\n`,
     }),
     unknown: (link) => ({
       subject: 'इस ईमेल का कोई ERP खाता नहीं है',

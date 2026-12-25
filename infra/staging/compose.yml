@@ -1,4 +1,4 @@
-# The whole program on one server, for staging. Start it with staging.sh, which fills in the settings.
+# The whole program on one server, for staging or for the pilot. Start it with staging.sh, which fills in the settings.
 # Only Caddy is open to the internet. See docs/staging.md.
 name: erp-staging
 
@@ -16,7 +16,7 @@ x-api: &api
 
 x-settings: &settings
   NODE_ENV: production
-  SENTRY_ENVIRONMENT: staging
+  SENTRY_ENVIRONMENT: ${KIND:-staging}
   SENTRY_DSN: ${SENTRY_DSN:-}
   # Only Caddy: the web app hands its header on unchanged. With one proxy more in front, this is 2.
   TRUST_PROXY_HOPS: "1"
@@ -28,6 +28,7 @@ x-settings: &settings
   DATA_KEY: ${DATA_KEY}
   SMTP_URL: ${SMTP_URL:-smtp://mailpit:1025}
   MAIL_FROM: ${MAIL_FROM:-ERP staging <no-reply@${DOMAIN}>}
+  SIGN_UP_EMAILS: ${SIGN_UP_EMAILS:-}
   E_DOCUMENT_PROVIDER: none
   LEAKED_PASSWORD_CHECK: "on"
   BILLING_PROVIDER: ${BILLING_PROVIDER:-none}
@@ -139,7 +140,7 @@ services:
       interval: 3s
       retries: 40
 
-  # A full copy every night at about 2 in India, kept for a week.
+  # A full copy every night at about 2 in India, kept for a week. offsite.sh takes them to another machine.
   backup:
     <<: *postgres
     user: postgres
@@ -164,9 +165,10 @@ services:
       interval: 3s
       retries: 40
 
-  # Catches every email, so that nobody outside gets one by mistake. Reach it through SSH only.
+  # Only on staging: catches every email, so that nobody outside gets one by mistake. Reach it through SSH only.
   mailpit:
     <<: *program
+    profiles: [staging]
     image: axllent/mailpit:v1.27
     environment: { MP_DATABASE: /data/mail.db, MP_MAX_MESSAGES: "2000" }
     ports: ["127.0.0.1:8025:8025"]

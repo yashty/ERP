@@ -24,6 +24,7 @@ export const ERROR_CODES = [
   'last_owner',
   'already_member',
   'already_invited',
+  'sign_up_closed',
   'invitation_invalid',
   'invitation_wrong_email',
   'sign_in_failed',
@@ -248,6 +249,8 @@ export const signUpSchema = z.strictObject({
   returnTo: returnPathSchema,
   /** The person ticked the box under this version of the privacy notice. */
   privacyVersion,
+  /** From the link in an invitation. Needed where only invited people may open an account. */
+  invitation: z.string().max(200).optional(),
 });
 export const forgotPasswordSchema = z.strictObject({
   email: emailSchema,

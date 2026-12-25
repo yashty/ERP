@@ -152,7 +152,8 @@
     "code_taken": "Another employee has this code.",
     "not_leaving": "Enter the last day of this person first.",
     "attendance_sheet": "This is not the attendance sheet of this month. Download the sheet here and fill it in.",
-    "office_number_missing": "The UAN or ESI number of these people is missing. Enter it under Staff, then make the file again."
+    "office_number_missing": "The UAN or ESI number of these people is missing. Enter it under Staff, then make the file again.",
+    "sign_up_closed": "New companies are not open to everyone yet. Ask the owner of your company for an invitation."
   },
   "auth": {
     "password": "Password",

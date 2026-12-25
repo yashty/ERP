@@ -26,6 +26,14 @@ const schema = z.object({
   REDIS_URL: z.string(),
   WEB_ORIGIN: z.url(),
   APP_SECRET: z.string().min(32),
+  /**
+   * For a pilot: only these emails, with commas between them, may open an account and make a company. Others need an
+   * invitation from a company. Empty: everyone may.
+   */
+  SIGN_UP_EMAILS: z
+    .string()
+    .default('')
+    .transform((text) => text.toLowerCase().split(/[\s,]+/).filter(Boolean)),
   /** 32 random bytes in base64. Encrypts bank account numbers; losing it loses them. */
   DATA_KEY: z.string().refine((key) => Buffer.from(key, 'base64').length === 32, 'Must be 32 bytes in base64'),
   /** The browser that makes PDF files. Without it, the one that Playwright installed is used. */

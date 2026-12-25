@@ -14,6 +14,7 @@ const STATUS: Record<ErrorCode, number> = {
   last_owner: 409,
   already_member: 409,
   already_invited: 409,
+  sign_up_closed: 403,
   invitation_invalid: 404,
   invitation_wrong_email: 403,
   sign_in_failed: 401,
