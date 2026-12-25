@@ -65,6 +65,7 @@ const QUERIES: Record<string, string> = {
   [`get ${C}/dues`]: '?side=receivable',
   [`get ${C}/dues/export`]: '?side=receivable',
   [`get ${C}/vouchers`]: '?kind=receipt',
+  [`get ${C}/cheques`]: '?direction=received&show=all',
   [`get ${C}/unbilled`]: `?partyId=${NIL}`,
   [`get ${C}/uninvoiced`]: `?partyId=${NIL}`,
   [`get ${C}/sale-price`]: `?itemId=${NIL}`,
@@ -138,6 +139,8 @@ const BODIES: Record<string, object> = {
     kind: 'receipt', date: TODAY, moneyAccountId: NIL, partyId: NIL, accountId: null, mode: 'cash', reference: null,
     amount: '1', narration: null,
   },
+  [`post ${C}/cheques`]: { direction: 'received', partyId: NIL, bankName: null, notes: null, cheques: [{ number: '000001', date: TODAY, amount: '1' }] },
+  [`post ${C}/cheques/{chequeId}/return`]: { reason: 'Taken over' },
   [`post ${C}/advances/allocate`]: { date: TODAY, advanceId: NIL, settlements: SETTLE },
   [`post ${C}/write-offs`]: { date: TODAY, partyId: NIL, settlements: SETTLE, reason: 'Taken over' },
   [`put ${C}/opening/start`]: { booksFrom: '2020-04-01', rowVersion: 1 },
@@ -243,6 +246,7 @@ const TABLES = [
   'open_item',
   'settlement',
   'money_voucher',
+  'post_dated_cheque',
   'party_bank',
   'bank_statement',
   'bank_statement_line',
@@ -352,6 +356,8 @@ beforeAll(async () => {
     reference: 'Secret', amount: '25', narration: null,
   };
   await b.send('post', 'vouchers', receipt);
+  await b.send('post', 'cheques', { direction: 'received', partyId, bankName: 'Secret bank', notes: null, cheques: [{ number: '123456', date: TODAY, amount: '25' }] });
+  const cheque = (await b.get<{ items: { id: string }[] }>('cheques?direction=received')).items[0];
   const before = await b.get<{ booksFrom: string }>('opening');
   const billDate = `${Number(before.booksFrom.slice(0, 4)) - 1}-12-01`;
   await b.send('post', 'opening', {
@@ -448,6 +454,7 @@ beforeAll(async () => {
   await withTenant(companyB, { userId: bob.userId }, (tx) => makeExport(tx, companyB, { exportId: exported.id }, { userId: bob.userId }));
   const pick = async (sql: string) => first(await asTenant<{ id: string }>(companyB, null, sql)).id;
   idsOfB = {
+    chequeId: cheque?.id ?? '',
     photoId: await pick('SELECT id FROM bill_photo'),
     accessId: await pick('SELECT id FROM support_access'),
     accountId: accounts.bank ?? '',

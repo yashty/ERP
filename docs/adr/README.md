@@ -30,3 +30,4 @@
 | [0024](0024-payment-reminders.md) | Payment reminders |
 | [0025](0025-orders-without-internet.md) | Orders without internet |
 | [0026](0026-upi-and-bill-photos.md) | Paying by UPI, and supplier bills from a photo |
+| [0027](0027-post-dated-cheques.md) | Post-dated cheques |

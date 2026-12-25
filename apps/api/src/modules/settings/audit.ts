@@ -90,6 +90,7 @@ export async function listAuditEvents(
       case 'order_link':
       case 'party_bank':
       case 'money_voucher':
+      case 'post_dated_cheque':
       case 'party_address':
         return { name: named.get(value.party_id ?? '') ?? null, role: null };
       case 'accounting_period':

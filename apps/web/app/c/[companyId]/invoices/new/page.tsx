@@ -358,6 +358,7 @@ function Terms({ terms }: { terms: CustomerTerms }) {
       {terms.creditLeft === null ? null : (
         <span className={terms.creditLeft.startsWith('-') ? 'hint-error' : 'muted'}>{t('creditLeft', { amount: rupees(terms.creditLeft) })}</span>
       )}
+      {terms.cheques === '0.00' ? null : <span className="muted">{t('cheques', { amount: rupees(terms.cheques) })}</span>}
     </p>
   );
 }

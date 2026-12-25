@@ -107,7 +107,8 @@
     "no_address": "This customer has no email, or no mobile number for WhatsApp. Add it in the customer's form.",
     "nothing_overdue": "Nothing is overdue now.",
     "reminder_limit": "No more reminders can be sent now. The limit starts again tomorrow for email, and next month for WhatsApp.",
-    "reminded_today": "This customer was already reminded today in this way."
+    "reminded_today": "This customer was already reminded today in this way.",
+    "cheque_used": "This cheque was used or given back already. Reload the page."
   },
   "auth": {
     "password": "Password",
@@ -219,7 +220,9 @@
     "salespeople": "Salespeople",
     "field": "Take orders",
     "orderRequests": "Orders from customers",
-    "reminders": "Payment reminders"
+    "reminders": "Payment reminders",
+    "chequesReceived": "Cheques received",
+    "chequesIssued": "Cheques given"
   },
   "roles": {
     "owner": "Owner",
@@ -515,7 +518,8 @@
       "salesperson": "Salesperson",
       "route": "Route",
       "order_link": "Link for ordering",
-      "reminder_setting": "Payment reminders"
+      "reminder_setting": "Payment reminders",
+      "post_dated_cheque": "post-dated cheque"
     },
     "system": "The system"
   },
@@ -648,7 +652,10 @@
     "afterDays": "First reminder when a bill is late by this many days",
     "everyDays": "Then again after this many days",
     "minimum": "Only from this amount (₹)",
-    "messageLanguage": "Language of the message"
+    "messageLanguage": "Language of the message",
+    "chequeNumber": "Cheque number",
+    "chequeDate": "Date on the cheque",
+    "bankName": "Bank on the cheque"
   },
   "hints": {
     "name": "Enter a name of 2 to 200 letters.",
@@ -779,7 +786,10 @@
     "afterDays": "Enter 0 to 365.",
     "everyDays": "Enter 1 to 365.",
     "minimum": "Enter an amount, or 0.",
-    "messageLanguage": "Choose a language."
+    "messageLanguage": "Choose a language.",
+    "chequeNumber": "Enter the 6 digits, for a cheque that is not here yet.",
+    "chequeDate": "Enter the date on the cheque.",
+    "bankName": "Use at most 100 letters."
   },
   "masters": {
     "search": "Search",
@@ -1584,7 +1594,8 @@
     "shareStatement": "Here is your account with us: {url}",
     "decline": "Decline",
     "declined": "Declined: {name}. They see it when they open their link.",
-    "accept": "Accept: make an order"
+    "accept": "Accept: make an order",
+    "cheques": "Cheques in hand: ₹{amount}. They are not counted in the credit."
   },
   "gst": {
     "parts": {
@@ -1713,7 +1724,9 @@
     "nothing": "Nothing needs your attention.",
     "approvals": "{count, plural, one {# approval waits for you} other {# approvals wait for you}}",
     "failedEDocuments": "{count, plural, one {# e-invoice was refused} other {# e-invoices were refused}}",
-    "lowStock": "{count, plural, one {# item to order} other {# items to order}}"
+    "lowStock": "{count, plural, one {# item to order} other {# items to order}}",
+    "chequesToDeposit": "{count, plural, one {# cheque to deposit} other {# cheques to deposit}}",
+    "chequesFalling": "{count, plural, one {# cheque you gave can reach your bank within a week} other {# cheques you gave can reach your bank within a week}}"
   },
   "start": {
     "title": "Get started",
@@ -2118,6 +2131,33 @@
       "read": "Read",
       "failed": "Not delivered",
       "skipped": "Not needed any more"
+    }
+  },
+  "cheques": {
+    "add": "Add cheques",
+    "helpReceived": "Cheques from customers with a later date. The customer still owes the money until you deposit the cheque.",
+    "helpIssued": "Cheques you gave suppliers with a later date. You still owe the money until the cheque is paid.",
+    "open": "{count, plural, one {# cheque} other {# cheques}} not used yet: ₹{amount}.",
+    "dueNow": "{count, plural, one {# can} other {# can}} go to the bank now: ₹{amount}.",
+    "showAll": "Also used and given back",
+    "empty": "No cheques here.",
+    "deposit": "Deposit",
+    "paid": "Record as paid",
+    "giveBack": "Give back",
+    "takeBack": "Taken back",
+    "returnHelp": "The cheque will not be used. Say why, for example paid by UPI instead.",
+    "saved": "The cheques are saved. Nothing is in the accounts yet.",
+    "returned": "Cheque {number} is closed.",
+    "line": "Cheque {number}",
+    "another": "Add the next cheque",
+    "remove": "Remove cheque {number}",
+    "using": "Cheque {number}, {name}, ₹{amount}",
+    "states": {
+      "due": "Can be used",
+      "tooOld": "Too old for the bank",
+      "bounced": "Bounced",
+      "used": "Used",
+      "returned": "Given back"
     }
   }
 }

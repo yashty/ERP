@@ -52,6 +52,8 @@ export const customerTermsSchema = z.object({
   advance: money,
   /** `null`: no limit, or not for this reader. */
   creditLeft: money.nullable(),
+  /** Post-dated cheques in hand. They are not counted in the credit. */
+  cheques: money,
   creditDays: z.number().int(),
   addresses: z.array(z.object({ position: z.number().int(), label: z.string(), text: z.string() })),
 });

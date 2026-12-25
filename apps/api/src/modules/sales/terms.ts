@@ -5,7 +5,7 @@ import { onCompanyCreated } from '../../kernel/company-hooks.ts';
 import type { Ctx } from '../../kernel/context.ts';
 import { sql } from '../../kernel/documents.ts';
 import { AppError, notFound } from '../../kernel/errors.ts';
-import { outstanding } from '../accounting/index.ts';
+import { openCheques, outstanding } from '../accounting/index.ts';
 import { salePrices, stale } from '../masters/index.ts';
 
 /** What is agreed with customers: credit, prices, and the company's own sales settings. */
@@ -99,6 +99,7 @@ export async function customerTerms(ctx: Ctx, partyId: string): Promise<Customer
       party.creditLimit && ctx.permissions.has('credit.view')
         ? Money.of(party.creditLimit.toFixed(2)).minus(exposure.total).toString()
         : null,
+    cheques: (await openCheques(ctx, 'received', { by: todayInIndia(), partyId })).total,
     creditDays: party.creditDays,
     addresses: party.addresses.map((a) => ({
       position: a.position,

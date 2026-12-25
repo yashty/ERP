@@ -2,6 +2,7 @@ import type { Home, Setup } from '@erp/shared';
 import { todayInIndia } from '@erp/shared';
 import { listApprovals } from '../../kernel/approvals.ts';
 import { addDays, type Ctx } from '../../kernel/context.ts';
+import { openCheques } from '../accounting/index.ts';
 import { getCompanyDetails } from '../masters/index.ts';
 import { reorderList } from '../procurement/index.ts';
 
@@ -18,6 +19,8 @@ export async function home(ctx: Ctx): Promise<Home> {
     lowStock: permissions.has('purchase_orders.view') ? (await reorderList(ctx)).length : null,
     approvals: waiting.filter((approval) => approval.canDecide).length,
     failedEDocuments: permissions.has('gst.view') ? await tx.eDocument.count({ where: { tenantId, status: 'refused' } }) : null,
+    chequesToDeposit: permissions.has('receipts.view') ? (await openCheques(ctx, 'received', { by: today })).dueCount : null,
+    chequesFalling: permissions.has('payments.view') ? (await openCheques(ctx, 'issued', { by: addDays(today, 7) })).dueCount : null,
     setup: permissions.has('company.manage') ? await setup(ctx) : null,
   };
 }

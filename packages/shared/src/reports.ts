@@ -115,6 +115,10 @@ export const homeSchema = z.object({
   lowStock: z.number().int().nullable(),
   approvals: z.number().int(),
   failedEDocuments: z.number().int().nullable(),
+  /** Received, and their date has come. */
+  chequesToDeposit: z.number().int().nullable(),
+  /** Ours that a supplier can present within a week. */
+  chequesFalling: z.number().int().nullable(),
   setup: setupSchema.nullable(),
 });
 export type Home = z.infer<typeof homeSchema>;

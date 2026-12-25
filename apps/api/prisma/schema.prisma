@@ -41,6 +41,7 @@ model Tenant {
   openItemRows          OpenItem[]
   settlementRows        Settlement[]
   moneyVoucherRows      MoneyVoucher[]
+  postDatedCheques      PostDatedCheque[]
   partyBankRows         PartyBank[]
   bankStatementRows     BankStatement[]
   bankStatementLineRows BankStatementLine[]
@@ -605,6 +606,7 @@ model Party {
   purchaseReturn_party PurchaseReturn[] @relation("purchase_return_party_id")
   supplierItemName_party SupplierItemName[] @relation("supplier_item_name_party_id")
   paymentReminder_party PaymentReminder[] @relation("payment_reminder_party_id")
+  postDatedCheque_party PostDatedCheque[] @relation("post_dated_cheque_party_id")
   orderLink_party OrderLink[] @relation("order_link_party_id")
   salesOrder_party SalesOrder[] @relation("sales_order_party_id")
   delivery_party Delivery[] @relation("delivery_party_id")
@@ -750,6 +752,7 @@ model Account {
   journalLine_account       JournalLine[]       @relation("journal_line_account_id")
   moneyVoucher_moneyAccount MoneyVoucher[]      @relation("money_voucher_money_account_id")
   moneyVoucher_otherAccount MoneyVoucher[]      @relation("money_voucher_other_account_id")
+  postDatedCheques PostDatedCheque[] @relation("post_dated_cheque_money_account_id")
   bankStatement_account     BankStatement[]     @relation("bank_statement_account_id")
   bankStatementLine_account BankStatementLine[] @relation("bank_statement_line_account_id")
   supplierBillLine_account SupplierBillLine[] @relation("supplier_bill_line_account_id")
@@ -918,9 +921,40 @@ model MoneyVoucher {
   otherAccount Account? @relation("money_voucher_other_account_id", fields: [tenantId, otherAccountId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
   party        Party?   @relation("money_voucher_party_id", fields: [tenantId, partyId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
 
+  postDatedCheque PostDatedCheque? @relation("post_dated_cheque_voucher_id")
+
   @@unique([tenantId, id])
   @@index([tenantId, kind, voucherDate], map: "money_voucher_date_idx")
   @@map("money_voucher")
+}
+
+model PostDatedCheque {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  tenantId       String   @map("tenant_id") @db.Uuid
+  direction      String
+  partyId        String   @map("party_id") @db.Uuid
+  chequeNumber   String   @map("cheque_number")
+  chequeDate     DateTime @map("cheque_date") @db.Date
+  bankName       String?  @map("bank_name")
+  amount         Decimal  @db.Decimal(18, 2)
+  moneyAccountId String?  @map("money_account_id") @db.Uuid
+  notes          String?
+  voucherId      String?  @map("voucher_id") @db.Uuid
+  isReturned     Boolean  @default(false) @map("is_returned")
+  returnReason   String?  @map("return_reason")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy      String   @map("created_by") @db.Uuid
+
+  tenant       Tenant        @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  party        Party         @relation("post_dated_cheque_party_id", fields: [tenantId, partyId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  moneyAccount Account?      @relation("post_dated_cheque_money_account_id", fields: [tenantId, moneyAccountId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  voucher      MoneyVoucher? @relation("post_dated_cheque_voucher_id", fields: [tenantId, voucherId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, voucherId], map: "post_dated_cheque_voucher_key")
+  @@index([tenantId, direction, chequeDate], map: "post_dated_cheque_date_idx")
+  @@index([tenantId, partyId], map: "post_dated_cheque_party_idx")
+  @@map("post_dated_cheque")
 }
 
 model PartyBank {

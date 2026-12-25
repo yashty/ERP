@@ -70,6 +70,7 @@ const STATUS: Record<ErrorCode, number> = {
   no_address: 409,
   nothing_overdue: 409,
   reminder_limit: 409,
+  cheque_used: 409,
   reminded_today: 409,
   quantity_left: 409,
   has_later_documents: 409,

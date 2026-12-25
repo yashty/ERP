@@ -14,6 +14,7 @@ import { defineCommand } from '../../kernel/approvals.ts';
 import { notFound } from '../../kernel/errors.ts';
 import { issueNumber } from '../../kernel/numbering.ts';
 import { matchLines } from './bank.ts';
+import { readCheque, useCheque } from './cheques.ts';
 import { type Ctx, invalid, need, toDate } from '../../kernel/context.ts';
 import { outstanding, type Outstanding, type PostLine, postJournal, ROLE_OF_SIDE } from './ledger.ts';
 
@@ -64,6 +65,7 @@ async function post(input: VoucherInput, ctx: Ctx): Promise<{ id: string; number
   const discount = Money.of(input.discount);
   const tds = Money.of(input.tds);
   const incoming = kind === 'receipt';
+  await readCheque(ctx, input);
 
   const money = await tx.account.findFirst({ where: { tenantId, id: input.moneyAccountId, isActive: true } });
   if (!money?.moneyKind) throw invalid('moneyAccountId', 'Choose a cash or bank account');
@@ -143,6 +145,7 @@ async function post(input: VoucherInput, ctx: Ctx): Promise<{ id: string; number
       : [],
     settlements: settled.map(({ item, amount: part }) => ({ openItemId: item.id, amount: part })),
   });
+  await useCheque(ctx, input.chequeId, id);
   if (input.statementLineId) {
     const line = await tx.journalLine.findFirstOrThrow({ where: { tenantId, journalId, accountId: money.id } });
     await matchLines(ctx, { statementLineId: input.statementLineId, journalLineIds: [line.id] });

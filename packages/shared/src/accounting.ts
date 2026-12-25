@@ -9,7 +9,7 @@ const id = z.uuid();
 const rowVersion = z.number().int();
 const timestamp = z.iso.datetime();
 export const dateSchema = z.string().refine(isCalendarDate, 'Not a date');
-const optionalText = (max: number) =>
+export const optionalText = (max: number) =>
   z.preprocess((v) => (typeof v === 'string' && v.trim() === '' ? null : v), z.string().trim().max(max).nullable());
 /** Money as text, never negative, with at most 2 decimals. */
 export const moneySchema = z
@@ -366,6 +366,8 @@ export const createVoucherSchema = z
     narration: optionalText(500),
     /** Match this bank statement line at the same time. */
     statementLineId: id.nullable().default(null),
+    /** The post-dated cheque that this is. */
+    chequeId: id.nullable().default(null),
   })
   .refine((v) => (v.partyId === null) !== (v.accountId === null), { path: ['partyId'], message: 'Choose one' })
   .refine((v) => v.kind !== 'contra' || v.accountId !== null, { path: ['accountId'], message: 'Choose an account' })

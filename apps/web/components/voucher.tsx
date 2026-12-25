@@ -124,6 +124,8 @@ export interface VoucherStart {
   amount?: string;
   reference?: string | null;
   statementLineId?: string;
+  /** A post-dated cheque. Who, how much and which account are then fixed. */
+  cheque?: { id: string; date: string };
 }
 
 /** What a receipt can settle, then what is money given back. */
@@ -176,7 +178,7 @@ function VoucherForm({ kind, start, accounts, onDone }: Parameters<typeof Vouche
     purpose: start?.party?.kind ?? (kind === 'contra' ? 'other' : incoming ? 'customer' : 'supplier'),
     party: start?.party ?? null,
     accountId: null,
-    mode: 'bank_transfer',
+    mode: start?.cheque ? 'cheque' : 'bank_transfer',
     reference: start?.reference ?? '',
     amount: start?.amount ?? '',
     discount: '',
@@ -192,6 +194,7 @@ function VoucherForm({ kind, start, accounts, onDone }: Parameters<typeof Vouche
   const total = moneyOf(values.amount).plus(moneyOf(values.discount)).plus(moneyOf(values.tds));
   const shares = shareOut(items, total, typed, SIDES[incoming ? 'receipt' : 'payment'][0]);
   const left = total.minus(Money.sum(Object.values(shares).map(moneyOf)));
+  const cheque = start?.cheque;
   const isCash = money.find((a) => a.id === values.moneyAccountId)?.moneyKind === 'cash';
 
   const submit = async (event: FormEvent) => {
@@ -213,6 +216,7 @@ function VoucherForm({ kind, start, accounts, onDone }: Parameters<typeof Vouche
         .map(([openItemId, amount]) => ({ openItemId, amount: moneyOf(amount).toString() })),
       narration: values.narration,
       statementLineId: start?.statementLineId ?? null,
+      chequeId: cheque?.id ?? null,
     };
     if (!form.check(createVoucherSchema, input)) return;
     const result = await run<PostResult>('POST', `${path}/vouchers`, input);
@@ -223,8 +227,9 @@ function VoucherForm({ kind, start, accounts, onDone }: Parameters<typeof Vouche
   const missing = wrong.has('partyId');
   return (
     <form className="stack" noValidate onSubmit={(event) => void submit(event)}>
+      {cheque ? <p>{t('cheques.using', { number: values.reference, name: values.party?.name ?? '', amount: rupees(values.amount) })}</p> : null}
       <div className="grid2">
-        {kind === 'contra' ? null : (
+        {kind === 'contra' || cheque ? null : (
           <SelectField<Purpose>
             name="purpose"
             value={values.purpose}
@@ -239,7 +244,7 @@ function VoucherForm({ kind, start, accounts, onDone }: Parameters<typeof Vouche
             }}
           />
         )}
-        {values.purpose !== 'other' ? (
+        {values.purpose !== 'other' && !cheque ? (
           <PartyField
             kind={values.purpose}
             value={values.party}
@@ -250,20 +255,22 @@ function VoucherForm({ kind, start, accounts, onDone }: Parameters<typeof Vouche
             }}
           />
         ) : null}
-        <TextField name="date" type="date" max={todayInIndia()} value={values.date} wrong={wrong.has('date')} onText={(date) => set({ date })} />
-        <TextField
-          name="amount"
-          inputMode="decimal"
-          value={values.amount}
-          wrong={wrong.has('amount')}
-          onText={(amount) => {
-            set({ amount });
-            setTyped({});
-          }}
-        />
+        <TextField name="date" type="date" min={cheque?.date} max={todayInIndia()} value={values.date} wrong={wrong.has('date')} onText={(date) => set({ date })} />
+        {cheque ? null : (
+          <TextField
+            name="amount"
+            inputMode="decimal"
+            value={values.amount}
+            wrong={wrong.has('amount')}
+            onText={(amount) => {
+              set({ amount });
+              setTyped({});
+            }}
+          />
+        )}
         <AccountField
           name={incoming ? 'depositTo' : 'paidFrom'}
-          accounts={money}
+          accounts={!cheque ? money : incoming ? money.filter((a) => a.moneyKind === 'bank') : money.filter((a) => a.id === start?.moneyAccountId)}
           value={values.moneyAccountId}
           wrong={wrong.has('moneyAccountId')}
           onPick={(moneyAccountId) => set({ moneyAccountId })}
@@ -277,7 +284,7 @@ function VoucherForm({ kind, start, accounts, onDone }: Parameters<typeof Vouche
             onPick={(accountId) => set({ accountId })}
           />
         ) : null}
-        {isCash ? null : (
+        {isCash || cheque ? null : (
           <>
             <SelectField
               name="mode"
