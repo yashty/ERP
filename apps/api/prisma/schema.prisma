@@ -206,7 +206,7 @@ model NumberSeries {
   gstRegistrationId String?  @map("gst_registration_id") @db.Uuid
 
   counters        NumberCounter[]
-  gstRegistration GstRegistration? @relation("number_series_gst_registration_fkey", fields: [tenantId, gstRegistrationId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  gstRegistration GstRegistration? @relation("number_series_gst_registration_fkey", fields: [tenantId, gstRegistrationId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict, map: "number_series_gst_registration_fkey")
 
   @@unique([tenantId, id])
   @@unique([tenantId, prefix])
@@ -676,7 +676,7 @@ model ImportJob {
 
   tenant          Tenant           @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   rows            ImportRow[]
-  gstRegistration GstRegistration? @relation("import_job_gst_registration_fkey", fields: [tenantId, gstRegistrationId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  gstRegistration GstRegistration? @relation("import_job_gst_registration_fkey", fields: [tenantId, gstRegistrationId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict, map: "import_job_gst_registration_fkey")
 
   @@unique([tenantId, id])
   @@index([tenantId, createdAt(sort: Desc)])
@@ -876,7 +876,7 @@ model JournalLine {
   account               Account          @relation("journal_line_account_id", fields: [tenantId, accountId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
   party                 Party?           @relation("journal_line_party_id", fields: [tenantId, partyId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
   bankMatch_journalLine BankMatch[]      @relation("bank_match_journal_line_id")
-  gstRegistration       GstRegistration? @relation("journal_line_gst_registration_fkey", fields: [tenantId, gstRegistrationId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  gstRegistration       GstRegistration? @relation("journal_line_gst_registration_fkey", fields: [tenantId, gstRegistrationId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict, map: "journal_line_gst_registration_fkey")
 
   @@unique([tenantId, id])
   @@unique([tenantId, journalId, lineNo])
@@ -1469,7 +1469,7 @@ model SupplierBill {
   warehouse             Warehouse?         @relation("supplier_bill_warehouse_id", fields: [tenantId, warehouseId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
   supplierBillLine_bill SupplierBillLine[] @relation("supplier_bill_line_bill_id")
   purchaseReturn_bill   PurchaseReturn[]   @relation("purchase_return_bill_id")
-  gstRegistration       GstRegistration?   @relation("supplier_bill_gst_registration_fkey", fields: [tenantId, gstRegistrationId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  gstRegistration       GstRegistration?   @relation("supplier_bill_gst_registration_fkey", fields: [tenantId, gstRegistrationId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict, map: "supplier_bill_gst_registration_fkey")
 
   @@unique([tenantId, id])
   @@index([tenantId, postingDate], map: "supplier_bill_date_idx")
@@ -1991,7 +1991,7 @@ model TaxEntry {
 
   tenant          Tenant           @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   party           Party?           @relation("tax_entry_party_id", fields: [tenantId, partyId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
-  gstRegistration GstRegistration? @relation("tax_entry_gst_registration_fkey", fields: [tenantId, gstRegistrationId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  gstRegistration GstRegistration? @relation("tax_entry_gst_registration_fkey", fields: [tenantId, gstRegistrationId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict, map: "tax_entry_gst_registration_fkey")
 
   @@unique([tenantId, id])
   @@index([tenantId, entryDate], map: "tax_entry_date_idx")
@@ -2019,7 +2019,7 @@ model Gstr2bLine {
 
   tenant             Tenant           @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   inputDocument_line InputDocument[]  @relation("input_document_line_id")
-  gstRegistration    GstRegistration? @relation("gstr2b_line_gst_registration_fkey", fields: [tenantId, gstRegistrationId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  gstRegistration    GstRegistration? @relation("gstr2b_line_gst_registration_fkey", fields: [tenantId, gstRegistrationId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict, map: "gstr2b_line_gst_registration_fkey")
 
   @@unique([tenantId, id])
   @@map("gstr2b_line")
@@ -2054,7 +2054,7 @@ model InputDocument {
   party           Party?           @relation("input_document_party_id", fields: [tenantId, partyId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
   line            Gstr2bLine?      @relation("input_document_line_id", fields: [tenantId, lineId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
   journal         Journal?         @relation("input_document_journal_id", fields: [tenantId, journalId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
-  gstRegistration GstRegistration? @relation("input_document_gst_registration_fkey", fields: [tenantId, gstRegistrationId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  gstRegistration GstRegistration? @relation("input_document_gst_registration_fkey", fields: [tenantId, gstRegistrationId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict, map: "input_document_gst_registration_fkey")
 
   @@unique([tenantId, id])
   @@unique([tenantId, sourceId])
@@ -2074,7 +2074,7 @@ model GstSetoff {
 
   tenant          Tenant           @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   journal         Journal          @relation("gst_setoff_journal_id", fields: [tenantId, journalId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
-  gstRegistration GstRegistration? @relation("gst_setoff_gst_registration_fkey", fields: [tenantId, gstRegistrationId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  gstRegistration GstRegistration? @relation("gst_setoff_gst_registration_fkey", fields: [tenantId, gstRegistrationId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict, map: "gst_setoff_gst_registration_fkey")
 
   @@unique([tenantId, id])
   @@map("gst_setoff")
@@ -2098,7 +2098,7 @@ model TaxPayment {
 
   tenant          Tenant           @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   moneyAccount    Account          @relation("tax_payment_money_account_id", fields: [tenantId, moneyAccountId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
-  gstRegistration GstRegistration? @relation("tax_payment_gst_registration_fkey", fields: [tenantId, gstRegistrationId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  gstRegistration GstRegistration? @relation("tax_payment_gst_registration_fkey", fields: [tenantId, gstRegistrationId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict, map: "tax_payment_gst_registration_fkey")
 
   @@unique([tenantId, id])
   @@map("tax_payment")
