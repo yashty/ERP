@@ -2,7 +2,6 @@ import { timingSafeEqual } from 'node:crypto';
 import { decimal, Money, type ReminderChannel, type ReminderList, type ReminderSetting, type ReminderSettingInput, todayInIndia } from '@erp/shared';
 import type { Request } from 'express';
 import { validate as isUuid } from 'uuid';
-import type { ReminderSetting as SettingRow } from '../../generated/prisma/client.ts';
 import { config } from '../../kernel/config.ts';
 import { addDays, type Ctx, fromDate, invalid, toDate } from '../../kernel/context.ts';
 import { isSigned } from '../../kernel/crypto.ts';
@@ -27,7 +26,7 @@ const LISTED_BILLS = 20;
 
 const DEFAULTS = { isEnabled: false, byEmail: true, byWhatsapp: false, afterDays: 3, everyDays: 7, minimum: '0.00', language: 'en', rowVersion: 0 } as const;
 const settingOf = ({ tx, tenantId }: Inside) => tx.reminderSetting.findUnique({ where: { tenantId } });
-const languageOf = (row: SettingRow | null) => (row?.language === 'hi' ? 'hi' : 'en');
+const languageOf = (row: { language: string } | null) => (row?.language === 'hi' ? 'hi' : 'en');
 
 export async function getReminderSetting(ctx: Inside): Promise<ReminderSetting> {
   const row = await settingOf(ctx);
