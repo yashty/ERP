@@ -103,7 +103,7 @@ function htmlOf(sheet: Sheet, language: PrintLanguage): string {
 const stateName = (code: StateCode | null) => (code ? `${STATE_NAMES[code]} (${code})` : null);
 const only = <T>(condition: boolean, ...items: T[]) => (condition ? items : []);
 
-async function invoiceSheet(ctx: Reader, id: string): Promise<{ sheet: Sheet; number: string | null }> {
+async function invoiceSheet(ctx: Reader, id: string, language: PrintLanguage): Promise<{ sheet: Sheet; number: string | null }> {
   const invoice = await getInvoice(ctx, id);
   const setting = await getSalesSetting(ctx);
   const portal = await acceptedEDocuments(ctx, id);
@@ -134,7 +134,7 @@ async function invoiceSheet(ctx: Reader, id: string): Promise<{ sheet: Sheet; nu
         line.hsnCode ?? '',
         ...only(batches, line.batch ?? ''),
         `${line.quantity} ${line.unit}`,
-        show(line.price),
+        line.free ? WORDS[language].free : show(line.price),
         ...only(discounts, line.discount),
         show(line.amount),
         ...only(taxed, isZero(line.cessRate) ? line.gstRate : `${line.gstRate} + ${line.cessRate}`),
@@ -204,7 +204,7 @@ async function noteSheet(ctx: Reader, id: string): Promise<{ sheet: Sheet; numbe
   };
 }
 
-async function orderSheet(ctx: Reader, id: string): Promise<{ sheet: Sheet; number: string | null }> {
+async function orderSheet(ctx: Reader, id: string, language: PrintLanguage): Promise<{ sheet: Sheet; number: string | null }> {
   const order = await getOrder(ctx, id);
   const company = await getCompanyDetails(ctx.tx, ctx.tenantId);
   const tenant = await ctx.tx.tenant.findUniqueOrThrow({ where: { id: ctx.tenantId } });
@@ -235,7 +235,7 @@ async function orderSheet(ctx: Reader, id: string): Promise<{ sheet: Sheet; numb
         ['reference', order.reference],
       ],
       columns: ['item', 'quantity', 'price', 'discount', 'amount'],
-      rows: order.lines.map((line) => [line.item, `${line.quantity} ${line.unit}`, show(line.price), line.discount, show(line.amount)]),
+      rows: order.lines.map((line) => [line.item, `${line.quantity} ${line.unit}`, line.free ? WORDS[language].free : show(line.price), line.discount, show(line.amount)]),
       totals: [['goods', order.total]],
       total: order.total,
       blocks: [
@@ -251,7 +251,7 @@ const SHEETS = { sales_invoice: invoiceSheet, sales_note: noteSheet, sales_order
 
 /** Reads the document now, and draws it once the transaction is over. */
 export async function printed(ctx: Reader, type: PrintedType, id: string, language: PrintLanguage) {
-  const { sheet, number } = await SHEETS[type](ctx, id);
+  const { sheet, number } = await SHEETS[type](ctx, id, language);
   const html = htmlOf(sheet, language);
   return { fileName: `${(number ?? 'document').replaceAll(/[^A-Za-z0-9]+/g, '-')}.pdf`, data: () => pdfOf(html) };
 }
@@ -277,7 +277,7 @@ export async function createShareLink(ctx: Ctx, { type, id: documentId, range }:
   const { tx, tenantId, actor } = ctx;
   // Fails here, and not when the customer opens it, if there is nothing to show.
   if (type === 'customer_statement') await printedStatement(ctx, documentId, range ?? { from: '', to: '' }, 'en');
-  else await SHEETS[type](ctx, documentId);
+  else await SHEETS[type](ctx, documentId, 'en');
   const id = uuidv7();
   const expiresAt = new Date(Date.now() + LINK_DAYS * 86_400_000);
   await tx.shareLink.create({ data: { id, tenantId, documentType: type, documentId, expiresAt, ...(range ? { fromDate: toDate(range.from), toDate: toDate(range.to) } : {}), createdBy: actor.userId } });

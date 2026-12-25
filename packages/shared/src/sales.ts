@@ -57,7 +57,18 @@ const orderLine = z.strictObject({
   quantity: quantitySchema,
   price: priceSchema,
   discount: percentSchema.default('0'),
+  /** Given free with goods that are paid for. */
+  free: z.boolean().default(false),
 });
+/** Free goods have no price, and go with something that has one. */
+const checkFree = (document: { lines: { free: boolean; price: string }[] }, ctx: z.RefinementCtx) => {
+  document.lines.forEach((line, index) => {
+    if (line.free && Number(line.price) !== 0) ctx.addIssue({ code: 'custom', path: ['lines', index, 'price'], message: 'Free goods have no price' });
+  });
+  if (document.lines.length > 0 && document.lines.every((line) => line.free)) {
+    ctx.addIssue({ code: 'custom', path: ['lines'], message: 'Free goods go with goods that are paid for' });
+  }
+};
 export const createSalesOrderSchema = z
   .strictObject({
     kind: z.enum(['quotation', 'order']),
@@ -73,7 +84,8 @@ export const createSalesOrderSchema = z
     lines: z.array(orderLine).min(1).max(200),
   })
   .refine((o) => o.dueDate === null || o.dueDate >= o.date, { path: ['dueDate'], message: 'Before the date' })
-  .refine((o) => o.kind === 'order' || o.quotationId === null, { path: ['quotationId'], message: 'Only for orders' });
+  .refine((o) => o.kind === 'order' || o.quotationId === null, { path: ['quotationId'], message: 'Only for orders' })
+  .superRefine(checkFree);
 export type SalesOrderInput = z.infer<typeof createSalesOrderSchema>;
 export const salesOrderSchema = z.object({
   ...documentHead,
@@ -86,7 +98,7 @@ export const salesOrderSchema = z.object({
   dueDate: dateSchema.nullable(),
   reference: z.string().nullable(),
   total: money,
-  lines: z.array(z.object({ ...lineHead, price: money, discount: money, amount: money, pending: z.string(), trackBatch: z.boolean() })),
+  lines: z.array(z.object({ ...lineHead, price: money, discount: money, amount: money, free: z.boolean(), pending: z.string(), trackBatch: z.boolean() })),
 });
 export type SalesOrder = z.infer<typeof salesOrderSchema>;
 
@@ -101,7 +113,11 @@ export const createDeliverySchema = z.strictObject({
   reason: z.string().trim().min(3).max(200),
   reference: documentTextSchema(100),
   lines: z
-    .array(orderLine.extend({ orderLineId: id.nullable().default(null), batchId: id.nullable().default(null) }))
+    .array(
+      orderLine
+        .extend({ orderLineId: id.nullable().default(null), batchId: id.nullable().default(null) })
+        .refine((line) => !line.free || Number(line.price) === 0, { path: ['price'], message: 'Free goods have no price' }),
+    )
     .min(1)
     .max(200),
 });
@@ -115,7 +131,7 @@ export const deliverySchema = z.object({
   order: z.string().nullable(),
   reference: z.string().nullable(),
   total: money,
-  lines: z.array(z.object({ ...lineHead, price: money, discount: money, amount: money, left: z.string() })),
+  lines: z.array(z.object({ ...lineHead, price: money, discount: money, amount: money, free: z.boolean(), left: z.string() })),
 });
 export type Delivery = z.infer<typeof deliverySchema>;
 export const uninvoicedQuerySchema = z.object({ partyId: id });
@@ -131,6 +147,7 @@ export const uninvoicedSchema = z.array(
     left: z.string(),
     price: money,
     discount: money,
+    free: z.boolean(),
   }),
 );
 export type Uninvoiced = z.infer<typeof uninvoicedSchema>;
@@ -165,7 +182,8 @@ const invoiceFields = {
 export const createInvoiceSchema = z
   .strictObject(invoiceFields)
   .refine((i) => i.dueDate >= i.date, { path: ['dueDate'], message: 'Due before the invoice date' })
-  .refine((i) => !i.sentToAnother || i.shipTo !== null, { path: ['shipTo'], message: 'Choose where the goods go' });
+  .refine((i) => !i.sentToAnother || i.shipTo !== null, { path: ['shipTo'], message: 'Choose where the goods go' })
+  .superRefine(checkFree);
 export type InvoiceInput = z.infer<typeof createInvoiceSchema>;
 
 export const invoicePreviewSchema = z.object({
@@ -222,6 +240,7 @@ export const salesInvoiceSchema = z.object({
       price: money,
       discount: money,
       amount: money,
+      free: z.boolean(),
       charge: money,
       treatment: z.enum(TAX_TREATMENTS).nullable(),
       gstRate: z.string(),

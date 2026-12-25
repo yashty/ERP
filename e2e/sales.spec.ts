@@ -275,3 +275,65 @@ test('quotation, order, goods sent first, and the invoice for them', async ({ pa
   await expect(page.getByRole('row', { name: /Steel bucket.*14/ })).toBeVisible();
   expect(problems).toEqual([]);
 });
+
+test('a scheme adds free goods and a discount by itself, also when saving at once', async ({ page: start }) => {
+  test.setTimeout(120_000);
+  const problems = failOnBrowserErrors(start);
+  const page = await newCompany(inbox, start, 'Mehta Agencies');
+  await company(page);
+  await page.getByLabel('GST registration').selectOption({ label: 'Not registered' });
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByText('Saved.', { exact: true })).toBeVisible();
+  await go(page, 'Sales', 'Customers');
+  await page.getByRole('button', { name: 'Add customer' }).click();
+  await page.getByLabel('Name', { exact: true }).fill('Ravi Kirana');
+  await page.getByLabel('GST type').selectOption({ label: 'Unregistered' });
+  await press(page, 'Enter');
+  await go(page, 'Stock', 'Items');
+  await page.getByRole('button', { name: 'Add item' }).click();
+  await page.getByLabel('Name', { exact: true }).fill('Green tea');
+  await page.getByLabel('Sale price (₹)').fill('50');
+  await page.getByLabel('Type').selectOption({ label: 'Service (no stock)' });
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByText('Green tea saved.')).toBeVisible();
+
+  await go(page, 'Stock', 'Schemes');
+  await page.getByRole('button', { name: 'Add scheme' }).click();
+  await page.getByLabel('Name', { exact: true }).fill('Ten and one');
+  await page.getByLabel('Item', { exact: true }).focus();
+  await pick(page, 'green');
+  await page.getByLabel('When this many are bought').fill('10');
+  await expect(page.getByText('The same item')).toBeVisible();
+  await page.getByLabel('Free quantity').fill('1');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByText('Buy 10 PCS, get 1 free')).toBeVisible();
+  await page.getByRole('button', { name: 'Add scheme' }).click();
+  await page.getByLabel('Name', { exact: true }).fill('Hundred');
+  await page.getByLabel('Item', { exact: true }).focus();
+  await pick(page, 'green');
+  await page.getByLabel('When this many are bought').fill('100');
+  await page.getByLabel('The customer gets').selectOption({ label: 'A discount' });
+  await page.getByLabel('Discount %').fill('5');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByText('5% off from 100 PCS')).toBeVisible();
+
+  await press(page, 'Alt+n');
+  await pick(page, 'ravi');
+  await expect(page.getByText('Owes nothing.')).toBeVisible();
+  await pick(page, 'green');
+  await expect(page.getByLabel('Price (₹), Green tea')).toHaveValue('50');
+  await page.keyboard.type('100');
+  await expect(page.getByLabel('Discount %, Green tea')).toHaveValue('5');
+  await expect(page.getByLabel('Quantity, Green tea').last()).toHaveValue('10');
+  await expect(page.getByText('Total ₹4,750.00')).toBeVisible();
+  // Fewer: the free goods follow and the discount goes. Saved before the page could show it.
+  await page.getByLabel('Quantity, Green tea').first().fill('20');
+  await press(page, 'Control+Enter');
+  await expect(page.getByRole('heading', { name: /INV\// })).toBeVisible();
+  await page.getByRole('link', { name: /open/i }).click();
+  const lines = page.getByRole('dialog').getByRole('row');
+  await expect(lines.nth(2)).toContainText('2 PCS');
+  await expect(lines.nth(2)).toContainText('Free');
+  await expect(page.getByRole('dialog')).toContainText('1,000.00');
+  expect(problems).toEqual([]);
+});

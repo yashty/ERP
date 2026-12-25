@@ -23,6 +23,7 @@ browser; the rest must stay usable there but are designed for a desktop.
 | Customers and suppliers: list, form, statement | Manage parties and see dues | 2 | ✓ |
 | Items: list, form, stock card | Manage items and see movements | 2, 4 | ✓ |
 | Warehouses, units, price lists | Set up once | 2 | |
+| Schemes | Free goods and quantity discounts | 8 | Filled in by themselves on sales documents |
 | Excel import | Upload, map columns, fix errors row by row, confirm | 2 | |
 | **Accounts** | | | |
 | Chart of accounts | View and add accounts | 3 | |

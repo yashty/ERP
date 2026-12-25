@@ -38,7 +38,7 @@ function View({ id, onClose, onDone }: { id: string; onClose: () => void; onDone
               columns={[
                 { label: t('fields.quantity'), cell: (line) => `${line.quantity} ${line.unit}` },
                 { label: t('sales.notInvoiced'), cell: (line) => line.left },
-                { label: t('fields.price'), cell: (line) => rupees(line.price) },
+                { label: t('fields.price'), cell: (line) => (line.free ? t('documents.free') : rupees(line.price)) },
                 { label: t('fields.amount'), cell: (line) => rupees(line.amount) },
               ]}
             />

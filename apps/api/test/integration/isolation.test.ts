@@ -75,6 +75,10 @@ const QUERIES: Record<string, string> = {
 const GOODS = { itemId: NIL, unitId: NIL, quantity: '1' };
 const SALE = { date: TODAY, partyId: NIL, warehouseId: NIL, orderId: null, reference: null, lines: [{ ...GOODS, price: '1' }] };
 const INVOICE = { ...SALE, dueDate: TODAY, notes: null, shipTo: null, sentToAnother: false };
+const SCHEME = {
+  name: 'Taken over', itemId: NIL, buyQuantity: '1', freeItemId: NIL, freeQuantity: '1', discount: null, priceListId: null,
+  validFrom: TODAY, validTo: null, isActive: true,
+};
 const CANCEL = { date: TODAY, reason: 'Taken over' };
 const UPLOADS: Record<string, string | undefined> = {
   [`post ${C}/bank-statements`]: `bank-statements?accountId=${NIL}&fileName=a.xlsx`,
@@ -108,6 +112,9 @@ const BODIES: Record<string, object> = {
   [`post ${C}/price-lists`]: { name: 'Taken over', isActive: true },
   [`put ${C}/price-lists/{priceListId}`]: { name: 'Taken over', isActive: true, rowVersion: 1 },
   [`put ${C}/price-lists/{priceListId}/prices/{itemId}`]: { price: '1' },
+  [`post ${C}/schemes`]: SCHEME,
+  [`put ${C}/schemes/{schemeId}`]: { ...SCHEME, rowVersion: 1 },
+  [`post ${C}/schemes/apply`]: { partyId: NIL, date: TODAY, lines: [GOODS] },
   [`post ${C}/items`]: ITEM,
   [`put ${C}/items/{itemId}`]: { ...ITEM, rowVersion: 1 },
   [`post ${C}/parties`]: PARTY,
@@ -202,6 +209,7 @@ const TABLES = [
   'item_pack',
   'price_list',
   'price_list_line',
+  'scheme',
   'party',
   'party_address',
   'import_job',
@@ -300,6 +308,7 @@ beforeAll(async () => {
   });
   const priceListId = await made('price-lists', { name: 'Secret prices', isActive: true });
   await bob.send('put', `/companies/${companyB}/price-lists/${priceListId}/prices/${itemId}`, { price: '9' }).expect(200);
+  const schemeId = await made('schemes', { ...SCHEME, name: 'Secret scheme', itemId, freeItemId: itemId, priceListId });
   const partyId = await made('parties', {
     ...PARTY, name: 'Secret customer', priceListId, addresses: [{ label: 'Main', ...PLACE, line2: null, city: 'Pune' }],
   });
@@ -413,6 +422,7 @@ beforeAll(async () => {
     groupId,
     itemId,
     priceListId,
+    schemeId,
     partyId,
     importId,
     orderId: order.id,

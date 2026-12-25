@@ -8,6 +8,7 @@ export * from './masters.ts';
 export * from './accounting.ts';
 export * from './billing.ts';
 export * from './documents.ts';
+export * from './schemes.ts';
 export * from './stock.ts';
 export * from './purchases.ts';
 export * from './tax.ts';

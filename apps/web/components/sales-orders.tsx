@@ -66,7 +66,8 @@ function View({ id, onClose, onDone }: ViewProps) {
                 const quantity = order.lines[index]?.pending ?? '0';
                 return quantity === '0' ? [] : [{ ...line, quantity }];
               })
-            : lines.map((line) => ({ ...line, sourceId: null })),
+            : // A copy is a new sale: free goods follow the schemes of today.
+              lines.map((line) => ({ ...line, sourceId: null, fromScheme: line.free && task === 'copy' })),
       });
     } catch (e) {
       setFailed(toApiError(e));
@@ -91,7 +92,7 @@ function View({ id, onClose, onDone }: ViewProps) {
               columns={[
                 { label: t('fields.quantity'), cell: (line) => `${line.quantity} ${line.unit}` },
                 isOrder && { label: t('sales.pending'), cell: (line) => line.pending },
-                { label: t('fields.price'), cell: (line) => rupees(line.price) },
+                { label: t('fields.price'), cell: (line) => (line.free ? t('documents.free') : rupees(line.price)) },
                 { label: t('fields.discountPercent'), cell: (line) => line.discount },
                 { label: t('fields.amount'), cell: (line) => rupees(line.amount) },
               ]}

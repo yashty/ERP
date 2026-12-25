@@ -44,6 +44,7 @@ export const NAV = [
       { key: 'counts', permission: 'stock.view' },
       { key: 'expiring', permission: 'stock.view' },
       { key: 'price-lists', label: 'priceLists', permission: 'items.view' },
+      { key: 'schemes', permission: 'items.view' },
       { key: 'warehouses', permission: 'items.view' },
       { key: 'units', permission: 'items.view' },
     ],

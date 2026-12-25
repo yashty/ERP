@@ -30,7 +30,7 @@ import { AppError, notFound } from '../../kernel/errors.ts';
 import { issueNumber } from '../../kernel/numbering.ts';
 import { outstanding, type PostLine, postJournalIfAny } from '../accounting/index.ts';
 import { chooseBatches, planStock, undoPosted } from '../inventory/index.ts';
-import { type ItemLine, readItemLines, readParty, readWarehouse, salePrices } from '../masters/index.ts';
+import { type ItemLine, readItemLines, readParty, readWarehouse, salePrices, schemesFor } from '../masters/index.ts';
 import { assertNoEDocument, cancelOutput, type EDocumentPayload, queueEDocument, ratesOn, recordOutput, sellerOn } from '../tax/index.ts';
 import { batchesOf, checkOrdered, invoicedOfDeliveries } from './orders.ts';
 import { creditedOf } from './credited.ts';
@@ -109,9 +109,12 @@ async function readInvoice(ctx: Ctx, input: InvoiceInput): Promise<ReadInvoice> 
   };
 
   const lines = await readItemLines(ctx, input.lines);
-  await checkOrdered(ctx, input, lines.map((line, i) => ({ line, orderLineId: input.lines[i]?.orderLineId ?? null })));
+  await checkOrdered(ctx, input, lines.map((line, i) => ({ line, free: input.lines[i]?.free ?? false, orderLineId: input.lines[i]?.orderLineId ?? null })));
   const costs = await readDelivered(ctx, input, lines);
 
+  if (rules && !rules.freeGoodsWithSale && input.lines.some((line) => line.free)) {
+    throw new AppError('free_goods_unconfirmed', 'The GST rules in use do not say how free goods are taxed');
+  }
   const amounts = input.lines.map((line) => lineAmount(line.quantity, line.price, line.discount));
   const goodsTotal = Money.sum(amounts);
   const charges = Money.of(input.charges);
@@ -191,7 +194,7 @@ async function readDelivered(ctx: Ctx, input: InvoiceInput, lines: readonly Item
     const row = rows.find((r) => r.id === given.deliveryLineId);
     const line = lines[index];
     const taken = used.get(given.deliveryLineId);
-    if (!row || !line || !taken || row.itemId !== line.item.id) {
+    if (!row || !line || !taken || row.itemId !== line.item.id || row.isFree !== given.free) {
       throw invalid(`lines.${index}.deliveryLineId`, 'Choose delivered goods of this customer');
     }
     if (given.orderLineId) throw invalid(`lines.${index}.orderLineId`, 'The delivery already counts for the order');
@@ -205,11 +208,26 @@ async function readDelivered(ctx: Ctx, input: InvoiceInput, lines: readonly Item
   });
 }
 
-/** The largest cut from the usual price, in percent. */
+/**
+ * The largest cut from the usual price, in percent. What a running scheme gives is not a cut. Goods given
+ * free beyond that are a cut of 100%.
+ */
 async function discountOf(ctx: Ctx, input: InvoiceInput, lines: readonly ReadLine[]): Promise<string> {
   const usual = await salePrices(ctx, input.partyId, input.lines.map((line) => line.itemId));
-  const cuts = input.lines.map((given, i) => {
-    const list = decimal(usual.get(given.itemId) ?? '0').times(lines[i]?.line.factor ?? '1');
+  const order = input.orderId ? await ctx.tx.salesOrder.findUniqueOrThrow({ where: { tenantId_id: { tenantId: ctx.tenantId, id: input.orderId } } }) : null;
+  const ownUnits = (free: boolean) =>
+    lines.flatMap(({ line }, i) => (input.lines[i]?.free === free ? [{ itemId: line.item.id, quantity: line.quantity }] : []));
+  // What was offered when the customer ordered still holds.
+  const offered = await schemesFor(ctx, input.partyId, order ? fromDate(order.orderDate) : input.date, ownUnits(false));
+  const given = new Map<string, Decimal>();
+  for (const { itemId, quantity } of ownUnits(true)) given.set(itemId, (given.get(itemId) ?? decimal('0')).plus(quantity));
+  for (const [itemId, quantity] of given) {
+    if (quantity.greaterThan(offered.free.find((f) => f.itemId === itemId)?.quantity ?? '0')) return '100.00';
+  }
+  const cuts = input.lines.filter((line) => !line.free).map((given) => {
+    const line = lines.find((l) => l.line.item.id === given.itemId && l.line.unitId === given.unitId);
+    const scheme = offered.discounts.find((d) => d.itemId === given.itemId)?.discount ?? '0';
+    const list = decimal(usual.get(given.itemId) ?? '0').times(line?.line.factor ?? '1').times(decimal('100').minus(scheme)).dividedBy(100);
     if (list.isZero()) return decimal(given.discount);
     const asked = decimal(given.price).times(decimal('100').minus(given.discount)).dividedBy(100);
     return list.minus(asked).dividedBy(list).times(100);
@@ -324,6 +342,7 @@ export const invoiceCommand = defineCommand<InvoiceInput>({
           price: given.price,
           discount: given.discount,
           amount: amount.toString(),
+          isFree: given.free,
           charge: charge.toString(),
           treatment: rate?.treatment ?? null,
           gstRate: rate?.gstRate ?? '0',
@@ -409,6 +428,7 @@ export async function payloadOf({ tx, tenantId }: Ctx, id: string, number: strin
       hsn: line.hsnCode,
       quantity: plain(line.unitQuantity),
       unit: line.unit.code,
+      free: line.isFree,
       taxable: money(line.amount).plus(money(line.charge)).toString(),
       gstRate: plain(line.gstRate),
       cgst: line.cgst.toFixed(2),
@@ -521,6 +541,7 @@ export async function getInvoice(ctx: Ctx, id: string): Promise<SalesInvoice> {
         price: plain(line.price),
         discount: plain(line.discount),
         amount: line.amount.toFixed(2),
+        free: line.isFree,
         charge: line.charge.toFixed(2),
         treatment: line.treatment as TaxTreatment | null,
         gstRate: plain(line.gstRate),

@@ -73,6 +73,7 @@ export async function createOrder(ctx: Ctx, input: SalesOrderInput): Promise<{ i
       price: given.price,
       discount: given.discount,
       amount: (amounts[index] ?? Money.ZERO).toString(),
+      isFree: given.free,
     })),
   });
   const type = input.kind === 'quotation' ? 'quotation' : 'sales_order';
@@ -147,6 +148,7 @@ export async function getOrder(ctx: Ctx, id: string): Promise<SalesOrder> {
         price: plain(line.price),
         discount: plain(line.discount),
         amount: line.amount.toFixed(2),
+        free: line.isFree,
         pending: left.isNegative() ? '0' : inLineUnit(left, line),
         trackBatch: line.item.trackBatch,
       };
@@ -174,7 +176,7 @@ export async function cancelOrder(ctx: Ctx, id: string): Promise<void> {
 export async function checkOrdered(
   ctx: Ctx,
   order: { orderId: string | null; partyId: string },
-  lines: readonly { orderLineId: string | null; line: ItemLine }[],
+  lines: readonly { orderLineId: string | null; free: boolean; line: ItemLine }[],
 ): Promise<void> {
   if (!order.orderId) {
     const index = lines.findIndex((line) => line.orderLineId);
@@ -189,10 +191,10 @@ export async function checkOrdered(
   if (!row) throw invalid('orderId', 'Choose an order of this customer');
   if (row.isClosed) throw new AppError('nothing_to_post', 'This order is closed');
   const taken = await takenOfOrder(ctx, row.id);
-  for (const [index, { orderLineId, line }] of lines.entries()) {
+  for (const [index, { orderLineId, free, line }] of lines.entries()) {
     if (!orderLineId) continue;
     const ordered = row.salesOrderLine_order.find((l) => l.id === orderLineId);
-    if (ordered?.itemId !== line.item.id) throw invalid(`lines.${index}.orderLineId`, 'Not on this order');
+    if (ordered?.itemId !== line.item.id || ordered.isFree !== free) throw invalid(`lines.${index}.orderLineId`, 'Not on this order');
     const before = taken.get(orderLineId) ?? decimal('0');
     const total = before.plus(line.quantity);
     if (total.greaterThan(plain(ordered.quantity))) {
@@ -240,7 +242,7 @@ export const deliveryCommand = defineCommand<DeliveryInput>({
     await readParty(ctx, input.partyId, 'customer');
     await readWarehouse(ctx, input.warehouseId);
     const lines = await readItemLines(ctx, input.lines, { stocked: true });
-    await checkOrdered(ctx, input, lines.map((line, i) => ({ line, orderLineId: input.lines[i]?.orderLineId ?? null })));
+    await checkOrdered(ctx, input, lines.map((line, i) => ({ line, free: input.lines[i]?.free ?? false, orderLineId: input.lines[i]?.orderLineId ?? null })));
     const id = uuidv7();
     const ids = lines.map(() => uuidv7());
     const moves = await chooseBatches(
@@ -286,6 +288,7 @@ export const deliveryCommand = defineCommand<DeliveryInput>({
         price: given.price,
         discount: given.discount,
         amount: lineAmount(given.quantity, given.price, given.discount).toString(),
+        isFree: given.free,
         cost: costOf(ids[i]).toString(),
       })),
     });
@@ -382,6 +385,7 @@ export async function getDelivery(ctx: Ctx, id: string): Promise<Delivery> {
       price: plain(line.price),
       discount: plain(line.discount),
       amount: line.amount.toFixed(2),
+      free: line.isFree,
       left: inLineUnit(left[i] ?? decimal('0'), line),
     })),
   };
@@ -411,5 +415,6 @@ export async function listUninvoiced(ctx: Ctx, partyId: string): Promise<Uninvoi
     left: inLineUnit(left, line),
     price: plain(line.price),
     discount: plain(line.discount),
+    free: line.isFree,
   }));
 }

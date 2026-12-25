@@ -16,6 +16,7 @@
     "noAddress": "seller"
   },
   "chargesTaxedWithGoods": true,
+  "freeGoodsWithSale": true,
   "creditNoteUntil": "09-15",
   "eInvoiceFor": ["registered", "sez"],
   "setOff": [

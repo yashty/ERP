@@ -23,7 +23,7 @@ import { ItemDialog } from '../../../../../components/item-form.tsx';
 import { type DraftItem, draftOf, draftsFrom, ItemLines, useWarehouses, WarehouseField } from '../../../../../components/item-lines.tsx';
 import { PartyDialog } from '../../../../../components/party-page.tsx';
 import { PartyField, type Picked } from '../../../../../components/pickers.tsx';
-import { ShareButtons, patchLine, useSalePrice, useSharing } from '../../../../../components/sales.tsx';
+import { ShareButtons, patchLine, useSalePrice, useSchemes, useSharing } from '../../../../../components/sales.tsx';
 import { useSession } from '../../../../../components/session.tsx';
 import { ErrorNote, Loading } from '../../../../../components/ui.tsx';
 import { api, type ApiError, toApiError } from '../../../../../lib/api.ts';
@@ -148,7 +148,7 @@ function InvoiceForm({ start, keep, onNew }: { start: Draft; keep: (draft: Draft
   const patch = (key: string, part: (line: DraftItem) => Partial<DraftItem>) => change(({ lines }) => ({ lines: patchLine(lines, key, part) }));
   const fill = useSalePrice(partyId, warehouseId, patch);
 
-  const input = {
+  const inputOf = (lines: readonly DraftItem[]) => ({
     date: values.date,
     dueDate,
     partyId,
@@ -159,18 +159,24 @@ function InvoiceForm({ start, keep, onNew }: { start: Draft; keep: (draft: Draft
     shipTo: values.shipTo,
     sentToAnother: values.sentToAnother && values.shipTo !== null,
     charges: values.charges || '0',
-    lines: values.lines.map(({ itemId, unitId, quantity, price, discount, batchId, sourceId, deliveryLineId }) => ({
+    lines: lines.map(({ itemId, unitId, quantity, price, discount, free, batchId, sourceId, deliveryLineId }) => ({
       itemId,
       unitId,
       quantity,
       price,
       discount: discount || '0',
+      free,
       batchId,
       orderLineId: sourceId,
       deliveryLineId,
     })),
-  };
-  const preview = usePreview(path, input, busy);
+  });
+  const preview = usePreview(path, inputOf(values.lines), busy);
+  const schemes = useSchemes(
+    { partyId, date: values.date, lines: values.lines, off: values.orderId !== null },
+    (part) => change(({ lines }) => ({ lines: part(lines) })),
+    fill,
+  );
 
   const posted = result !== undefined;
   useEffect(() => {
@@ -189,7 +195,11 @@ function InvoiceForm({ start, keep, onNew }: { start: Draft; keep: (draft: Draft
   const mayAddItem = can('items.manage');
   const submit = async (event?: FormEvent) => {
     event?.preventDefault();
-    if (busy || !check(createInvoiceSchema, input)) return;
+    if (busy) return;
+    const ready = await schemes.settle();
+    if (!ready) return;
+    const input = inputOf(ready);
+    if (!check(createInvoiceSchema, input)) return;
     const made = await run<PostResult>('POST', `${path}/invoices`, input);
     if (!made) return;
     keep(null);
@@ -201,7 +211,7 @@ function InvoiceForm({ start, keep, onNew }: { start: Draft; keep: (draft: Draft
     const drafts = left.flatMap((line) => {
       const item = items.find(({ id }) => id === line.itemId);
       return item
-        ? [draftOf(item, { unitId: line.unitId, quantity: line.left, price: line.price, discount: line.discount === '0' ? '' : line.discount, deliveryLineId: line.id })]
+        ? [draftOf(item, { unitId: line.unitId, quantity: line.left, price: line.price, discount: line.discount === '0' ? '' : line.discount, free: line.free, deliveryLineId: line.id })]
         : [];
     });
     change(({ lines }) => ({ lines: [...lines, ...drafts] }));
@@ -253,7 +263,7 @@ function InvoiceForm({ start, keep, onNew }: { start: Draft; keep: (draft: Draft
           <ItemLines
             lines={values.lines}
             wrong={wrong}
-            show={['price', 'discount', 'stock', 'batch']}
+            show={['price', 'discount', 'stock', 'batch', 'free']}
             warehouseId={warehouseId}
             onPicked={fill}
             onFinish={() => save.current?.focus()}
@@ -286,7 +296,7 @@ function InvoiceForm({ start, keep, onNew }: { start: Draft; keep: (draft: Draft
           )}
         </details>
         <PreviewBox preview={preview} />
-        <ErrorNote error={warehouses.error} onRetry={warehouses.reload} />
+        <ErrorNote error={warehouses.error ?? schemes.error} onRetry={warehouses.reload} />
         <ErrorNote error={error} />
         <div className="bar row between">
           <span className="total">{preview.data ? t('sales.total', { amount: rupees(preview.data.total) }) : '₹–'}</span>

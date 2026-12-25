@@ -1,5 +1,6 @@
 'use client';
 import {
+  applySchemesSchema,
   createDeliverySchema,
   createSalesNoteSchema,
   createSalesOrderSchema,
@@ -7,19 +8,21 @@ import {
   type EDocument,
   type Item,
   type PostResult,
+  quantitySchema,
   type SalePrice,
   type SalesInvoice,
   type SalesOrder,
+  type SchemeResult,
   todayInIndia,
 } from '@erp/shared';
 import { useLocale, useTranslations } from 'next-intl';
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { api, type ApiError, toApiError } from '../lib/api.ts';
 import { rupees } from '../lib/format.ts';
 import { useChange } from '../lib/hooks.ts';
 import { useCompany } from './company.tsx';
 import { CheckField, SelectField, TextField, useForm } from './form.tsx';
-import { type DraftItem, ItemLines, sumOf, useWarehouses, WarehouseField } from './item-lines.tsx';
+import { type DraftItem, draftOf, ItemLines, sumOf, useWarehouses, WarehouseField } from './item-lines.tsx';
 import { PartyField, type Picked } from './pickers.tsx';
 import { useSavedMessage } from './purchases.tsx';
 import { Dialog, ErrorNote } from './ui.tsx';
@@ -32,13 +35,102 @@ interface FormProps {
 /** Fills in the customer's price and the stock that is free, once an item is picked. */
 export function useSalePrice(partyId: string | undefined, warehouseId: string | null, patch: (key: string, part: (line: DraftItem) => Partial<DraftItem>) => void) {
   const { path } = useCompany();
-  return (item: Item, key: string) => {
+  return (item: { id: string }, key: string) => {
     const query = new URLSearchParams({ itemId: item.id, ...(partyId ? { partyId } : {}), ...(warehouseId ? { warehouseId } : {}) });
     api<SalePrice>(`${path}/sale-price?${query}`).then(
       // Never over a price that was typed meanwhile.
       ({ price, available }) => patch(key, (line) => ({ stock: available, price: line.price || (price ?? '') })),
       () => undefined, // The price can still be typed. Saving checks everything again.
     );
+  };
+}
+/** Adds the free goods and discounts that schemes give, and changes them when the quantities change. */
+export function useSchemes(
+  sale: { partyId: string | undefined; date: string; lines: readonly DraftItem[]; off: boolean },
+  change: (part: (lines: DraftItem[]) => DraftItem[]) => void,
+  onAdded: (item: { id: string }, key: string) => void,
+) {
+  const { path } = useCompany();
+  const [error, setError] = useState<ApiError>();
+  /** What the schemes were last worked out for. A free line that someone took out stays out until this changes. */
+  const applied = useRef('');
+  // Goods of an order or a delivery keep what was agreed then.
+  const paid = sale.lines.filter((line) => !line.free && !line.sourceId && !line.deliveryLineId && quantitySchema.safeParse(line.quantity).success);
+  const input = JSON.stringify({
+    partyId: sale.partyId ?? null,
+    date: sale.date,
+    lines: paid.map(({ itemId, unitId, quantity }) => ({ itemId, unitId, quantity })),
+  });
+  const apply = async (): Promise<((lines: DraftItem[]) => DraftItem[]) | undefined> => {
+    if (sale.off || applied.current === input || !applySchemesSchema.safeParse(JSON.parse(input)).success) return undefined;
+    if (paid.length === 0 && !sale.lines.some((line) => line.fromScheme)) return undefined;
+    const result = await api<SchemeResult>(`${path}/schemes/apply`, { method: 'POST', body: JSON.parse(input) });
+    const items = await Promise.all(result.free.map(({ itemId }) => api<Item>(`${path}/items/${itemId}`)));
+    applied.current = input;
+    return (lines) => {
+      const given = lines.filter((line) => line.fromScheme);
+      const bought = lines
+        .filter((line) => !line.fromScheme)
+        .map((line) => {
+          const schemeDiscount = result.discounts.find(({ itemId }) => itemId === line.itemId)?.discount ?? '';
+          // Never over a discount that a person typed.
+          if (line.free || line.sourceId || line.deliveryLineId || line.discount !== line.schemeDiscount) return line;
+          return { ...line, discount: schemeDiscount, schemeDiscount };
+        });
+      const free = items.map((item, index) => {
+        const quantity = result.free[index]?.quantity ?? '';
+        const before = given.find((line) => line.itemId === item.id);
+        return before
+          ? { ...before, unitId: item.unitId, quantity }
+          : draftOf(item, { quantity, price: '0', free: true, fromScheme: true });
+      });
+      return [...bought, ...free];
+    };
+  };
+  const latest = useRef(apply);
+  useEffect(() => {
+    latest.current = apply;
+  });
+  useEffect(() => {
+    let current = true;
+    const timer = setTimeout(() => {
+      latest.current().then(
+        (part) => {
+          if (current) setError(undefined);
+          if (part) change(part);
+        },
+        (e: unknown) => current && setError(toApiError(e)),
+      );
+    }, 200);
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when what is bought changes
+  }, [input, sale.off]);
+  // The stock of a line that a scheme added.
+  const asked = useRef(new Set<string>());
+  useEffect(() => {
+    for (const line of sale.lines) {
+      if (!line.fromScheme || line.stock !== null || asked.current.has(line.key)) continue;
+      asked.current.add(line.key);
+      onAdded({ id: line.itemId }, line.key);
+    }
+  });
+  return {
+    error,
+    /** For saving before the answer came: the lines with everything the schemes give. `undefined`: could not be worked out. */
+    settle: async (): Promise<DraftItem[] | undefined> => {
+      try {
+        const part = await apply();
+        const lines = part ? part([...sale.lines]) : [...sale.lines];
+        if (part) change(() => lines);
+        return lines;
+      } catch (e) {
+        setError(toApiError(e));
+        return undefined;
+      }
+    },
   };
 }
 export const patchLine = (lines: DraftItem[], key: string, part: (line: DraftItem) => Partial<DraftItem>) =>
@@ -116,8 +208,16 @@ export function SalesOrderDialog({ kind, start, onClose, onDone }: FormProps & {
   });
   const warehouseId = values.warehouseId ?? warehouses.usual;
   const fill = useSalePrice(values.party?.id, warehouseId, (key, part) => change(({ lines }) => ({ lines: patchLine(lines, key, part) })));
+  const schemes = useSchemes(
+    // An order follows its quotation, whatever schemes came or went.
+    { partyId: values.party?.id, date: values.date, lines: values.lines, off: start?.quotationId !== undefined },
+    (part) => change(({ lines }) => ({ lines: part(lines) })),
+    fill,
+  );
   const submit = async (event: FormEvent) => {
     event.preventDefault();
+    const ready = await schemes.settle();
+    if (!ready) return;
     const input = {
       kind,
       quotationId: start?.quotationId ?? null,
@@ -127,7 +227,7 @@ export function SalesOrderDialog({ kind, start, onClose, onDone }: FormProps & {
       dueDate: values.dueDate || null,
       reference: values.reference,
       notes: values.notes,
-      lines: values.lines.map(({ itemId, unitId, quantity, price, discount }) => ({ itemId, unitId, quantity, price, discount: discount || '0' })),
+      lines: ready.map(({ itemId, unitId, quantity, price, discount, free }) => ({ itemId, unitId, quantity, price, discount: discount || '0', free })),
     };
     if (!check(createSalesOrderSchema, input)) return;
     const result = await run<{ number: string | null }>('POST', `${path}/sales-orders`, input);
@@ -137,7 +237,7 @@ export function SalesOrderDialog({ kind, start, onClose, onDone }: FormProps & {
     <Dialog wide title={t(`sales.add.${kind}`)} onClose={onClose}>
       <form className="stack" noValidate onSubmit={(event) => void submit(event)}>
         <PartyField kind="customer" value={values.party} wrong={wrong.has('partyId')} onPick={(party) => set({ party })} />
-        <ItemLines lines={values.lines} wrong={wrong} show={['price', 'discount', 'stock']} onPicked={fill} onChange={(lines) => set({ lines })} />
+        <ItemLines lines={values.lines} wrong={wrong} show={['price', 'discount', 'stock', 'free']} onPicked={fill} onChange={(lines) => set({ lines })} />
         <div className="grid2">
           <TextField name="date" type="date" value={values.date} wrong={wrong.has('date')} onText={(date) => set({ date })} />
           <TextField name={kind === 'order' ? 'wantedBy' : 'validUntil'} type="date" min={values.date} value={values.dueDate} wrong={wrong.has('dueDate')} onText={(dueDate) => set({ dueDate })} />
@@ -148,7 +248,7 @@ export function SalesOrderDialog({ kind, start, onClose, onDone }: FormProps & {
         <p className="num">
           <strong>{t('documents.lineTotal', { amount: rupees(sumOf(values.lines).toString()) })}</strong>
         </p>
-        <ErrorNote error={warehouses.error} onRetry={warehouses.reload} />
+        <ErrorNote error={warehouses.error ?? schemes.error} onRetry={warehouses.reload} />
         <ErrorNote error={error} />
         <button type="submit" className="primary" disabled={busy}>
           {t('app.save')}
@@ -175,8 +275,15 @@ export function DeliveryDialog({ start, onClose, onDone }: FormProps & { start?:
   });
   const warehouseId = values.warehouseId ?? warehouses.usual;
   const fill = useSalePrice(values.party?.id, warehouseId, (key, part) => change(({ lines }) => ({ lines: patchLine(lines, key, part) })));
+  const schemes = useSchemes(
+    { partyId: values.party?.id, date: values.date, lines: values.lines, off: order !== undefined },
+    (part) => change(({ lines }) => ({ lines: part(lines) })),
+    fill,
+  );
   const submit = async (event: FormEvent) => {
     event.preventDefault();
+    const ready = await schemes.settle();
+    if (!ready) return;
     const input = {
       date: values.date,
       partyId: values.party?.id,
@@ -184,12 +291,13 @@ export function DeliveryDialog({ start, onClose, onDone }: FormProps & { start?:
       orderId: order?.id ?? null,
       reason: values.reason,
       reference: values.reference,
-      lines: values.lines.map(({ itemId, unitId, quantity, price, discount, batchId, sourceId }) => ({
+      lines: ready.map(({ itemId, unitId, quantity, price, discount, free, batchId, sourceId }) => ({
         itemId,
         unitId,
         quantity,
         price,
         discount: discount || '0',
+        free,
         batchId,
         orderLineId: sourceId,
       })),
@@ -214,7 +322,7 @@ export function DeliveryDialog({ start, onClose, onDone }: FormProps & { start?:
           wrong={wrong}
           fixed={order !== undefined}
           warehouseId={warehouseId}
-          show={['price', 'discount', 'stock', 'batch']}
+          show={['price', 'discount', 'stock', 'batch', 'free']}
           onPicked={fill}
           onChange={(lines) => set({ lines })}
         />
@@ -224,7 +332,7 @@ export function DeliveryDialog({ start, onClose, onDone }: FormProps & { start?:
           <WarehouseField warehouses={warehouses.list ?? []} value={warehouseId} wrong={wrong.has('warehouseId')} onPick={(id) => set({ warehouseId: id })} />
           <TextField name="transport" value={values.reference} wrong={wrong.has('reference')} onText={(reference) => set({ reference })} />
         </div>
-        <ErrorNote error={warehouses.error} onRetry={warehouses.reload} />
+        <ErrorNote error={warehouses.error ?? schemes.error} onRetry={warehouses.reload} />
         <ErrorNote error={error} />
         <button type="submit" className="primary" disabled={busy}>
           {t('app.save')}

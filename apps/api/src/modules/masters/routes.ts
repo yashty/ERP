@@ -1,4 +1,9 @@
 import {
+  applySchemesSchema,
+  createSchemeSchema,
+  schemeResultSchema,
+  schemeSchema,
+  updateSchemeSchema,
   MAX_IMPORT_BYTES,
   companyDetailsSchema,
   createItemGroupSchema,
@@ -49,6 +54,7 @@ import { createItem, getItem, listItems, updateItem } from './items.ts';
 import { createParty, getParty, listParties, updateParty } from './parties.ts';
 import { search } from './search.ts';
 import { createGroup, createPriceList, createUnit, createWarehouse, getCompanyDetails, listGroups, listPriceLists, listPrices, listUnits, listWarehouses, removePrice, setPrice, updateCompanyDetails, updateGroup, updatePriceList, updateUnit, updateWarehouse } from './setup.ts';
+import { createScheme, listSchemes, previewSchemes, updateScheme } from './schemes.ts';
 
 const done = z.object({ ok: z.literal(true) });
 const OK = { ok: true } as const;
@@ -219,6 +225,44 @@ export const mastersRoutes: RouteInfo[] = [
       await removePrice(tx, tenantId, params);
       return OK;
     },
+  }),
+  companyRoute(loadPermissions, {
+    method: 'get',
+    path: '/companies/{companyId}/schemes',
+    summary: 'Free goods and quantity discounts on offer',
+    permission: 'items.view',
+    response: z.array(schemeSchema),
+    handler: (ctx) => listSchemes(ctx),
+  }),
+  companyRoute(loadPermissions, {
+    method: 'post',
+    path: '/companies/{companyId}/schemes',
+    summary: 'Add a scheme',
+    permission: 'items.manage',
+    body: createSchemeSchema,
+    response: schemeSchema,
+    status: 201,
+    handler: ({ body, ...ctx }) => createScheme(ctx, body),
+  }),
+  companyRoute(loadPermissions, {
+    method: 'put',
+    path: '/companies/{companyId}/schemes/{schemeId}',
+    summary: 'Change a scheme',
+    permission: 'items.manage',
+    params: z.object({ schemeId: z.uuid() }),
+    body: updateSchemeSchema,
+    response: schemeSchema,
+    handler: ({ body, params, ...ctx }) => updateScheme(ctx, params.schemeId, body),
+  }),
+  companyRoute(loadPermissions, {
+    method: 'post',
+    path: '/companies/{companyId}/schemes/apply',
+    summary: 'What the schemes give for these goods. Saves nothing',
+    permission: 'items.view',
+    calculates: true,
+    body: applySchemesSchema,
+    response: schemeResultSchema,
+    handler: ({ body, ...ctx }) => previewSchemes(ctx, body),
   }),
   // Fixed paths come before those with an id.
   companyRoute(loadPermissions, {

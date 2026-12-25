@@ -194,6 +194,7 @@ describe('without payment', () => {
     'post /companies/{companyId}/parties/{partyId}/statement/link',
     'post /companies/{companyId}/sales-notes/{noteId}/link',
     'post /companies/{companyId}/sales-orders/{salesOrderId}/link',
+    'post /companies/{companyId}/schemes/apply',
     'post /companies/{companyId}/support-access',
     'put /companies/{companyId}/billing/plan',
     'put /companies/{companyId}/setup',

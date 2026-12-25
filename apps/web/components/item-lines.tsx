@@ -6,7 +6,7 @@ import { api } from '../lib/api.ts';
 import { rupees, useFormat } from '../lib/format.ts';
 import { useLoad } from '../lib/hooks.ts';
 import { useCompany } from './company.tsx';
-import { type FieldName, SelectField } from './form.tsx';
+import { CheckField, type FieldName, SelectField } from './form.tsx';
 import { SuggestBox } from './search.tsx';
 
 /** One item being typed into a document. */
@@ -22,6 +22,12 @@ export interface DraftItem {
   quantity: string;
   price: string;
   discount: string;
+  /** Given free with the rest. */
+  free: boolean;
+  /** A free line that a scheme added, and that follows the quantity bought. */
+  fromScheme: boolean;
+  /** The discount a scheme gave. Someone may have typed another one since. */
+  schemeDiscount: string;
   batchId: string | null;
   batchNumber: string;
   expiryDate: string;
@@ -46,6 +52,9 @@ export function draftOf(item: Pick<Item, 'id' | 'name' | 'unitId' | 'packs' | 't
     quantity: '',
     price: '',
     discount: '',
+    free: false,
+    fromScheme: false,
+    schemeDiscount: '',
     batchId: null,
     batchNumber: '',
     expiryDate: '',
@@ -60,14 +69,14 @@ export function draftOf(item: Pick<Item, 'id' | 'name' | 'unitId' | 'packs' | 't
 /** Fetches the items of an existing document, to start a new one from it. */
 export async function draftsFrom(
   path: string,
-  lines: readonly { id: string; itemId: string; unitId: string; quantity: string; price?: string | null; discount?: string }[],
+  lines: readonly { id: string; itemId: string; unitId: string; quantity: string; price?: string | null; discount?: string; free?: boolean }[],
 ): Promise<DraftItem[]> {
   const items = await Promise.all([...new Set(lines.map((line) => line.itemId))].map((id) => api<Item>(`${path}/items/${id}`)));
   return lines.flatMap((line) => {
     const item = items.find(({ id }) => id === line.itemId);
     if (!item) return [];
     const { unitId, quantity } = line;
-    return [draftOf(item, { unitId, quantity, price: line.price ?? '', discount: line.discount === '0' ? '' : (line.discount ?? ''), sourceId: line.id })];
+    return [draftOf(item, { unitId, quantity, price: line.price ?? '', discount: line.discount === '0' ? '' : (line.discount ?? ''), free: line.free ?? false, sourceId: line.id })];
   });
 }
 
@@ -89,7 +98,7 @@ function priceIn(line: DraftItem, unitId: string): string {
   return price.decimalPlaces() <= 4 ? price.toFixed() : '';
 }
 
-type Extra = 'price' | 'discount' | 'unitCost' | 'newBatch' | 'batch' | 'stock';
+type Extra = 'free' | 'price' | 'discount' | 'unitCost' | 'newBatch' | 'batch' | 'stock';
 
 export const sumOf = (lines: readonly DraftItem[]) => Money.sum(lines.map(amountOf));
 
@@ -193,9 +202,9 @@ export function ItemLines(props: {
                 ))}
               </select>
             </label>
-            {show.includes('price') ? cell(line, index, 'price', line.price, 'price') : null}
+            {show.includes('price') && !line.free ? cell(line, index, 'price', line.price, 'price') : null}
             {show.includes('unitCost') ? cell(line, index, 'unitCost', line.price, 'price', { path: 'unitCost' }) : null}
-            {show.includes('discount') ? cell(line, index, 'discountPercent', line.discount, 'discount') : null}
+            {show.includes('discount') && !line.free ? cell(line, index, 'discountPercent', line.discount, 'discount') : null}
             {show.includes('newBatch') && line.trackBatch ? (
               <>
                 {cell(line, index, 'batchNumber', line.batchNumber, 'batchNumber', { path: 'batch.number' })}
@@ -206,8 +215,15 @@ export function ItemLines(props: {
             {show.includes('batch') && line.trackBatch ? (
               <BatchPicker line={line} warehouseId={props.warehouseId ?? null} onPick={(batchId) => change(line.key, { batchId })} />
             ) : null}
+            {show.includes('free') && !props.fixed && !line.sourceId && !line.deliveryLineId ? (
+              <CheckField
+                label={t('documents.free')}
+                checked={line.free}
+                onCheck={(free) => change(line.key, { free, price: free ? '0' : '', discount: '', fromScheme: false, schemeDiscount: '' })}
+              />
+            ) : null}
             {show.includes('price') ? (
-              <span className="num amount">{line.price ? `₹${rupees(amountOf(line).toString())}` : '–'}</span>
+              <span className="num amount">{line.free ? t('documents.free') : line.price ? `₹${rupees(amountOf(line).toString())}` : '–'}</span>
             ) : null}
           </div>
         </div>
@@ -229,7 +245,7 @@ export function ItemLines(props: {
               if (!item) return;
               // A scanned piece counts as one, and the box waits for the next.
               const scanned = item.barcode !== null && item.barcode === text;
-              const same = lines.find((line) => line.itemId === id && line.unitId === item.unitId && !line.sourceId && !line.batchId && !line.batchNumber);
+              const same = lines.find((line) => line.itemId === id && line.unitId === item.unitId && !line.free && !line.sourceId && !line.batchId && !line.batchNumber);
               if (scanned && same && quantitySchema.safeParse(same.quantity).success) {
                 change(same.key, { quantity: decimal(same.quantity.trim()).plus(1).toFixed() });
                 return;

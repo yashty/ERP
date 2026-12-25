@@ -24,3 +24,4 @@
 | [0018](0018-staff-and-support.md) | Two-step login, support access and the staff console |
 | [0019](0019-operations-and-privacy.md) | Clean-up, monitoring and privacy |
 | [0020](0020-load-and-restore.md) | Proof of speed and of the backup |
+| [0021](0021-free-goods-and-schemes.md) | Free goods and schemes |

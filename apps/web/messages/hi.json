@@ -93,7 +93,8 @@
     "password_wrong": "पासवर्ड सही नहीं है।",
     "code_required": "अपने फ़ोन का कोड डालें।",
     "code_wrong": "यह कोड सही नहीं है, या पहले इस्तेमाल हो चुका है। अगले कोड का इंतज़ार करें।",
-    "support_read_only": "सपोर्ट सिर्फ़ देख सकता है।"
+    "support_read_only": "सपोर्ट सिर्फ़ देख सकता है।",
+    "free_goods_unconfirmed": "आपके CA ने अभी पुष्टि नहीं की है कि मुफ़्त माल पर GST कैसे लगता है। मुफ़्त वाली लाइनें हटाएँ, या ERP सहायता से पूछें।"
   },
   "auth": {
     "password": "पासवर्ड",
@@ -200,7 +201,8 @@
     "profitLoss": "लाभ और हानि",
     "balanceSheet": "बैलेंस शीट",
     "billing": "प्लान और भुगतान",
-    "support": "सपोर्ट की पहुँच"
+    "support": "सपोर्ट की पहुँच",
+    "schemes": "स्कीम"
   },
   "roles": {
     "owner": "मालिक",
@@ -395,7 +397,11 @@
       "ends_at_period_end": "इसी महीने के साथ खत्म",
       "change_pending": "अगले महीने बदलेगा",
       "withdrawn_at": "वापस लिया गया",
-      "staff_name": "कर्मचारी"
+      "staff_name": "कर्मचारी",
+      "buy_quantity": "इतनी ख़रीद पर",
+      "free_quantity": "मुफ़्त मात्रा",
+      "valid_from": "से",
+      "valid_to": "तक"
     },
     "values": {
       "yes": "हाँ",
@@ -476,7 +482,8 @@
       "export_job": "एक्सपोर्ट",
       "subscription": "सब्सक्रिप्शन",
       "support_access": "सपोर्ट की पहुँच",
-      "support_visit": "सपोर्ट ने देखा"
+      "support_visit": "सपोर्ट ने देखा",
+      "scheme": "स्कीम"
     },
     "system": "सिस्टम"
   },
@@ -595,7 +602,12 @@
     "supplierGstin": "सप्लायर का GSTIN",
     "supplierName": "सप्लायर का नाम",
     "documentKind": "दस्तावेज़ का प्रकार",
-    "taxable": "जीएसटी से पहले मूल्य (₹)"
+    "taxable": "जीएसटी से पहले मूल्य (₹)",
+    "item": "आइटम",
+    "buyQuantity": "इतनी ख़रीद पर",
+    "schemeKind": "ग्राहक को मिलेगा",
+    "freeItem": "मुफ़्त आइटम",
+    "freeQuantity": "मुफ़्त मात्रा"
   },
   "hints": {
     "name": "2 से 200 अक्षर का नाम लिखें।",
@@ -712,7 +724,12 @@
     "supplierGstin": "15 अक्षर का GSTIN लिखें।",
     "supplierName": "ज़्यादा से ज़्यादा 200 अक्षर लिखें।",
     "documentKind": "Invoice, Credit note या Debit note लिखें।",
-    "taxable": "1250.50 जैसी रकम लिखें।"
+    "taxable": "1250.50 जैसी रकम लिखें।",
+    "item": "आइटम चुनें।",
+    "buyQuantity": "शून्य से ज़्यादा मात्रा लिखें, जो इकाई के अनुसार हो।",
+    "schemeKind": "एक चुनें।",
+    "freeItem": "मुफ़्त मिलने वाला आइटम चुनें।",
+    "freeQuantity": "शून्य से ज़्यादा मात्रा लिखें, जो इकाई के अनुसार हो।"
   },
   "masters": {
     "search": "खोजें",
@@ -1250,7 +1267,8 @@
     "batchLeft": "{number}, {quantity} है",
     "batchExpiry": "{number}, {date} को एक्सपायर, {quantity} है",
     "expires": "{date} को एक्सपायर",
-    "inStock": "{quantity} {unit} उपलब्ध"
+    "inStock": "{quantity} {unit} उपलब्ध",
+    "free": "मुफ़्त"
   },
   "stock": {
     "inStock": "स्टॉक में",
@@ -1869,5 +1887,27 @@
         "text": "यहाँ लिखें:"
       }
     }
+  },
+  "schemes": {
+    "help": "“10 ख़रीदें, 1 मुफ़्त पाएँ” जैसे ऑफ़र। ये कोटेशन, ऑर्डर, डिलीवरी और बिल में अपने आप जुड़ जाते हैं।",
+    "add": "स्कीम जोड़ें",
+    "gives": "ऑफ़र",
+    "runs": "तारीख़ें",
+    "who": "किसके लिए",
+    "everyone": "सभी ग्राहक",
+    "fromTo": "{from} से {to}",
+    "since": "{from} से",
+    "over": "समाप्त",
+    "later": "शुरू नहीं हुई",
+    "ownUnit": "आइटम की अपनी इकाई में, जैसे पीस।",
+    "kinds": {
+      "free": "मुफ़्त माल",
+      "discount": "छूट"
+    },
+    "sameItem": "वही आइटम",
+    "noEnd": "आख़िरी दिन न हो तो ख़ाली छोड़ें।",
+    "offerDiscount": "{buy} {unit} से {discount}% छूट",
+    "offerSame": "{buy} {unit} ख़रीदें, {free} मुफ़्त पाएँ",
+    "offerOther": "{buy} {unit} ख़रीदें, {item} {free} {freeUnit} मुफ़्त पाएँ"
   }
 }

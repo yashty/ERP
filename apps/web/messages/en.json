@@ -93,7 +93,8 @@
     "password_wrong": "The password is not right.",
     "code_required": "Enter the code from your phone.",
     "code_wrong": "This code is not right, or was used already. Wait for the next one.",
-    "support_read_only": "Support can only look."
+    "support_read_only": "Support can only look.",
+    "free_goods_unconfirmed": "Your chartered accountant has not confirmed how GST applies to free goods yet. Remove the free lines, or ask your ERP support."
   },
   "auth": {
     "password": "Password",
@@ -200,7 +201,8 @@
     "profitLoss": "Profit and loss",
     "balanceSheet": "Balance sheet",
     "billing": "Plan and payment",
-    "support": "Support access"
+    "support": "Support access",
+    "schemes": "Schemes"
   },
   "roles": {
     "owner": "Owner",
@@ -395,7 +397,11 @@
       "ends_at_period_end": "Ends with this month",
       "change_pending": "Changes next month",
       "withdrawn_at": "Withdrawn",
-      "staff_name": "Employee"
+      "staff_name": "Employee",
+      "buy_quantity": "When this many are bought",
+      "free_quantity": "Free quantity",
+      "valid_from": "From",
+      "valid_to": "To"
     },
     "values": {
       "yes": "Yes",
@@ -476,7 +482,8 @@
       "export_job": "Export",
       "subscription": "Subscription",
       "support_access": "Support access",
-      "support_visit": "Visit by support"
+      "support_visit": "Visit by support",
+      "scheme": "Scheme"
     },
     "system": "The system"
   },
@@ -595,7 +602,12 @@
     "supplierGstin": "Supplier's GSTIN",
     "supplierName": "Supplier's name",
     "documentKind": "Type of document",
-    "taxable": "Value before GST (₹)"
+    "taxable": "Value before GST (₹)",
+    "item": "Item",
+    "buyQuantity": "When this many are bought",
+    "schemeKind": "The customer gets",
+    "freeItem": "Free item",
+    "freeQuantity": "Free quantity"
   },
   "hints": {
     "name": "Enter a name of 2 to 200 letters.",
@@ -712,7 +724,12 @@
     "supplierGstin": "Use the 15-character GSTIN.",
     "supplierName": "Use at most 200 letters.",
     "documentKind": "Use Invoice, Credit note or Debit note.",
-    "taxable": "Enter an amount like 1250.50."
+    "taxable": "Enter an amount like 1250.50.",
+    "item": "Choose an item.",
+    "buyQuantity": "Enter a quantity above zero that fits the unit.",
+    "schemeKind": "Choose one.",
+    "freeItem": "Choose the item that is free.",
+    "freeQuantity": "Enter a quantity above zero that fits the unit."
   },
   "masters": {
     "search": "Search",
@@ -1250,7 +1267,8 @@
     "batchLeft": "{number}, {quantity} there",
     "batchExpiry": "{number}, expires {date}, {quantity} there",
     "expires": "expires {date}",
-    "inStock": "{quantity} {unit} free"
+    "inStock": "{quantity} {unit} free",
+    "free": "Free"
   },
   "stock": {
     "inStock": "In stock",
@@ -1869,5 +1887,27 @@
         "text": "Write to:"
       }
     }
+  },
+  "schemes": {
+    "help": "Offers such as “buy 10, get 1 free”. They are added to quotations, orders, deliveries and invoices by themselves.",
+    "add": "Add scheme",
+    "gives": "Offer",
+    "runs": "Dates",
+    "who": "For",
+    "everyone": "Every customer",
+    "fromTo": "{from} to {to}",
+    "since": "From {from}",
+    "over": "Over",
+    "later": "Not started",
+    "ownUnit": "In the item’s own unit, for example pieces.",
+    "kinds": {
+      "free": "Free goods",
+      "discount": "A discount"
+    },
+    "sameItem": "The same item",
+    "noEnd": "Leave empty if it has no last day.",
+    "offerDiscount": "{discount}% off from {buy} {unit}",
+    "offerSame": "Buy {buy} {unit}, get {free} free",
+    "offerOther": "Buy {buy} {unit}, get {free} {freeUnit} of {item} free"
   }
 }

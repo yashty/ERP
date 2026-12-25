@@ -89,6 +89,7 @@ model Tenant {
   eDocumentRows EDocument[]
   exportJobRows ExportJob[]
   exportFileRows ExportFile[]
+  schemes Scheme[]
 
   @@map("tenant")
 }
@@ -440,6 +441,8 @@ model Item {
   deliveryLine_item DeliveryLine[] @relation("delivery_line_item_id")
   salesInvoiceLine_item SalesInvoiceLine[] @relation("sales_invoice_line_item_id")
   salesNoteLine_item SalesNoteLine[] @relation("sales_note_line_item_id")
+  scheme_item Scheme[] @relation("scheme_item_id")
+  scheme_freeItem Scheme[] @relation("scheme_free_item_id")
 
   @@unique([tenantId, id])
   @@unique([tenantId, sku])
@@ -472,6 +475,7 @@ model PriceList {
   tenant  Tenant          @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   lines   PriceListLine[]
   parties Party[]
+  scheme_priceList Scheme[] @relation("scheme_price_list_id")
 
   @@unique([tenantId, id])
   @@map("price_list")
@@ -488,6 +492,33 @@ model PriceListLine {
 
   @@id([tenantId, priceListId, itemId])
   @@map("price_list_line")
+}
+
+model Scheme {
+  id           String    @id @default(uuid(7)) @db.Uuid
+  tenantId     String    @map("tenant_id") @db.Uuid
+  name         String
+  itemId       String    @map("item_id") @db.Uuid
+  buyQuantity  Decimal   @map("buy_quantity") @db.Decimal(18, 3)
+  freeItemId   String?   @map("free_item_id") @db.Uuid
+  freeQuantity Decimal?  @map("free_quantity") @db.Decimal(18, 3)
+  discount     Decimal?  @db.Decimal(7, 4)
+  priceListId  String?   @map("price_list_id") @db.Uuid
+  validFrom    DateTime  @map("valid_from") @db.Date
+  validTo      DateTime? @map("valid_to") @db.Date
+  isActive     Boolean   @default(true) @map("is_active")
+  rowVersion   Int       @default(1) @map("row_version")
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy    String    @map("created_by") @db.Uuid
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  item Item @relation("scheme_item_id", fields: [tenantId, itemId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  freeItem Item? @relation("scheme_free_item_id", fields: [tenantId, freeItemId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  priceList PriceList? @relation("scheme_price_list_id", fields: [tenantId, priceListId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, id])
+  @@index([tenantId, itemId], map: "scheme_item_idx")
+  @@map("scheme")
 }
 
 model Party {
@@ -1490,6 +1521,7 @@ model SalesOrderLine {
   price        Decimal   @db.Decimal(18, 4)
   discount     Decimal   @default(0) @db.Decimal(7, 4)
   amount       Decimal   @db.Decimal(18, 2)
+  isFree       Boolean   @default(false) @map("is_free")
 
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   order SalesOrder @relation("sales_order_line_order_id", fields: [tenantId, orderId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
@@ -1542,6 +1574,7 @@ model DeliveryLine {
   price        Decimal   @db.Decimal(18, 4)
   discount     Decimal   @default(0) @db.Decimal(7, 4)
   amount       Decimal   @db.Decimal(18, 2)
+  isFree       Boolean   @default(false) @map("is_free")
   cost         Decimal   @db.Decimal(18, 2)
 
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
@@ -1614,6 +1647,7 @@ model SalesInvoiceLine {
   price          Decimal   @db.Decimal(18, 4)
   discount       Decimal   @default(0) @db.Decimal(7, 4)
   amount         Decimal   @db.Decimal(18, 2)
+  isFree       Boolean   @default(false) @map("is_free")
   charge         Decimal   @default(0) @db.Decimal(18, 2)
   treatment      String?
   gstRate        Decimal   @default(0) @map("gst_rate") @db.Decimal(7, 4)

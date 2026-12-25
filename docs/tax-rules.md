@@ -33,6 +33,7 @@ up and production refuses it. **No real rule file exists yet.** For each entry t
 | `alwaysOtherState` | Buyers who always get IGST | T11 |
 | `placeOfSupply` | Billing or delivery address, by type of buyer, and when goods go to someone else | T8, T9, T10 |
 | `chargesTaxedWithGoods` | Whether freight carries the tax of the goods. If not, freight is refused | T5 |
+| `freeGoodsWithSale` | Whether goods given free beside paid goods carry no GST of their own. If not, free lines are refused | T35 |
 | `creditNoteUntil` | Last day for a credit note with GST | T15 |
 | `eInvoiceFor` | Buyers whose invoices go to the portal | T25 |
 | `setOff` | The order in which credit pays tax | T20 |
@@ -52,6 +53,8 @@ and e-way bill thresholds and expiry (T29 to T31).
 | T3 | Another rate notification applies from 1 Nov 2026. Contents not seen | Must be read before loading rates | Notification 03/2026-Central Tax (Rate), 27 Oct 2026, [Gazette](https://egazette.gov.in/) | Excerpt |
 | T4 | Tax amounts are rounded to the nearest rupee, 50 paise and above up | CA to confirm that this applies to tax payable and not to each invoice line | [CGST s.170](https://taxinformation.cbic.gov.in/content/html/tax_repository/gst/acts/2017_CGST_act/active/chapter21/section170_v1.00.html) | Excerpt |
 | T5 | Taxable value includes freight and packing charged by the supplier, and excludes discounts shown on the invoice | Tax calculation | [CGST s.15](https://taxinformation.cbic.gov.in/content/html/tax_repository/gst/acts/2017_CGST_act/active/chapter4/section15_v1.00.html) | Unchecked |
+| T35 | "Buy one, get one free" is two supplies for one price, not a free supply; the seller keeps the input credit. Free samples and gifts are different: no GST, but the credit must be given back | `freeGoodsWithSale`. A free line has no value and no tax. Ask also whether its quantity belongs in the HSN summary (today it does), and which rate counts when the free item has another rate | [CBIC Circular 92/11/2019-GST](https://gstcouncil.gov.in/sites/default/files/2024-06/circular-cgst-92.pdf); samples: CGST s.17(5)(h) | Excerpt; samples Unchecked |
+| T36 | The e-invoice has a separate field for free quantity (`FreeQty`) | Each line sent to the provider says whether it is free; the real provider must map it | [Schema, copy](https://sleekbill.in/images/articles/Json-format-e-invoice.pdf) | Secondary |
 | T6 | Rate to use when the rate changes between supply, invoice and payment | Picks the rate date | CGST s.14 | Unchecked |
 
 ## Place of supply

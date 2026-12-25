@@ -69,7 +69,7 @@ function View({ id, onClose, onDone }: { id: string; onClose: () => void; onDone
               name={(line) => <ItemName line={line} />}
               columns={[
                 { label: t('fields.quantity'), cell: (line) => `${line.quantity} ${line.unit}` },
-                { label: t('fields.price'), cell: (line) => rupees(line.price) },
+                { label: t('fields.price'), cell: (line) => (line.free ? t('documents.free') : rupees(line.price)) },
                 { label: t('fields.discountPercent'), cell: (line) => line.discount },
                 invoice.ruleSet !== null && { label: 'GST %', cell: (line) => (line.treatment === 'taxable' ? line.gstRate : t(`gst.treatments.${line.treatment ?? 'non_gst'}`)) },
                 { label: t('fields.amount'), cell: (line) => rupees(line.amount) },

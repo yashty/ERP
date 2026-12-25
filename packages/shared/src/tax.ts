@@ -44,6 +44,8 @@ export const taxRulesSchema = z.strictObject({
   }),
   /** Freight and packing on an invoice carry the tax of the goods. Otherwise they are refused. */
   chargesTaxedWithGoods: z.boolean(),
+  /** Goods given free on an invoice beside goods that are paid for carry no GST of their own. Otherwise they are refused. */
+  freeGoodsWithSale: z.boolean().default(false),
   /** Last day for a credit note with GST, in the year after the sale's financial year. `null`: no limit. */
   creditNoteUntil: z.string().regex(/^\d\d-\d\d$/).nullable(),
   /** Buyers whose invoices go to the e-invoice portal. */
