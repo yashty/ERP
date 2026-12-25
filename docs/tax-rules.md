@@ -1,6 +1,7 @@
 # Tax rules and sources
 
-For CA review. Checked on 24 December 2026. **No rule here may be coded until its
+For developers; the CA gets a shorter list in plain words. Checked on 24 December 2026, and T3, T28 and T37 on
+25 December. **No rule here may be coded until its
 status is "Confirmed".** The only exceptions are T16, T33 and T34, used since Phase 2 to
 check how codes are written. They decide no tax.
 
@@ -41,8 +42,8 @@ up and production refuses it. **No real rule file exists yet.** For each entry t
 **Fixed in the program, for the CA to confirm:** rounding (T4), the point where credit may be
 taken (T18), and cancelling an invoice only within its month. See [ADR 0015](adr/0015-sales-and-tax.md).
 
-**Not built:** retail-price valuation (T2), the 180-day check (T19), the e-invoice time limit (T26)
-and e-way bill thresholds and expiry (T29 to T31).
+**Not built:** retail-price valuation (T2), discounts after the sale that reduce GST (T14), the 180-day check (T19), the
+e-invoice time limit (T26), e-invoices for purchases (T28) and e-way bill thresholds and expiry (T29 to T31).
 
 ## Rates and value
 
@@ -50,7 +51,7 @@ and e-way bill thresholds and expiry (T29 to T31).
 |---|---|---|---|---|
 | T1 | From 22 Sep 2025 most goods are at 5%, 18% or 40%, with special rates of 3%, 1.5% and 0.25% | Rate data with dates | Notification 9/2025-Central Tax (Rate); [Council press release](https://gstcouncil.gov.in/sites/default/files/2025-09/press_release_press_information_bureau_0.pdf) | Secondary |
 | T2 | From 1 Feb 2026 the 28% schedule is removed; most tobacco goods and pan masala move to 40%, biris to 18%; retail-price valuation for these; compensation cess withdrawn on them | Rate data; `valuation_basis` | Notification 19/2025-Central Tax (Rate); [article](https://taxguru.in/goods-and-service-tax/gst-rates-restructured-tobacco-pan-masala-1st-february-2026.html) | Secondary |
-| T3 | Another rate notification applies from 1 Nov 2026. Contents not seen | Must be read before loading rates | Notification 03/2026-Central Tax (Rate), 27 Oct 2026, [Gazette](https://egazette.gov.in/) | Excerpt |
+| T3 | From 1 Nov 2026 rates changed for a few goods, among them retreaded tractor tyres (5%) and psyllium seeds (exempt) | Must be read before loading rates | Notifications 02/2026 and 03/2026-Central Tax (Rate), 27 Oct 2026, [Gazette](https://egazette.gov.in/); [article, seen only as a search result](https://taxguru.in/goods-and-service-tax/gst-1-november-2026-item-wise-guide-notifications.html) | Secondary |
 | T4 | Tax amounts are rounded to the nearest rupee, 50 paise and above up | CA to confirm that this applies to tax payable and not to each invoice line | [CGST s.170](https://taxinformation.cbic.gov.in/content/html/tax_repository/gst/acts/2017_CGST_act/active/chapter21/section170_v1.00.html) | Excerpt |
 | T5 | Taxable value includes freight and packing charged by the supplier, and excludes discounts shown on the invoice | Tax calculation | [CGST s.15](https://taxinformation.cbic.gov.in/content/html/tax_repository/gst/acts/2017_CGST_act/active/chapter4/section15_v1.00.html) | Unchecked |
 | T35 | "Buy one, get one free" is two supplies for one price, not a free supply; the seller keeps the input credit. Free samples and gifts are different: no GST, but the credit must be given back | `freeGoodsWithSale`. A free line has no value and no tax. Ask also whether its quantity belongs in the HSN summary (today it does), and which rate counts when the free item has another rate | [CBIC Circular 92/11/2019-GST](https://gstcouncil.gov.in/sites/default/files/2024-06/circular-cgst-92.pdf); samples: CGST s.17(5)(h) | Excerpt; samples Unchecked |
@@ -76,7 +77,7 @@ sent to a third person. CA to decide.
 |---|---|---|---|---|
 | T12 | Invoice number: consecutive, one or more series, at most 16 characters, letters, digits, `-` and `/`, unique in a financial year | Series format is validated on setup | [CGST Rule 46(b)](https://taxinformation.cbic.gov.in/content/html/tax_repository/gst/rules/cgst_rules/active/chapter6/rule46_v1.00.html) | Excerpt |
 | T13 | Invoice for goods is due at or before removal; a challan alone only in listed cases | Dispatch creates the invoice | CGST s.31, Rule 55 | Unchecked |
-| T14 | From 1 Nov 2026 a discount after sale reduces GST if a credit note is issued and the buyer reverses the credit; a prior agreement is no longer needed | Credit note reason, evidence field, rule version | CGST s.15(3)(b) and s.34 as changed by Finance Act 2026 s.153-154; [article](https://taxguru.in/goods-and-service-tax/post-sale-discounts-credit-notes-section-15-3-november-2026-gst-amendments.html) | Date: Excerpt. Wording: Secondary |
+| T14 | From 1 Nov 2026 a discount after sale reduces GST if a credit note is issued and the buyer reverses the credit; a prior agreement is no longer needed | **Not built:** a credit note for a discount is always made without GST | CGST s.15(3)(b) and s.34 as changed by Finance Act 2026 s.153-154; [article](https://taxguru.in/goods-and-service-tax/post-sale-discounts-credit-notes-section-15-3-november-2026-gst-amendments.html) | Date: Excerpt. Wording: Secondary |
 | T15 | GST credit notes have a cut-off: 30 November after the financial year, or the annual return if earlier | Blocks or converts to a commercial credit note | CGST s.34(2) | Secondary |
 | T16 | HSN: 4 digits up to ₹5 crore turnover, 6 above it; separate B2B and B2C tables in GSTR-1 | HSN length check; report layout | [GSTN advisory](https://www.mahagst.gov.in/public/uploads/gstnadvisory/1760596735_345%20Reporting%20of%20HSN%20codes%20in%20Table%2012%20and%20list%20of%20documents%20in%20table%2013%20of%20GSTR%201%201A.pdf) | Secondary |
 | T17 | No GST on advances for goods (regular taxpayers) | Advance receipts post no tax | Notification 66/2017-Central Tax | Unchecked |
@@ -115,11 +116,12 @@ turnover is not checked yet.
 | T25 | E-invoice applies at turnover above ₹5 crore (sources vary between "above" and "at or above") | Per-tenant setting | Notification 10/2023-Central Tax; [GST portal notice, Oct 2026](https://www.gst.gov.in/newsandupdates/read/678) | Excerpt |
 | T26 | Turnover of ₹10 crore or more: report within 30 days of the invoice date (from 1 Apr 2025) | Per-tenant setting; early warnings | [IRP notice](https://einvoice6.gst.gov.in/content/revised-time-limit-for-e-invoice-reporting-for-businesses-with-aato-of-%E2%82%B910-crores-above/) | Excerpt |
 | T27 | An IRN can be cancelled only within 24 hours, not while its e-way bill is active, and the number cannot be reused | Cancel button, then credit note | [IRP FAQ](https://einvoice1.gst.gov.in/Others/Faqs) | Excerpt |
-| T28 | **Recommended, not yet law:** e-invoicing for reverse-charge purchases from unregistered suppliers and for imported services, at ₹5 crore | `E_DOCUMENT` is not tied to sales only; watch for the notification | [57th Council press release](https://www.gstcouncil.gov.in/sites/default/files/2026-10/press_release.pdf) | Excerpt |
+| T28 | From 1 Jan 2027 e-invoices are also needed for reverse-charge purchases from unregistered suppliers and for imported services, for sellers under T25 | **Not built.** E-invoices are prepared for sales only | Notification 04/2026-Central Tax, 26 Oct 2026; [article, seen only as a search result](https://itrngst.com/guides/gst/rcm-e-invoicing-notification-04-2026-january-2027-guide/) | Secondary |
 | T29 | E-way bill needed above ₹50,000 consignment value; states may set other limits within the state | Per-tenant setting | [CGST Rule 138](https://taxinformation.cbic.gov.in/content/html/tax_repository/gst/rules/cgst_rules/active/chapter16/rule138_v1.00.html) | Excerpt; state limits Secondary |
 | T30 | Validity: one day per 200 km or part of it | Expiry reminder | Rule 138(10), same page | Excerpt |
 | T31 | Document must be at most 180 days old; extensions up to 360 days | Setting | [Article](https://cleartax.in/s/time-limit-for-e-way-bill-generation) | Secondary |
 | T32 | Compulsory ship-to GSTIN and e-way bill closure were **put on hold** on 29 Jul 2026 | Field stored but optional | [Article on advisory 668](https://www.lookuptax.com/tax-changes/india/gstn-advisory-668-eway-einvoice-on-hold) | Secondary |
+| T37 | From 1 Jan 2027 the e-way bill number has 14 digits instead of 12 | Stored as text of any length | [Article, seen only as a search result](https://gstsafar.com/revision-in-e-way-bill-numbering-format/) | Secondary |
 
 ## Other law that shapes the design
 
