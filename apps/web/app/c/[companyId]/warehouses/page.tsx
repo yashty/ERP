@@ -1,6 +1,8 @@
 'use client';
 import { createWarehouseSchema, type Warehouse } from '@erp/shared';
 import { useTranslations } from 'next-intl';
+import Link from 'next/link';
+import { useCompany } from '../../../../components/company.tsx';
 import { CheckField, StateField, TextField } from '../../../../components/form.tsx';
 import { GstinField, useGstins } from '../../../../components/gstins.tsx';
 import { SimpleSetup } from '../../../../components/simple-setup.tsx';
@@ -8,6 +10,7 @@ import { SimpleSetup } from '../../../../components/simple-setup.tsx';
 export default function WarehousesPage() {
   const t = useTranslations();
   const gstins = useGstins();
+  const { company, can } = useCompany();
   return (
     <SimpleSetup<Warehouse, Omit<Warehouse, 'id' | 'rowVersion'>>
       title={t('nav.warehouses')}
@@ -25,6 +28,9 @@ export default function WarehousesPage() {
           {warehouse.isActive ? null : <span className="tag">{t('masters.off')}</span>}
         </>
       )}
+      {...(can('stock.view')
+        ? { extra: (warehouse: Warehouse) => (warehouse.isActive ? <Link href={`/c/${company.id}/shelves?warehouse=${warehouse.id}`}>{t('nav.shelves')}</Link> : null) }
+        : {})}
       start={(warehouse) => ({
         name: warehouse?.name ?? '',
         line1: warehouse?.line1 ?? null,

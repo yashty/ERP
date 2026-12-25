@@ -1,5 +1,5 @@
 'use client';
-import { createCountSchema, decimal, type ItemGroup, type PostResult, saveCountSchema, type StockCount, type StockCountRow, todayInIndia } from '@erp/shared';
+import { createCountSchema, decimal, type ItemGroup, type PostResult, saveCountSchema, type Shelf, type StockCount, type StockCountRow, todayInIndia } from '@erp/shared';
 import { useTranslations } from 'next-intl';
 import { type FormEvent, Suspense, useState } from 'react';
 import { useCompany } from '../../../../components/company.tsx';
@@ -87,8 +87,9 @@ function Start({ onClose, onDone }: { onClose: () => void; onDone: (id: string) 
   const { busy, error, run } = useChange();
   const { list = [], usual } = useWarehouses();
   const groups = useLoad<ItemGroup[]>(`${path}/item-groups`);
-  const { values, set, wrong, check } = useForm({ date: todayInIndia(), warehouseId: null as string | null, groupId: null as string | null, notes: '' });
+  const { values, set, wrong, check } = useForm({ date: todayInIndia(), warehouseId: null as string | null, groupId: null as string | null, place: null as string | null, notes: '' });
   const warehouseId = values.warehouseId ?? usual;
+  const shelves = useLoad<Shelf[]>(warehouseId && `${path}/warehouses/${warehouseId}/shelves`);
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     const input = { ...values, warehouseId };
@@ -100,7 +101,20 @@ function Start({ onClose, onDone }: { onClose: () => void; onDone: (id: string) 
     <Dialog title={t('counts.start')} onClose={onClose}>
       <form className="stack" noValidate onSubmit={(event) => void submit(event)}>
         <p className="muted">{t('counts.help')}</p>
-        <WarehouseField warehouses={list} value={warehouseId} wrong={wrong.has('warehouseId')} onPick={(id) => set({ warehouseId: id })} />
+        <WarehouseField warehouses={list} value={warehouseId} wrong={wrong.has('warehouseId')} onPick={(id) => set({ warehouseId: id, place: null })} />
+        {shelves.data?.length ? (
+          <SelectField
+            name="shelf"
+            value={values.place}
+            empty={t('shelves.allShelves')}
+            onEmpty={() => set({ place: null })}
+            options={[
+              { value: 'unsorted', label: t('shelves.unsorted') },
+              ...shelves.data.filter((shelf) => shelf.isActive).map(({ id, code }) => ({ value: id, label: code })),
+            ]}
+            onPick={(place) => set({ place })}
+          />
+        ) : null}
         <SelectField
           name="group"
           value={values.groupId}
@@ -111,7 +125,7 @@ function Start({ onClose, onDone }: { onClose: () => void; onDone: (id: string) 
         />
         <TextField name="date" type="date" max={todayInIndia()} value={values.date} wrong={wrong.has('date')} onText={(date) => set({ date })} />
         <TextField name="narration" value={values.notes} wrong={wrong.has('notes')} onText={(notes) => set({ notes })} />
-        <ErrorNote error={error ?? groups.error} />
+        <ErrorNote error={error ?? groups.error ?? shelves.error} />
         <button type="submit" className="primary" disabled={busy}>
           {t('counts.start')}
         </button>
@@ -171,6 +185,7 @@ function Sheet({ id, onDone }: { id: string; onDone: (message?: string) => void 
           <table className="cards">
             <thead>
               <tr>
+                {data.byShelf ? <th>{t('fields.shelf')}</th> : null}
                 <th>{t('documents.item')}</th>
                 <th className="num">{t('counts.expected')}</th>
                 <th className="num">{t('counts.counted')}</th>
@@ -184,6 +199,7 @@ function Sheet({ id, onDone }: { id: string; onDone: (message?: string) => void 
                 const difference = known ? decimal(value).minus(line.expected) : null;
                 return (
                   <tr key={line.lineNo}>
+                    {data.byShelf ? <td data-label={t('fields.shelf')}>{line.shelf ?? t('shelves.unsorted')}</td> : null}
                     <td>
                       {line.item} <span className="small muted">{[line.sku, line.batch].filter(Boolean).join(', ')}</span>
                     </td>
@@ -196,7 +212,7 @@ function Sheet({ id, onDone }: { id: string; onDone: (message?: string) => void 
                           className="num short"
                           inputMode="decimal"
                           autoComplete="off"
-                          aria-label={t('documents.of', { field: t('counts.counted'), name: line.item })}
+                          aria-label={t('documents.of', { field: t('counts.counted'), name: data.byShelf ? `${line.item}, ${line.shelf ?? t('shelves.unsorted')}` : line.item })}
                           aria-invalid={bad.has(line.lineNo)}
                           value={value}
                           onChange={(event) => {

@@ -94,6 +94,8 @@ creates the invoice by default, and S3 asks for a reason. See question 5.
 | I5 | GST credit reversed on goods in I4 | Stock written off | GST credit reversed | none |
 | I6 | Free samples given out | Sales promotion | Inventory at average cost; GST credit reversed | − quantity |
 
+Putting goods on a shelf, or moving them to another shelf of the same warehouse, posts nothing.
+
 ## Bank, tax and close
 
 | # | Document | Debit | Credit |

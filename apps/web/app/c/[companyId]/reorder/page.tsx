@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useCompany } from '../../../../components/company.tsx';
 import { draftsFrom } from '../../../../components/item-lines.tsx';
+import { LowInWarehouses } from '../../../../components/low-in-warehouses.tsx';
 import { OrderDialog, type OrderStart } from '../../../../components/purchases.tsx';
 import { Done, ErrorNote, Loading } from '../../../../components/ui.tsx';
 import { type ApiError, toApiError } from '../../../../lib/api.ts';
@@ -86,6 +87,7 @@ export default function ReorderPage() {
           ) : null}
         </>
       ) : null}
+      <LowInWarehouses onDone={setMessage} />
       {start ? (
         <OrderDialog
           start={{ ...start, lines: start.lines?.map((line) => ({ ...line, sourceId: null })) ?? [] }}

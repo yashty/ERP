@@ -10,6 +10,7 @@ export * from './billing.ts';
 export * from './documents.ts';
 export * from './schemes.ts';
 export * from './stock.ts';
+export * from './shelves.ts';
 export * from './purchases.ts';
 export * from './tax.ts';
 export * from './sales.ts';

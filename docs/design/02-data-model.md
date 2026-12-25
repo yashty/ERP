@@ -268,6 +268,10 @@ erDiagram
   ITEM ||--o{ BATCH : has
   ITEM ||--|| ITEM_COST : "quantity and value"
   ITEM ||--o{ STOCK_POSITION : "per warehouse and batch"
+  WAREHOUSE ||--o{ SHELF : has
+  SHELF ||--o{ SHELF_MOVEMENT : "goods on and off"
+  SHELF ||--o{ SHELF_POSITION : "per item and batch"
+  WAREHOUSE ||--o{ WAREHOUSE_LEVEL : "minimum per item"
   STOCK_TRANSFER ||--|{ STOCK_TRANSFER_LINE : has
   STOCK_ADJUSTMENT ||--|{ STOCK_ADJUSTMENT_LINE : has
   STOCK_COUNT ||--|{ STOCK_COUNT_LINE : has
@@ -296,6 +300,9 @@ erDiagram
     decimal mrp
   }
 ```
+
+**Added later:** the shelf tables and `warehouse_level`. Shelves hold quantities and no value; what is on none is worked
+out. See [ADR 0029](../adr/0029-shelves.md).
 
 `ITEM_COST` and `STOCK_POSITION` are totals that a trigger writes in the same transaction
 as the movement. The app may not write to them. Closing a month recomputes them and

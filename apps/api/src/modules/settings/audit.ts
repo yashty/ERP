@@ -77,6 +77,7 @@ export async function listAuditEvents(
         return { name: named.get(value.item_id ?? '') ?? null, role: null };
       case 'item_tax_rate':
       case 'reorder_rule':
+      case 'warehouse_level':
         return { name: named.get(value.item_id ?? '') ?? null, role: null };
       case 'batch':
         return { name: [named.get(value.item_id ?? ''), value.batch_number].filter(Boolean).join(' '), role: null };
@@ -95,6 +96,8 @@ export async function listAuditEvents(
       case 'post_dated_cheque':
       case 'party_address':
         return { name: named.get(value.party_id ?? '') ?? null, role: null };
+      case 'shelf':
+        return { name: value.code ?? null, role: null };
       case 'accounting_period':
         return { name: value.starts_on ?? null, role: null };
       case 'gst_setoff':

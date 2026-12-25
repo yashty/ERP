@@ -154,6 +154,10 @@ const BODIES: Record<string, object> = {
   [`post ${C}/approvals/{approvalId}/decision`]: { decision: 'approve', note: null },
   [`put ${C}/approval-limits`]: { trigger: 'payment_amount', enabled: false, threshold: '1', rowVersion: 0 },
   [`put ${C}/stock/{itemId}/reorder`]: { rule: { level: '5', orderQuantity: '10' } },
+  [`put ${C}/stock/{itemId}/warehouse-level`]: { warehouseId: NIL, rule: { minimum: '5', fillTo: '10' } },
+  [`post ${C}/warehouses/{warehouseId}/shelves`]: { codes: ['EVIL'] },
+  [`put ${C}/shelves/{shelfId}`]: { code: 'EVIL', isActive: true, rowVersion: 1 },
+  [`post ${C}/warehouses/{warehouseId}/shelf-moves`]: { lines: [{ itemId: NIL, batchId: null, fromShelfId: null, toShelfId: randomUUID(), quantity: '1' }] },
   [`put ${C}/stock-settings`]: { allowNegativeStock: true, rowVersion: 1 },
   [`post ${C}/transfers`]: { date: TODAY, fromWarehouseId: NIL, toWarehouseId: randomUUID(), received: true, notes: null, lines: [GOODS] },
   [`post ${C}/transfers/{transferId}/receive`]: { date: TODAY },
@@ -266,6 +270,10 @@ const TABLES = [
   'stock_adjustment',
   'stock_adjustment_line',
   'reorder_rule',
+  'shelf',
+  'shelf_movement',
+  'shelf_position',
+  'warehouse_level',
   'purchase_order',
   'purchase_order_line',
   'goods_receipt',
@@ -453,6 +461,13 @@ beforeAll(async () => {
   await b.send('post', 'support-access', { reason: 'Secret', hours: 4 });
   await asTenant(companyB, bob.userId, `INSERT INTO support_visit (id, tenant_id, access_id, staff_name, created_by)
     SELECT gen_random_uuid(), $1, id, 'Secret', $2 FROM support_access`, [companyB, bob.userId]);
+  await b.send('post', `warehouses/${warehouseId}/shelves`, { codes: ['SECRET-1'] });
+  const [shelf] = await b.get<{ id: string }[]>(`warehouses/${warehouseId}/shelves`);
+  const [batch] = (await b.get<{ places: { batchId: string }[] }>(`stock/${goods.itemId}`)).places;
+  await b.send('post', `warehouses/${warehouseId}/shelf-moves`, {
+    lines: [{ itemId: goods.itemId, batchId: batch?.batchId, fromShelfId: null, toShelfId: shelf?.id, quantity: '1' }],
+  });
+  await b.send('put', `stock/${goods.itemId}/warehouse-level`, { warehouseId, rule: { minimum: '900', fillTo: '1000' } });
   const count = await b.send<{ id: string }>('post', 'counts', { date: TODAY, warehouseId, groupId: null, notes: 'Secret' });
   const exported = await b.send<{ id: string }>('post', 'exports', { kind: 'full' });
   await withTenant(companyB, { userId: bob.userId }, (tx) => makeExport(tx, companyB, { exportId: exported.id }, { userId: bob.userId }));
@@ -493,6 +508,7 @@ beforeAll(async () => {
     transferId: transfer.id,
     adjustmentId: adjustment.id,
     countId: count.id,
+    shelfId: shelf?.id ?? '',
     exportId: exported.id,
     // Not an id: every company has the same reports. What they show is tested below.
     report: 'sales_register',

@@ -24,6 +24,7 @@ search did not show it, **not** that it is missing. Try the products, or ask thr
 | Barcode: scan | Yes, since this review | ? | Yes | Yes | ? | Yes |
 | Barcode: print labels | No | ? | Yes | ? | ? | Yes |
 | Batch and expiry | Yes | ? | Yes | Yes | ? | ? |
+| Shelves in a warehouse, minimum per warehouse | Yes, since this review. No pick lists yet | ? | ? | ? | ? | ? |
 | TDS | Recorded only | Yes | Yes | ? | ? | ? |
 | Payroll | No | Yes | In higher editions | ? | ? | ? |
 | Several GSTINs in one company | Yes, since this review. Taxed transfers between them wait for a CA | ? | ? | ? | ? | ? |

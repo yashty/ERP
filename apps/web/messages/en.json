@@ -116,7 +116,10 @@
     "needs_regular": "Several GSTINs work only for a regular GST taxpayer. Check the GST type and GSTIN in the company details.",
     "different_gstins": "One document can have only one of your GSTINs. Make a separate document for each.",
     "branch_transfer_unconfirmed": "The GST rules in use do not cover goods sent to another GSTIN yet. A CA must confirm them first.",
-    "transfer_month_over": "The month of this tax invoice is over. Receive the goods, then send them back."
+    "transfer_month_over": "The month of this tax invoice is over. Receive the goods, then send them back.",
+    "not_on_shelf": "There are not that many there now. Someone may have moved or sold some. Load the page again.",
+    "shelf_off": "This shelf is switched off. Choose another one.",
+    "shelf_not_empty": "There are still goods on this shelf. Move them first."
   },
   "auth": {
     "password": "Password",
@@ -230,7 +233,8 @@
     "orderRequests": "Orders from customers",
     "reminders": "Payment reminders",
     "chequesReceived": "Cheques received",
-    "chequesIssued": "Cheques given"
+    "chequesIssued": "Cheques given",
+    "shelves": "Shelves"
   },
   "roles": {
     "owner": "Owner",
@@ -324,7 +328,7 @@
       "pad_width": "Digits",
       "is_default": "Default",
       "is_active": "On",
-      "code": "Role",
+      "code": "Code",
       "legal_name": "Legal name",
       "phone": "Phone",
       "line1": "Address line 1",
@@ -440,8 +444,9 @@
       "by_whatsapp": "By WhatsApp",
       "after_days": "Days late before the first",
       "every_days": "Days between two",
-      "minimum": "Smallest amount",
-      "language": "Language"
+      "minimum": "At least",
+      "language": "Language",
+      "fill_to": "Fill up to"
     },
     "values": {
       "yes": "Yes",
@@ -528,7 +533,9 @@
       "route": "Route",
       "order_link": "Link for ordering",
       "reminder_setting": "Payment reminders",
-      "post_dated_cheque": "post-dated cheque"
+      "post_dated_cheque": "post-dated cheque",
+      "shelf": "shelf",
+      "warehouse_level": "minimum in a warehouse"
     },
     "system": "The system"
   },
@@ -665,7 +672,12 @@
     "chequeNumber": "Cheque number",
     "chequeDate": "Date on the cheque",
     "bankName": "Bank on the cheque",
-    "ownGstin": "Your GSTIN"
+    "ownGstin": "Your GSTIN",
+    "shelf": "Shelf",
+    "toShelf": "Put on shelf",
+    "shelfCodes": "Names of the shelves",
+    "warehouseMinimum": "Keep at least",
+    "fillTo": "Fill up to"
   },
   "hints": {
     "name": "Enter a name of 2 to 200 letters.",
@@ -800,7 +812,12 @@
     "chequeNumber": "Enter the 6 digits, for a cheque that is not here yet.",
     "chequeDate": "Enter the date on the cheque.",
     "bankName": "Use at most 100 letters.",
-    "ownGstin": "Enter the 15-character GSTIN."
+    "ownGstin": "Enter the 15-character GSTIN.",
+    "shelf": "Use 1 to 20 letters, digits, spaces, dots, dashes or slashes.",
+    "toShelf": "Choose another shelf.",
+    "shelfCodes": "Write names like A-01, or a row of them like A-01 to A-20. At most 500 at once.",
+    "warehouseMinimum": "Enter a number above zero.",
+    "fillTo": "Enter a number not below the minimum."
   },
   "masters": {
     "search": "Search",
@@ -2184,5 +2201,37 @@
     "fixed": "Documents were made with this GSTIN, so it cannot change.",
     "openingHelp": "GST credit and GST to pay go to this GSTIN. Save the balances of each GSTIN separately.",
     "billOf": "Bought with GSTIN {gstin}"
+  },
+  "shelves": {
+    "add": "Add shelves",
+    "help": "See where goods are and put them away. New goods arrive as unsorted. When goods leave, unsorted ones are taken first, then the shelves in order of their names.",
+    "none": "This warehouse has no shelves yet. You can go on without them, or add shelves to see where each item is kept.",
+    "unsorted": "Unsorted",
+    "allShelves": "All shelves",
+    "empty": "Nothing is here.",
+    "allSorted": "Everything is on a shelf.",
+    "move": "Move",
+    "moveItem": "Move {name}",
+    "moved": "{name} moved.",
+    "isOn": "Now: {place}, {quantity}",
+    "putAway": "Put on shelves",
+    "putDone": "{count, plural, one {# line} other {# lines}} put on shelves.",
+    "example": "For example: A-01 to A-20, B-01",
+    "willAdd": "{count} shelves, from {first} to {last}",
+    "added": "{count, plural, =0 {These shelves were there already.} one {# shelf added.} other {# shelves added.}}",
+    "noHistory": "Nothing was moved yet.",
+    "sources": {
+      "shelf_move": "Moved",
+      "stock_count": "Stock count"
+    },
+    "minimumTitle": "Minimum in a warehouse",
+    "minimumIs": "{warehouse}: at least {minimum}, fill up to {fillTo}.",
+    "lowTitle": "Below the minimum of a warehouse",
+    "lowHelp": "Another warehouse gives only what it can spare and still keep its own minimum. The rest has to be bought.",
+    "bring": "Bring",
+    "bringFrom": "{quantity} from {warehouse}",
+    "buy": "Buy",
+    "send": "Send from {from} to {to}",
+    "order": "Order for {to}"
   }
 }

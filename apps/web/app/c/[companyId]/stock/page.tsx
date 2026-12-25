@@ -1,10 +1,10 @@
 'use client';
-import { type Movement, reorderSchema, type StockCard, type StockRow } from '@erp/shared';
+import { decimal, type Movement, reorderSchema, type StockCard, type StockRow, warehouseLevelSchema } from '@erp/shared';
 import { useTranslations } from 'next-intl';
 import { type FormEvent, Suspense, useState } from 'react';
 import { useCompany } from '../../../../components/company.tsx';
 import { DownloadButton } from '../../../../components/download.tsx';
-import { TextField, useForm } from '../../../../components/form.tsx';
+import { SelectField, TextField, useForm } from '../../../../components/form.tsx';
 import { useWarehouses } from '../../../../components/item-lines.tsx';
 import { useOpenRecord } from '../../../../components/master-list.tsx';
 import { Dialog, ErrorNote, Loading } from '../../../../components/ui.tsx';
@@ -132,6 +132,10 @@ function ItemCard({ id, onClose }: { id: string; onClose: () => void }) {
   const { path, can } = useCompany();
   const { data, error, reload } = useLoad<StockCard>(`${path}/stock/${id}`);
   const named = useNamedWarehouses();
+  const shelvesOf = ({ quantity, shelves }: StockCard['places'][number]) => {
+    const unsorted = shelves.reduce((left, shelf) => left.minus(shelf.quantity), decimal(quantity));
+    return [...shelves.map((shelf) => `${shelf.code}: ${shelf.quantity}`), ...(unsorted.isZero() ? [] : [`${t('shelves.unsorted')}: ${unsorted.toFixed()}`])].join(', ');
+  };
   return (
     <Dialog wide title={data?.name ?? t('app.loading')} onClose={onClose}>
       <ErrorNote error={error} onRetry={reload} />
@@ -169,6 +173,7 @@ function ItemCard({ id, onClose }: { id: string; onClose: () => void }) {
                     <span className="small muted">
                       {[place.number, place.expiryDate ? t('documents.expires', { date: format.date(place.expiryDate) }) : null].filter(Boolean).join(', ')}
                     </span>
+                    {place.shelves.length > 0 ? <span className="small muted block">{shelvesOf(place)}</span> : null}
                   </span>
                   <span className="num">
                     {place.quantity} {data.unit}
@@ -178,6 +183,7 @@ function ItemCard({ id, onClose }: { id: string; onClose: () => void }) {
             </ul>
           )}
           {can('items.manage') ? <Reminder key={JSON.stringify(data.reorder)} card={data} onDone={reload} /> : null}
+          {can('items.manage') ? <Minimum card={data} onDone={reload} /> : null}
           <h3>{t('stock.history')}</h3>
           <History id={id} />
         </div>
@@ -226,6 +232,72 @@ function Reminder({ card, onDone }: { card: StockCard; onDone: () => void }) {
         {card.reorder ? (
           <button type="button" disabled={busy} onClick={() => void save(null)}>
             {t('stock.stopReminder')}
+          </button>
+        ) : null}
+      </div>
+    </form>
+  );
+}
+
+/** The least each warehouse should hold. Only of use to those who have several. */
+function Minimum({ card, onDone }: { card: StockCard; onDone: () => void }) {
+  const t = useTranslations();
+  const { path } = useCompany();
+  const { list = [], usual } = useWarehouses();
+  const { busy, error, run } = useChange();
+  const [picked, setPicked] = useState<string>();
+  const warehouseId = picked ?? usual;
+  const now = card.levels.find((level) => level.warehouseId === warehouseId);
+  const [typed, setTyped] = useState<{ minimum?: string; fillTo?: string }>({});
+  const [wrong, setWrong] = useState<ReadonlySet<string>>(new Set());
+  const values = { minimum: typed.minimum ?? now?.minimum ?? '', fillTo: typed.fillTo ?? now?.fillTo ?? '' };
+  if (list.length < 2 || !warehouseId) return null;
+  const save = async (rule: typeof values | null) => {
+    const read = warehouseLevelSchema.safeParse({ warehouseId, rule });
+    setWrong(new Set(read.error?.issues.map((issue) => issue.path.join('.'))));
+    if (!read.success || !(await run('PUT', `${path}/stock/${card.itemId}/warehouse-level`, { warehouseId, rule }))) return;
+    setTyped({});
+    onDone();
+  };
+  return (
+    <form
+      className="stack tight"
+      noValidate
+      onSubmit={(event: FormEvent) => {
+        event.preventDefault();
+        void save(values);
+      }}
+    >
+      <h3>{t('shelves.minimumTitle')}</h3>
+      {card.levels.length > 0 ? (
+        <p className="small muted">
+          {card.levels
+            .map((level) => t('shelves.minimumIs', { warehouse: list.find(({ id }) => id === level.warehouseId)?.name ?? '–', minimum: level.minimum, fillTo: level.fillTo }))
+            .join(' ')}
+        </p>
+      ) : null}
+      <SelectField
+        name="warehouse"
+        value={warehouseId}
+        options={list.map(({ id, name }) => ({ value: id, label: name }))}
+        onPick={(id) => {
+          setPicked(id);
+          setTyped({});
+          setWrong(new Set());
+        }}
+      />
+      <div className="grid2">
+        <TextField name="warehouseMinimum" inputMode="decimal" value={values.minimum} wrong={wrong.has('rule.minimum')} onText={(minimum) => setTyped({ ...typed, minimum })} />
+        <TextField name="fillTo" inputMode="decimal" value={values.fillTo} wrong={wrong.has('rule.fillTo')} onText={(fillTo) => setTyped({ ...typed, fillTo })} />
+      </div>
+      <ErrorNote error={error} />
+      <div className="row">
+        <button type="submit" disabled={busy}>
+          {t('app.save')}
+        </button>
+        {now ? (
+          <button type="button" disabled={busy} onClick={() => void save(null)}>
+            {t('masters.remove')}
           </button>
         ) : null}
       </div>

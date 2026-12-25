@@ -18,6 +18,7 @@ import {
   postResultSchema,
   purchaseOrderSchema,
   purchaseReturnSchema,
+  lowInWarehouseSchema,
   reorderListSchema,
   unbilledQuerySchema,
   unbilledSchema,
@@ -38,6 +39,7 @@ import {
   listOrders,
   listReceipts,
   listUnbilled,
+  lowInWarehouses,
   orderCommand,
   reorderList,
 } from './orders.ts';
@@ -55,6 +57,14 @@ export const procurementRoutes: RouteInfo[] = [
     permission: 'purchase_orders.view',
     response: reorderListSchema,
     handler: (ctx) => reorderList(ctx),
+  }),
+  companyRoute(loadPermissions, {
+    method: 'get',
+    path: `${C}/low-in-warehouses`,
+    summary: 'Items under the minimum of a warehouse, and where they could come from',
+    permission: 'stock.view',
+    response: lowInWarehouseSchema,
+    handler: (ctx) => lowInWarehouses(ctx),
   }),
   companyRoute(loadPermissions, {
     method: 'get',

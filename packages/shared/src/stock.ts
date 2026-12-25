@@ -55,7 +55,17 @@ export const stockCardSchema = z.object({
   value: z.string().nullable(),
   averageCost: z.string().nullable(),
   reorder: z.object({ level: z.string(), orderQuantity: z.string() }).nullable(),
-  places: z.array(batchSchema.extend({ warehouseId: id, warehouse: z.string(), quantity: z.string() })),
+  places: z.array(
+    batchSchema.extend({
+      warehouseId: id,
+      warehouse: z.string(),
+      quantity: z.string(),
+      /** What is on shelves. The rest of the quantity is unsorted. */
+      shelves: z.array(z.object({ code: z.string(), quantity: z.string() })),
+    }),
+  ),
+  /** The least each warehouse should hold. */
+  levels: z.array(z.object({ warehouseId: id, minimum: z.string(), fillTo: z.string() })),
 });
 export type StockCard = z.infer<typeof stockCardSchema>;
 export const movementSchema = z.object({
@@ -190,6 +200,8 @@ export const createCountSchema = z.strictObject({
   date: dateSchema,
   warehouseId: id,
   groupId: id.nullable(),
+  /** One shelf, or the goods on none. Empty: the whole warehouse. */
+  place: z.union([id, z.literal('unsorted')]).nullable().default(null),
   notes: documentTextSchema(500),
 });
 export const countSchema = z.object({
@@ -199,8 +211,11 @@ export const countSchema = z.object({
   notes: z.string().nullable(),
   status: z.enum(['open', 'posted', 'cancelled']),
   rowVersion: z.number().int(),
+  /** Each line is about one shelf, or about unsorted goods. */
+  byShelf: z.boolean(),
   lines: z.array(
     z.object({
+      shelf: z.string().nullable(),
       lineNo: z.number().int(),
       item: z.string(),
       sku: z.string().nullable(),
@@ -213,7 +228,7 @@ export const countSchema = z.object({
 });
 export type StockCount = z.infer<typeof countSchema>;
 export const countListSchema = z.array(
-  countSchema.omit({ lines: true, rowVersion: true }).extend({ lines: z.number().int(), counted: z.number().int() }),
+  countSchema.omit({ lines: true, rowVersion: true, byShelf: true }).extend({ lines: z.number().int(), counted: z.number().int() }),
 );
 export type StockCountRow = z.infer<typeof countListSchema>[number];
 export const saveCountSchema = z.strictObject({

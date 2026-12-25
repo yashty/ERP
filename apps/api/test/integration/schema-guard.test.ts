@@ -66,6 +66,9 @@ const NOT_AUDITED = new Set([
   'stock_movement',
   'stock_position',
   'item_cost',
+  // The same for shelves.
+  'shelf_movement',
+  'shelf_position',
   // A log of messages to customers, with who sent them.
   'payment_reminder',
   // Messages to one person, not business data.
@@ -160,6 +163,7 @@ describe('database rules that every table must follow', () => {
       'reorder_rule DELETE',
       'user_credential DELETE',
       'user_second_step DELETE',
+      'warehouse_level DELETE',
     ]);
     expect(
       await names(`SELECT DISTINCT table_name AS name FROM information_schema.column_privileges

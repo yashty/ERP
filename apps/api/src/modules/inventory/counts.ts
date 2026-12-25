@@ -6,10 +6,12 @@ import { plain } from '../../kernel/documents.ts';
 import { AppError, notFound } from '../../kernel/errors.ts';
 import { readWarehouse, stale } from '../masters/index.ts';
 import { estimateValue, writeAdjustment } from './documents.ts';
+import { changeShelves, heldOnShelves, unsortedOf } from './shelves.ts';
 
 /**
  * Counting the shelves. The expected quantity is noted when the count starts, and only the
- * difference is posted, so goods may keep moving while people count.
+ * difference is posted, so goods may keep moving while people count. In a warehouse with shelves
+ * each line is about one shelf, and what is on none has a line of its own.
  */
 
 export async function startCount(ctx: Ctx, input: z.output<typeof createCountSchema>): Promise<StockCount> {
@@ -25,19 +27,41 @@ export async function startCount(ctx: Ctx, input: z.output<typeof createCountSch
     include: { batch: true },
     orderBy: [{ item: { name: 'asc' } }, { id: 'asc' }],
   });
-  if (positions.length === 0) throw new AppError('nothing_to_post', 'Nothing to count here');
+  const { place } = input;
+  const hasShelves = (await tx.shelf.count({ where: { tenantId, warehouseId: input.warehouseId } })) > 0;
+  const placed = hasShelves
+    ? await tx.shelfPosition.findMany({
+        where: { tenantId, warehouseId: input.warehouseId, quantity: { gt: 0 } },
+        include: { shelf: true },
+        orderBy: { shelf: { code: 'asc' } },
+      })
+    : [];
+  const lines = positions
+    .flatMap((position) => {
+      const { itemId, batchId } = position;
+      const here = placed.filter((p) => p.itemId === itemId && p.batchId === batchId);
+      const unsorted = here.reduce((left, p) => left.minus(plain(p.quantity)), decimal(plain(position.quantity)));
+      return [
+        ...here.map((p) => ({ itemId, batchId, shelfId: p.shelfId, code: p.shelf.code, expected: plain(p.quantity) })),
+        ...(unsorted.isZero() ? [] : [{ itemId, batchId, shelfId: null, code: '', expected: unsorted.toFixed() }]),
+      ];
+    })
+    .filter((line) => place === null || line.shelfId === (place === 'unsorted' ? null : place))
+    // Shelf by shelf, the way people walk. Within one the items are already in order.
+    .toSorted((a, b) => (a.code < b.code ? -1 : a.code > b.code ? 1 : 0));
+  if (lines.length === 0) throw new AppError('nothing_to_post', 'Nothing to count here');
   const { id } = await tx.stockCount.create({
-    data: { tenantId, warehouseId: input.warehouseId, countDate: toDate(input.date), notes: input.notes, createdBy: actor.userId },
+    data: {
+      tenantId,
+      warehouseId: input.warehouseId,
+      countDate: toDate(input.date),
+      notes: input.notes,
+      byShelf: hasShelves,
+      createdBy: actor.userId,
+    },
   });
   await tx.stockCountLine.createMany({
-    data: positions.map((position, index) => ({
-      tenantId,
-      countId: id,
-      lineNo: index + 1,
-      itemId: position.itemId,
-      batchId: position.batchId,
-      expected: position.quantity,
-    })),
+    data: lines.map(({ code: _, ...line }, index) => ({ ...line, tenantId, countId: id, lineNo: index + 1 })),
   });
   return getCount(ctx, id);
 }
@@ -65,7 +89,7 @@ export async function getCount({ tx, tenantId }: Ctx, id: string): Promise<Stock
     where: { tenantId_id: { tenantId, id } },
     include: {
       warehouse: true,
-      stockCountLine_count: { include: { item: { include: { unit: true } }, batch: true }, orderBy: { lineNo: 'asc' } },
+      stockCountLine_count: { include: { item: { include: { unit: true } }, batch: true, shelf: true }, orderBy: { lineNo: 'asc' } },
     },
   });
   if (!row) throw notFound();
@@ -76,8 +100,10 @@ export async function getCount({ tx, tenantId }: Ctx, id: string): Promise<Stock
     notes: row.notes,
     status: row.status as StockCount['status'],
     rowVersion: row.rowVersion,
+    byShelf: row.byShelf,
     lines: row.stockCountLine_count.map((line) => ({
       lineNo: line.lineNo,
+      shelf: line.shelf?.code ?? null,
       item: line.item.name,
       sku: line.item.sku,
       unit: line.item.unit.code,
@@ -119,22 +145,35 @@ export async function cancelCount(ctx: Ctx, id: string): Promise<void> {
   await setStatus(ctx, id, 'cancelled');
 }
 
-async function differences({ tx, tenantId }: Ctx, id: string) {
+async function readDifferences({ tx, tenantId }: Ctx, id: string) {
   const rows = await tx.stockCountLine.findMany({
     where: { tenantId, countId: id, counted: { not: null } },
     include: { item: true },
     orderBy: { lineNo: 'asc' },
   });
-  return rows
-    .map((row) => ({
-      item: row.item,
-      itemId: row.itemId,
-      batchId: row.batchId,
-      quantity: decimal(plain(row.counted ?? row.expected)).minus(decimal(plain(row.expected))).toFixed(),
-      unitCost: null,
-    }))
-    .filter((row) => !decimal(row.quantity).isZero());
+  return rows.map(({ item, itemId, batchId, shelfId, counted, expected }) => ({
+    item,
+    itemId,
+    batchId,
+    shelfId,
+    quantity: decimal(plain(counted ?? expected)).minus(plain(expected)),
+  }));
 }
+type Difference = Awaited<ReturnType<typeof readDifferences>>[number];
+
+/** Five less on one shelf and five more on another is no change of stock. */
+function changeOfStock(rows: readonly Difference[]) {
+  const net = new Map<string, Difference>();
+  for (const row of rows) {
+    const key = `${row.itemId}|${row.batchId}`;
+    const seen = net.get(key);
+    net.set(key, seen ? { ...seen, quantity: seen.quantity.plus(row.quantity) } : row);
+  }
+  return [...net.values()]
+    .filter((row) => !row.quantity.isZero())
+    .map(({ item, itemId, batchId, quantity }) => ({ item, itemId, batchId, quantity: quantity.toFixed(), unitCost: null }));
+}
+const differences = async (ctx: Ctx, id: string) => changeOfStock(await readDifferences(ctx, id));
 
 /** The version stops numbers that were changed between the request and the approval. */
 export const countCommand = defineCommand<{ countId: string; rowVersion: number }>({
@@ -156,16 +195,45 @@ export const countCommand = defineCommand<{ countId: string; rowVersion: number 
   post: async ({ countId, rowVersion }, ctx) => {
     const count = await lockOpenCount(ctx, countId);
     if (count.rowVersion !== rowVersion) throw stale();
-    const lines = await differences(ctx, countId);
+    const { warehouseId } = count;
+    const rows = await readDifferences(ctx, countId);
+    const lines = changeOfStock(rows);
     await setStatus(ctx, countId, 'posted');
-    if (lines.length === 0) return { id: countId, number: null };
-    return writeAdjustment(ctx, {
-      date: fromDate(count.countDate),
-      warehouseId: count.warehouseId,
-      reason: 'count',
-      notes: count.notes,
-      countId,
-      lines,
-    });
+    const post = () =>
+      lines.length === 0
+        ? Promise.resolve({ id: countId, number: null })
+        : writeAdjustment(ctx, { date: fromDate(count.countDate), warehouseId, reason: 'count', notes: count.notes, countId, lines });
+    const onShelves = rows.flatMap((row) => (row.shelfId && !row.quantity.isZero() ? [{ ...row, shelfId: row.shelfId }] : []));
+    if (onShelves.length === 0) return post();
+
+    // Missing goods leave their shelf first, then the stock is corrected, then extra goods go on theirs.
+    // Goods may have moved since the count began, so no more is moved than there is now.
+    const source = { type: 'stock_count' as const, id: countId };
+    await ctx.tx.$queryRaw`SELECT 1 FROM lock_item_costs(${[...new Set(rows.map((row) => row.itemId))]}::uuid[])`;
+    const move = async (list: typeof onShelves, there: (row: (typeof onShelves)[number]) => Promise<string>) => {
+      const changes = [];
+      const left = new Map<string, ReturnType<typeof decimal>>();
+      for (const row of list) {
+        const { itemId, batchId, shelfId } = row;
+        const takes = row.quantity.isNegative();
+        const key = [itemId, batchId, takes ? shelfId : ''].join('|');
+        const free = left.get(key) ?? decimal(await there(row));
+        const wanted = row.quantity.abs();
+        const part = wanted.greaterThan(free) ? free : wanted;
+        left.set(key, free.minus(part));
+        changes.push({ itemId, batchId, shelfId, quantity: (takes ? part.negated() : part).toFixed() });
+      }
+      await changeShelves(ctx, warehouseId, source, changes);
+    };
+    await move(
+      onShelves.filter((row) => row.quantity.isNegative()),
+      (row) => heldOnShelves(ctx, warehouseId, row, row.shelfId),
+    );
+    const result = await post();
+    await move(
+      onShelves.filter((row) => !row.quantity.isNegative()),
+      (row) => unsortedOf(ctx, warehouseId, row),
+    );
+    return result;
   },
 });

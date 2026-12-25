@@ -32,3 +32,4 @@
 | [0026](0026-upi-and-bill-photos.md) | Paying by UPI, and supplier bills from a photo |
 | [0027](0027-post-dated-cheques.md) | Post-dated cheques |
 | [0028](0028-several-gstins.md) | Several GSTINs in one company |
+| [0029](0029-shelves.md) | Shelves, and a minimum for each warehouse |

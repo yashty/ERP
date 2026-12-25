@@ -99,6 +99,10 @@ model Tenant {
   billPhotos              BillPhoto[]
   supplierItemNames       SupplierItemName[]
   salespersonRows         Salesperson[]
+  shelf                   Shelf[]
+  shelfMovement           ShelfMovement[]
+  shelfPosition           ShelfPosition[]
+  warehouseLevel          WarehouseLevel[]
 
   @@map("tenant")
 }
@@ -378,6 +382,8 @@ model Warehouse {
   salesOrder_warehouse        SalesOrder[]      @relation("sales_order_warehouse_id")
   delivery_warehouse          Delivery[]        @relation("delivery_warehouse_id")
   salesInvoice_warehouse      SalesInvoice[]    @relation("sales_invoice_warehouse_id")
+  shelf_warehouse             Shelf[]           @relation("shelf_warehouse_id")
+  warehouseLevel_warehouse    WarehouseLevel[]  @relation("warehouse_level_warehouse_id")
   salesNote_warehouse         SalesNote[]       @relation("sales_note_warehouse_id")
 
   @@unique([tenantId, id])
@@ -450,6 +456,9 @@ model Item {
   tenant                   Tenant                @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   group                    ItemGroup?            @relation(fields: [tenantId, groupId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
   unit                     Unit                  @relation(fields: [tenantId, unitId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  shelfMovement_item       ShelfMovement[]       @relation("shelf_movement_item_id")
+  shelfPosition_item       ShelfPosition[]       @relation("shelf_position_item_id")
+  warehouseLevel_item      WarehouseLevel[]      @relation("warehouse_level_item_id")
   packs                    ItemPack[]
   prices                   PriceListLine[]
   batch_item               Batch[]               @relation("batch_item_id")
@@ -1085,6 +1094,8 @@ model Batch {
   item                      Item                  @relation("batch_item_id", fields: [tenantId, itemId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
   stockMovement_batch       StockMovement[]       @relation("stock_movement_batch_id")
   stockPosition_batch       StockPosition[]       @relation("stock_position_batch_id")
+  shelfMovement_batch       ShelfMovement[]       @relation("shelf_movement_batch_id")
+  shelfPosition_batch       ShelfPosition[]       @relation("shelf_position_batch_id")
   stockTransferLine_batch   StockTransferLine[]   @relation("stock_transfer_line_batch_id")
   stockCountLine_batch      StockCountLine[]      @relation("stock_count_line_batch_id")
   stockAdjustmentLine_batch StockAdjustmentLine[] @relation("stock_adjustment_line_batch_id")
@@ -1234,6 +1245,7 @@ model StockCount {
   notes       String?
   status      String   @default("open")
   rowVersion  Int      @default(1) @map("row_version")
+  byShelf     Boolean  @default(false) @map("by_shelf")
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   createdBy   String   @map("created_by") @db.Uuid
 
@@ -1247,7 +1259,9 @@ model StockCount {
 }
 
 model StockCountLine {
-  id       String   @id @default(uuid(7)) @db.Uuid
+  id      String  @id @default(uuid(7)) @db.Uuid
+  shelfId String? @map("shelf_id") @db.Uuid
+
   tenantId String   @map("tenant_id") @db.Uuid
   countId  String   @map("count_id") @db.Uuid
   lineNo   Int      @map("line_no")
@@ -1260,6 +1274,7 @@ model StockCountLine {
   count  StockCount @relation("stock_count_line_count_id", fields: [tenantId, countId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
   item   Item       @relation("stock_count_line_item_id", fields: [tenantId, itemId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
   batch  Batch?     @relation("stock_count_line_batch_id", fields: [tenantId, batchId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  shelf  Shelf?     @relation("stock_count_line_shelf_id", fields: [tenantId, shelfId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
 
   @@unique([tenantId, id])
   @@unique([tenantId, countId, lineNo])
@@ -2352,4 +2367,88 @@ model SupplierItemName {
   @@unique([tenantId, id])
   @@unique([tenantId, partyId, name], map: "supplier_item_name_key")
   @@map("supplier_item_name")
+}
+
+model Shelf {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  tenantId    String   @map("tenant_id") @db.Uuid
+  warehouseId String   @map("warehouse_id") @db.Uuid
+  code        String
+  isActive    Boolean  @default(true) @map("is_active")
+  rowVersion  Int      @default(1) @map("row_version")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy   String   @map("created_by") @db.Uuid
+
+  tenant               Tenant           @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  warehouse            Warehouse        @relation("shelf_warehouse_id", fields: [tenantId, warehouseId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  shelfMovement_shelf  ShelfMovement[]  @relation("shelf_movement_shelf_id")
+  shelfPosition_shelf  ShelfPosition[]  @relation("shelf_position_shelf_id")
+  stockCountLine_shelf StockCountLine[] @relation("stock_count_line_shelf_id")
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, warehouseId, id])
+  @@unique([tenantId, warehouseId, code])
+  @@map("shelf")
+}
+
+model ShelfMovement {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  tenantId    String   @map("tenant_id") @db.Uuid
+  seq         BigInt   @default(autoincrement())
+  warehouseId String   @map("warehouse_id") @db.Uuid
+  shelfId     String   @map("shelf_id") @db.Uuid
+  itemId      String   @map("item_id") @db.Uuid
+  batchId     String?  @map("batch_id") @db.Uuid
+  quantity    Decimal  @db.Decimal(18, 3)
+  sourceType  String   @map("source_type")
+  sourceId    String   @map("source_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy   String   @map("created_by") @db.Uuid
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  shelf  Shelf  @relation("shelf_movement_shelf_id", fields: [tenantId, warehouseId, shelfId], references: [tenantId, warehouseId, id], onDelete: Restrict, onUpdate: Restrict)
+  item   Item   @relation("shelf_movement_item_id", fields: [tenantId, itemId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  batch  Batch? @relation("shelf_movement_batch_id", fields: [tenantId, batchId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, id])
+  @@index([tenantId, warehouseId, seq], map: "shelf_movement_warehouse_idx")
+  @@map("shelf_movement")
+}
+
+model ShelfPosition {
+  id          String  @id @default(uuid(7)) @db.Uuid
+  tenantId    String  @map("tenant_id") @db.Uuid
+  warehouseId String  @map("warehouse_id") @db.Uuid
+  shelfId     String  @map("shelf_id") @db.Uuid
+  itemId      String  @map("item_id") @db.Uuid
+  batchId     String? @map("batch_id") @db.Uuid
+  quantity    Decimal @db.Decimal(18, 3)
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  shelf  Shelf  @relation("shelf_position_shelf_id", fields: [tenantId, warehouseId, shelfId], references: [tenantId, warehouseId, id], onDelete: Restrict, onUpdate: Restrict)
+  item   Item   @relation("shelf_position_item_id", fields: [tenantId, itemId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  batch  Batch? @relation("shelf_position_batch_id", fields: [tenantId, batchId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, id])
+  @@index([tenantId, shelfId], map: "shelf_position_shelf_idx")
+  @@map("shelf_position")
+}
+
+model WarehouseLevel {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  tenantId    String   @map("tenant_id") @db.Uuid
+  itemId      String   @map("item_id") @db.Uuid
+  warehouseId String   @map("warehouse_id") @db.Uuid
+  minimum     Decimal  @db.Decimal(18, 3)
+  fillTo      Decimal  @map("fill_to") @db.Decimal(18, 3)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy   String   @map("created_by") @db.Uuid
+
+  tenant    Tenant    @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  item      Item      @relation("warehouse_level_item_id", fields: [tenantId, itemId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  warehouse Warehouse @relation("warehouse_level_warehouse_id", fields: [tenantId, warehouseId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, itemId, warehouseId])
+  @@map("warehouse_level")
 }

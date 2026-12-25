@@ -4,6 +4,7 @@ import {
   type GoodsReceipt,
   type GoodsReceiptInput,
   lineAmount,
+  type LowInWarehouse,
   Money,
   type PurchaseOrder,
   type PurchaseOrderInput,
@@ -406,6 +407,12 @@ export async function listUnbilled(ctx: Ctx, partyId: string): Promise<Unbilled>
   }));
 }
 
+/** What is still to come on order lines `ol`. */
+const LEFT_TO_COME = sql`coalesce(sum(greatest(ol.quantity - coalesce(
+          (SELECT sum(g.quantity) FROM goods_receipt_line g JOIN goods_receipt gr ON gr.tenant_id = g.tenant_id
+            AND gr.id = g.receipt_id AND NOT gr.is_cancelled
+            WHERE g.tenant_id = ol.tenant_id AND g.order_line_id = ol.id), 0), 0)), 0)`;
+
 /** Items to buy: stock and open orders together are under the reorder level. */
 export async function reorderList({ tx, tenantId }: Ctx): Promise<ReorderList> {
   const rows = await tx.$queryRaw<(Omit<ReorderList[number], 'lastSupplier'> & { supplierId: string | null; supplier: string; price: string })[]>`
@@ -417,13 +424,10 @@ export async function reorderList({ tx, tenantId }: Ctx): Promise<ReorderList> {
     JOIN item i ON i.tenant_id = r.tenant_id AND i.id = r.item_id AND i.is_active
     JOIN unit u ON u.tenant_id = i.tenant_id AND u.id = i.unit_id
     LEFT JOIN item_cost c ON c.tenant_id = i.tenant_id AND c.item_id = i.id
-    CROSS JOIN LATERAL (SELECT coalesce(sum(greatest(l.quantity - coalesce(
-          (SELECT sum(g.quantity) FROM goods_receipt_line g JOIN goods_receipt gr ON gr.tenant_id = g.tenant_id
-            AND gr.id = g.receipt_id AND NOT gr.is_cancelled
-            WHERE g.tenant_id = l.tenant_id AND g.order_line_id = l.id), 0), 0)), 0) AS quantity
-      FROM purchase_order_line l JOIN purchase_order p ON p.tenant_id = l.tenant_id AND p.id = l.order_id
+    CROSS JOIN LATERAL (SELECT ${LEFT_TO_COME} AS quantity
+      FROM purchase_order_line ol JOIN purchase_order p ON p.tenant_id = ol.tenant_id AND p.id = ol.order_id
         AND NOT p.is_cancelled AND NOT p.is_closed
-      WHERE l.tenant_id = i.tenant_id AND l.item_id = i.id) o
+      WHERE ol.tenant_id = i.tenant_id AND ol.item_id = i.id) o
     LEFT JOIN LATERAL (SELECT s.id, s.name, round(l.amount / l.quantity, 4) AS price
       FROM purchase_order_line l JOIN purchase_order p ON p.tenant_id = l.tenant_id AND p.id = l.order_id AND NOT p.is_cancelled
       JOIN party s ON s.tenant_id = p.tenant_id AND s.id = p.party_id AND s.is_active
@@ -434,4 +438,59 @@ export async function reorderList({ tx, tenantId }: Ctx): Promise<ReorderList> {
     ...row,
     lastSupplier: supplierId ? { id: supplierId, name: supplier, price } : null,
   }));
+}
+
+/** Goods under the minimum of a warehouse. Another warehouse helps only with what it can spare. */
+export async function lowInWarehouses({ tx, tenantId }: Ctx): Promise<LowInWarehouse> {
+  const low = await tx.$queryRaw<(Omit<LowInWarehouse[number], 'from' | 'toBuy'> & { registrationId: string | null })[]>`
+    SELECT * FROM (
+      SELECT i.id AS "itemId", i.name AS item, u.id AS "unitId", u.code AS unit, w.id AS "warehouseId", w.name AS warehouse,
+        w.gst_registration_id AS "registrationId", trim_scale(p.quantity)::text AS "inStock", trim_scale(o.quantity + b.quantity)::text AS "onTheWay",
+        trim_scale(l.minimum)::text AS minimum, trim_scale(l.fill_to - p.quantity - o.quantity - b.quantity)::text AS needed,
+        p.quantity + o.quantity + b.quantity < l.minimum AS is_low
+      FROM warehouse_level l
+      JOIN item i ON i.tenant_id = l.tenant_id AND i.id = l.item_id AND i.is_active
+      JOIN unit u ON u.tenant_id = i.tenant_id AND u.id = i.unit_id
+      JOIN warehouse w ON w.tenant_id = l.tenant_id AND w.id = l.warehouse_id AND w.is_active
+      CROSS JOIN LATERAL (SELECT coalesce(sum(s.quantity), 0) AS quantity FROM stock_position s
+        WHERE s.tenant_id = l.tenant_id AND s.item_id = l.item_id AND s.warehouse_id = l.warehouse_id) p
+      CROSS JOIN LATERAL (SELECT coalesce(sum(tl.quantity), 0) AS quantity FROM stock_transfer_line tl
+        JOIN stock_transfer t ON t.tenant_id = tl.tenant_id AND t.id = tl.transfer_id
+          AND t.to_warehouse_id = l.warehouse_id AND t.received_date IS NULL AND NOT t.is_cancelled
+        WHERE tl.tenant_id = l.tenant_id AND tl.item_id = l.item_id) o
+      CROSS JOIN LATERAL (SELECT ${LEFT_TO_COME} AS quantity
+        FROM purchase_order_line ol JOIN purchase_order po ON po.tenant_id = ol.tenant_id AND po.id = ol.order_id
+          AND po.warehouse_id = l.warehouse_id AND NOT po.is_cancelled AND NOT po.is_closed
+        WHERE ol.tenant_id = l.tenant_id AND ol.item_id = l.item_id) b
+      WHERE l.tenant_id = ${tenantId}::uuid) x
+    WHERE is_low ORDER BY warehouse, item, "itemId" LIMIT 500`;
+  const others = await tx.$queryRaw<{ itemId: string; warehouseId: string; warehouse: string; registrationId: string | null; spare: string }[]>`
+    SELECT s.item_id AS "itemId", w.id AS "warehouseId", w.name AS warehouse, w.gst_registration_id AS "registrationId",
+      (sum(s.quantity) - coalesce(max(l.minimum), 0))::text AS spare
+    FROM stock_position s
+    JOIN warehouse w ON w.tenant_id = s.tenant_id AND w.id = s.warehouse_id AND w.is_active AND NOT w.is_transit
+    LEFT JOIN batch b ON b.tenant_id = s.tenant_id AND b.id = s.batch_id
+    LEFT JOIN warehouse_level l ON l.tenant_id = s.tenant_id AND l.item_id = s.item_id AND l.warehouse_id = s.warehouse_id
+    WHERE s.tenant_id = ${tenantId}::uuid AND s.item_id = ANY (${low.map((row) => row.itemId)}::uuid[])
+      AND (b.expiry_date IS NULL OR b.expiry_date >= (now() AT TIME ZONE 'Asia/Kolkata')::date)
+    GROUP BY s.item_id, w.id, w.name, w.gst_registration_id
+    HAVING sum(s.quantity) > coalesce(max(l.minimum), 0)`;
+  const free = others.map((row) => ({ ...row, spare: decimal(row.spare) }));
+  return low.map(({ registrationId, ...row }) => {
+    const { itemId, item, unitId, unit, warehouseId, warehouse, inStock, onTheWay, minimum, needed } = row;
+    const base = { itemId, item, unitId, unit, warehouseId, warehouse, inStock, onTheWay, minimum, needed };
+    // Under the same GSTIN no tax invoice is needed, so those come first.
+    const [best] = free
+      .filter((other) => other.itemId === itemId && other.warehouseId !== warehouseId && other.spare.greaterThan(0))
+      .toSorted((a, b) => Number(b.registrationId === registrationId) - Number(a.registrationId === registrationId) || b.spare.comparedTo(a.spare));
+    if (!best) return { ...base, from: null, toBuy: needed };
+    const quantity = best.spare.lessThan(needed) ? best.spare : decimal(needed);
+    // Two warehouses may not both be promised the same goods.
+    best.spare = best.spare.minus(quantity);
+    return {
+      ...base,
+      from: { warehouseId: best.warehouseId, warehouse: best.warehouse, quantity: quantity.toFixed() },
+      toBuy: decimal(needed).minus(quantity).toFixed(),
+    };
+  });
 }

@@ -46,6 +46,7 @@ export function useSavedMessage() {
 
 export interface OrderStart {
   party?: Picked;
+  warehouseId?: string;
   lines?: DraftItem[];
 }
 export function OrderDialog({ start, onClose, onDone }: FormProps & { start?: OrderStart | undefined }) {
@@ -57,7 +58,7 @@ export function OrderDialog({ start, onClose, onDone }: FormProps & { start?: Or
   const { values, set, wrong, check } = useForm({
     date: todayInIndia(),
     party: start?.party ?? null,
-    warehouseId: null as string | null,
+    warehouseId: start?.warehouseId ?? null,
     expectedDate: '',
     notes: '',
     lines: start?.lines ?? [],

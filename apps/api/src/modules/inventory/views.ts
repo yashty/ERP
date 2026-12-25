@@ -116,6 +116,12 @@ export async function stockCard({ tx, tenantId, permissions }: Ctx, itemId: stri
     include: { warehouse: true, batch: true },
     orderBy: [{ warehouse: { name: 'asc' } }, { batch: { expiryDate: 'asc' } }],
   });
+  const onShelves = await tx.shelfPosition.findMany({
+    where: { tenantId, itemId, quantity: { gt: 0 } },
+    include: { shelf: true },
+    orderBy: { shelf: { code: 'asc' } },
+  });
+  const levels = await tx.warehouseLevel.findMany({ where: { tenantId, itemId } });
   const sees = permissions.has('costs.view');
   return {
     itemId,
@@ -134,7 +140,11 @@ export async function stockCard({ tx, tenantId, permissions }: Ctx, itemId: stri
       expiryDate: place.batch?.expiryDate?.toISOString().slice(0, 10) ?? null,
       mrp: place.batch?.mrp?.toFixed(2) ?? null,
       quantity: plain(place.quantity),
+      shelves: onShelves
+        .filter((row) => row.warehouseId === place.warehouseId && row.batchId === place.batchId)
+        .map((row) => ({ code: row.shelf.code, quantity: plain(row.quantity) })),
     })),
+    levels: levels.map((level) => ({ warehouseId: level.warehouseId, minimum: plain(level.minimum), fillTo: plain(level.fillTo) })),
   };
 }
 
