@@ -14,6 +14,9 @@ const PAGES: Partial<Record<Notification['type'], string>> = {
   payment_late: 'billing',
   account_read_only: 'billing',
   order_request: 'order-requests',
+  pay_run_waiting: 'payroll',
+  pay_run_approved: 'payroll',
+  pay_run_rejected: 'payroll',
 };
 type List = z.infer<typeof notificationListSchema>;
 
@@ -39,7 +42,8 @@ export function Bell({ companyId }: { companyId: string }) {
   const describe = ({ type, documentType, name, amount }: Notification) => {
     const what = [
       documentType ? t(`approvals.types.${documentType}`) : null,
-      name,
+      // A pay run is known by its month.
+      name && type.startsWith('pay_run') ? format.month(name) : name,
       amount ? `₹${rupees(amount)}` : null,
     ].filter(Boolean);
     return t(`bell.${type}`, { what: what.join(', ') });

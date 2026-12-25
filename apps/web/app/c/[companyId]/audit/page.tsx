@@ -94,6 +94,10 @@ function AuditList({ table }: { table: string }) {
 
 /** Fields worth showing. Ids, versions and creation stamps add nothing for a reader. */
 const FIELDS = [
+  'joined_on',
+  'left_on',
+  'from_month',
+  'hidden_changes',
   'commission',
   'revoked_at',
   'plan_code',

@@ -13,7 +13,7 @@ const PAGES = [
   'gst-rates', 'tax-payments', 'e-documents', 'customers', 'receipts', 'cheques-received', 'cheques-issued', 'customer-dues', 'suppliers', 'payments', 'supplier-dues', 'items', 'price-lists', 'schemes', 'salespeople', 'order-requests', 'field', 'reminders', 'warehouses',
   'units', 'stock', 'shelves', 'stock-transfers', 'adjustments', 'counts', 'expiring', 'reorder', 'purchase-orders', 'goods-receipts',
   'bills', 'purchase-returns', 'day-book', 'ledger', 'trial-balance', 'transfers', 'bank', 'chart', 'opening', 'periods', 'approvals', 'company',
-  'users', 'roles', 'limits', 'series', 'import', 'audit',
+  'users', 'roles', 'limits', 'series', 'import', 'audit', 'staff', 'attendance', 'payroll', 'payroll-dues',
 ];
 
 async function expectFits(page: Page) {

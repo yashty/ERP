@@ -68,6 +68,15 @@ export const NAV = [
     ],
   },
   {
+    section: 'payroll',
+    pages: [
+      { key: 'staff', permission: 'payroll.view', part: 'payroll' },
+      { key: 'attendance', permission: 'payroll.view', part: 'payroll' },
+      { key: 'payroll', permission: 'payroll.view', part: 'payroll' },
+      { key: 'payroll-dues', label: 'payrollDues', permission: 'payroll.view', part: 'payroll' },
+    ],
+  },
+  {
     section: 'accounts',
     pages: [
       { key: 'day-book', label: 'dayBook', permission: 'accounts.view' },

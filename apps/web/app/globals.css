@@ -161,6 +161,7 @@ input[type="radio"] { width: 20px; height: 20px; min-height: 0; padding: 0; flex
 .break { overflow-wrap: anywhere; }
 h1:focus { outline: none; }
 textarea { font: inherit; padding: 8px 14px; border: 1px solid #8b96a3; border-radius: 6px; width: 100%; min-height: 96px; }
+.small-facts dd { font-size: 1rem; }
 .facts dt a { color: inherit; }
 .facts dd.note-line { font-size: 0.875rem; font-weight: 400; color: var(--muted); }
 .steps { margin: 0; padding: 0; list-style: none; counter-reset: step; display: grid; gap: 12px; }
@@ -201,3 +202,15 @@ textarea { font: inherit; padding: 8px 14px; border: 1px solid #8b96a3; border-r
   .picks > li { grid-template-columns: 84px minmax(0, 1fr); }
   .picks .row { justify-content: flex-end; }
 }
+
+/* Attendance: one letter for each day. */
+.marks { width: auto; }
+.marks th, .marks td { padding: 2px; text-align: center; white-space: nowrap; }
+.marks th[scope="row"] { position: sticky; left: 0; background: #fff; text-align: left; padding: 4px 12px; max-width: 160px; overflow: hidden; text-overflow: ellipsis; }
+.marks td.num { padding: 2px 12px; }
+.marks input { width: 32px; min-width: 32px; height: 36px; padding: 0; text-align: center; text-transform: uppercase; }
+.marks input[data-mark="A"] { background: #fbe3e0; }
+.marks input[data-mark="H"] { background: #fdf1d3; }
+.marks input:is([data-mark="W"], [data-mark="F"], [data-mark="L"]) { background: var(--page); }
+.lines { margin: 0; }
+.lines dd { margin: 0; }

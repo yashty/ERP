@@ -502,6 +502,7 @@ export const advanceReturnSchema = z.strictObject({ date: dateSchema, amount: po
 export const advanceSchema = z.object({
   id, paymentId: id, number: z.string().nullable(), date: dateSchema, amount: z.string(), instalment: z.string(), firstMonth: dateSchema, left: z.string(), cancelled: z.boolean(),
 });
+export type Advance = z.infer<typeof advanceSchema>;
 export const employeeSchema = z.object({
   ...employeeRow,
   phone: z.string().nullable(), gender: z.enum(GENDERS), warehouseId: id, weeklyOff: z.number().int().nullable(), salespersonId: id.nullable(),

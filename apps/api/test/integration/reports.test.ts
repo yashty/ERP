@@ -243,7 +243,11 @@ describe('exports', () => {
     expect(tables.map((t) => t.name).sort()).toEqual([...rows.map((r) => r.name).filter((name) => !(name in NOT_EXPORTED)), 'tenant'].sort());
     // Anything that looks like a secret must be looked at before it may leave in a file.
     expect(tables.flatMap((t) => t.columns.filter((c) => /hash|secret|token|encrypted|password/.test(c)).map((c) => `${t.name}.${c}`))).toEqual([
+      // Those of staff leave only with the right to see pay: payroll.test.ts.
+      'employee.bank_account_encrypted',
+      'employee.pan_encrypted',
       'party_bank.account_number_encrypted',
+      'payslip.bank_account_encrypted',
     ]);
   });
 

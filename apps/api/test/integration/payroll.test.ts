@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { withTenant } from '../../src/kernel/db.ts';
 import { readSheet, writeSheet, XLSX } from '../../src/modules/masters/index.ts';
 import { fullExport } from '../../src/modules/reporting/full-export.ts';
-import { addMember, asTenant, Company, errorCode, Person } from '../helpers.ts';
+import { addMember, asTenant, Company, errorCode, ownerDb, Person, Seller } from '../helpers.ts';
 import { BANK, MONTH, nextMonth, Payer, PERSON, THIS_MONTH, TODAY } from '../payroll-helpers.ts';
 import { asBuffer, unzipAll, zipNames } from '../excel-helpers.ts';
 
@@ -376,5 +376,57 @@ describe('Advances, extras and leaving', () => {
 
   it('agrees with the ledger to the end', async () => {
     expect(await payer.differences()).toBe(0);
+  });
+});
+
+describe('Rates and commission', () => {
+  it('uses the rates of the month, and a later change leaves old payslips alone', async () => {
+    // Months that no other test uses. In August the old rates are back.
+    const change = async (code: string, from: string, employee: string) =>
+      ownerDb.query(
+        `INSERT INTO payroll_rule_set (code, effective_from, is_fictional, rules)
+         SELECT $1, $2::text::date, true, jsonb_set(rules::jsonb || jsonb_build_object('code', $1::text, 'effectiveFrom', $2::text), '{pf,employee}', to_jsonb($3::text))
+         FROM payroll_rule_set WHERE code = 'TEST-PAYROLL'`,
+        [code, from, employee],
+      );
+    const payer = await Payer.create();
+    const person = await payer.hire('Asha', '10000', { pf: 'ceiling', uan: '100200300400' });
+    const paidIn = async (month: string) => {
+      await payer.attend(month);
+      return payer.post(await payer.start(month));
+    };
+    await change('TEST-PAYROLL-2021-08', '2021-08-01', '10');
+    const june = await paidIn('2021-06-01');
+    await change('TEST-PAYROLL-2021-07', '2021-07-01', '11.5');
+    const july = await paidIn('2021-07-01');
+    const august = await paidIn('2021-08-01');
+    const taken = (run: PayRun) => [run.rules.code, lines(slip(run, person))['deduction pf']];
+    expect([june, july, august].map(taken)).toEqual([['TEST-PAYROLL', '1000.00'], ['TEST-PAYROLL-2021-07', '1150.00'], ['TEST-PAYROLL-2021-08', '1000.00']]);
+    expect(await payer.run(june.id)).toEqual(june);
+    expect(slip(july, person).before).toEqual({ gross: '10000.00', net: '9000.00' });
+    expect(await payer.differences()).toBe(0);
+  });
+
+  it('brings in what a salesperson earned, and replaces it the next time', async () => {
+    const payer = await Payer.create({ professionalTax: false });
+    const { company } = payer;
+    const { id: salespersonId } = await company.send<{ id: string }>('post', 'salespeople', { name: 'Sunil', phone: null, userId: null, commission: '2.5', isActive: true });
+    const sunil = await payer.hire('Sunil', '10000', { salespersonId });
+    const other = await payer.hire('Ravi', '10000');
+    await payer.attend();
+    const seller = await Seller.of(company);
+    const repair = await seller.goods('Repair', '0', '0', { kind: 'service' });
+    const shop = await seller.registered('Shop', '27', { salespersonId });
+    const sell = (quantity: string) => seller.invoice(shop, [{ itemId: repair.itemId, unitId: repair.unitId, quantity, price: '100' }]);
+    await sell('10');
+    const id = await payer.start();
+    const bring = async () => company.send('post', `pay-runs/${id}/commission`, { from: MONTH, to: TODAY, rowVersion: (await payer.run(id)).rowVersion });
+    expect(await bring()).toEqual({ people: 1 });
+    expect(lines(slip(await payer.run(id), sunil))).toEqual({ 'earning basic': '10000.00', 'earning commission': '25.00' });
+    await sell('4');
+    expect(await bring()).toEqual({ people: 1 });
+    const run = await payer.run(id);
+    expect(lines(slip(run, sunil))['earning commission']).toBe('35.00');
+    expect(lines(slip(run, other))).toEqual({ 'earning basic': '10000.00' });
   });
 });
