@@ -76,7 +76,7 @@ describe('switching it on', () => {
     const before = (await company.get<{ type: string }[]>('number-series')).length;
     expect(await company.send('put', 'production-settings', { on: true, rowVersion: 0 })).toEqual({ on: true, rowVersion: 1 });
     expect(await parts()).toEqual(['production']);
-    expect((await company.get<{ type: string }[]>('number-series')).length).toBe(before + 2);
+    expect((await company.get<{ type: string }[]>('number-series')).length).toBe(before + 4);
     expect(await company.accounts()).toMatchObject({ work_in_progress: expect.any(String) as string, production_loss: expect.any(String) as string, production_recovered: expect.any(String) as string });
     expect(await company.try('post', 'recipes', body)).toBe('ok');
 
@@ -89,7 +89,7 @@ describe('switching it on', () => {
     expect(await company.try('put', 'production-settings', { on: false, rowVersion: 1 })).toBe('ok');
     // On again: the same series and accounts, not a second set.
     await company.send('put', 'production-settings', { on: true, rowVersion: 2 });
-    expect((await company.get<{ type: string }[]>('number-series')).length).toBe(before + 2);
+    expect((await company.get<{ type: string }[]>('number-series')).length).toBe(before + 4);
   });
 
   it('uses another account name when the company has that one', async () => {

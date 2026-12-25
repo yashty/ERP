@@ -22,3 +22,4 @@ export * from './reminders.ts';
 export * from './cheques.ts';
 export * from './bill-photos.ts';
 export * from './production.ts';
+export * from './job-work.ts';

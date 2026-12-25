@@ -17,6 +17,7 @@ import { issueNumber } from '../../kernel/numbering.ts';
 import { postJournalIfAny } from '../accounting/index.ts';
 import { batchFor, type BatchInput, chooseBatches, lockItems, type Move, type PlannedStock, planStock, undoPosted } from '../inventory/index.ts';
 import { readItemLines, readWarehouse } from '../masters/index.ts';
+import { countAsUsed } from './job-work.ts';
 import { scale } from './need.ts';
 import { currentRecipe } from './recipes.ts';
 import { assertOn } from './settings.ts';
@@ -89,8 +90,13 @@ interface Head {
   loss: Money;
   lost: string;
   closes: boolean;
+  /** Made outside: materials are at this place, and the work is owed to a job worker until their bill comes. */
+  jobPlaceId: string | null;
+  workerChallan: OrderEntry['workerChallan'];
 }
-const NOTHING: Pick<Head, 'work' | 'loss' | 'lost' | 'closes'> = { work: Money.ZERO, loss: Money.ZERO, lost: '0', closes: false };
+const NOTHING: Pick<Head, 'work' | 'loss' | 'lost' | 'closes' | 'jobPlaceId' | 'workerChallan'> = {
+  work: Money.ZERO, loss: Money.ZERO, lost: '0', closes: false, jobPlaceId: null, workerChallan: null,
+};
 
 async function writeEntry(ctx: Ctx, head: Head, out: Out, gains: readonly Gain[]): Promise<{ id: string; number: string }> {
   const { tx, tenantId, actor } = ctx;
@@ -103,7 +109,8 @@ async function writeEntry(ctx: Ctx, head: Head, out: Out, gains: readonly Gain[]
       id, tenantId, kind: head.kind, orderId: head.orderId, recipeVersionId: head.recipeVersionId, warehouseId: head.warehouseId,
       entryDate: toDate(head.date), notes: head.notes, materialValue: out.value.minus(returned).toString(), workValue: head.work.toString(),
       goodsValue: goods.toString(), byproductValue: byproducts.toString(), lossValue: head.loss.toString(), lostQuantity: head.lost,
-      closesOrder: head.closes, createdBy: actor.userId,
+      closesOrder: head.closes, workerChallan: head.workerChallan?.number ?? null,
+      workerChallanDate: head.workerChallan ? toDate(head.workerChallan.date) : null, createdBy: actor.userId,
     },
   });
   const rows = [
@@ -119,7 +126,7 @@ async function writeEntry(ctx: Ctx, head: Head, out: Out, gains: readonly Gain[]
     await planStock(
       ctx,
       ins.map((gain): Move => ({
-        kind: 'in', itemId: gain.item.id, warehouseId: head.warehouseId, batchId: gain.batchId, lineId: gain.id, quantity: gain.quantity, value: gain.value,
+        kind: 'in', itemId: gain.item.id, warehouseId: (gain.role === 'returned' ? head.jobPlaceId : null) ?? head.warehouseId, batchId: gain.batchId, lineId: gain.id, quantity: gain.quantity, value: gain.value,
       })),
     ),
   ];
@@ -133,7 +140,7 @@ async function writeEntry(ctx: Ctx, head: Head, out: Out, gains: readonly Gain[]
       { account: 'work_in_progress', debit: out.value },
       { account: 'work_in_progress', credit: returned },
       { account: 'work_in_progress', debit: head.work },
-      { account: 'production_recovered', credit: head.work },
+      { account: head.jobPlaceId ? 'goods_received' : 'production_recovered', credit: head.work },
       { account: 'work_in_progress', credit: goods },
       { account: 'work_in_progress', credit: byproducts },
       { account: 'production_loss', debit: head.loss },
@@ -259,6 +266,7 @@ async function planEntry(ctx: Ctx, input: OrderEntry) {
   await assertOn(ctx);
   const order = await lockOrder(ctx, input.orderId);
   if (order.status !== 'released' && order.status !== 'started') throw stage();
+  if (input.workerChallan && !order.jobPlaceId) throw invalid('workerChallan.number', 'These goods are made here');
   const entries = await liveEntries(ctx, order.id);
   const [last] = entries.map((entry) => fromDate(entry.entryDate)).sort().reverse();
   if (input.date < (last ?? fromDate(order.orderDate))) throw invalid('date', 'Before the order or its last entry');
@@ -277,7 +285,7 @@ async function planEntry(ctx: Ctx, input: OrderEntry) {
   if (new Set(byproducts.map((line) => line.itemId)).size < byproducts.length) throw invalid('byproducts', 'An item can be in the list once');
 
   await lockItems(ctx, [order.itemId, ...[...used, ...returned, ...byproducts, ...planOf('material')].map((line) => line.itemId)]);
-  const out = await takeOut(ctx, order.warehouseId, used, input.date);
+  const out = await takeOut(ctx, order.jobPlaceId ?? order.warehouseId, used, input.date);
 
   // What comes back is worth what it was when it went in.
   const net = netUsed(entries);
@@ -348,11 +356,18 @@ export async function addEntry(ctx: Ctx, input: OrderEntry): Promise<{ id: strin
     ctx,
     {
       kind: 'order', orderId: order.id, recipeVersionId: order.recipeVersionId, warehouseId: order.warehouseId, date: input.date, notes: input.notes,
-      work: plan.work, loss: plan.loss, lost: input.lost ?? '0', closes: input.close,
+      work: plan.work, loss: plan.loss, lost: input.lost ?? '0', closes: input.close, jobPlaceId: order.jobPlaceId, workerChallan: input.workerChallan,
     },
     plan.out,
     gains,
   );
+  if (order.jobPlaceId) {
+    await countAsUsed(ctx, {
+      entryId: result.id, orderId: order.id, placeId: order.jobPlaceId, warehouseId: order.warehouseId, date: input.date,
+      used: plan.out.moves.map((move) => ({ itemId: move.itemId, batchId: move.batchId ?? null, quantity: move.quantity })),
+      returned: plan.gains.map((gain) => ({ itemId: gain.item.id, batchId: gain.batchId, quantity: gain.quantity })),
+    });
+  }
   if (input.close) await tx.productionOrder.update({ where: { tenantId_id: { tenantId, id: order.id } }, data: { status: 'closed', rowVersion: { increment: 1 } } });
   return result;
 }
@@ -442,6 +457,7 @@ export async function readEntries(ctx: Ctx, where: { id: string } | { orderId: s
       recipe: row.recipeVersion.recipe.name,
       order: row.orderId ? { id: row.orderId, number: orders.find((n) => n.documentId === row.orderId)?.formatted ?? null } : null,
       closesOrder: row.closesOrder,
+      workerChallan: row.workerChallan && row.workerChallanDate ? { number: row.workerChallan, date: fromDate(row.workerChallanDate) } : null,
       lostQuantity: plain(row.lostQuantity),
       lines: row.productionEntryLine_entry.map((line) => ({
         id: line.id, role: line.role as EntryRole, itemId: line.itemId, item: line.item.name, unit: line.item.unit.code, batchId: line.batchId,

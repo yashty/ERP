@@ -113,6 +113,20 @@ export const unbilledSchema = z.array(
 );
 export type Unbilled = z.infer<typeof unbilledSchema>;
 export const unbilledQuerySchema = z.object({ partyId: id });
+/** Goods made by a job worker that no bill has come for. */
+export const unbilledWorkSchema = z.array(
+  z.object({
+    entryId: id,
+    number: z.string().nullable(),
+    date: dateSchema,
+    item: z.string(),
+    unit: z.string(),
+    left: z.string(),
+    /** As agreed in the order. */
+    price: z.string(),
+  }),
+);
+export type UnbilledWork = z.infer<typeof unbilledWorkSchema>;
 
 const billLine = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('receipt'), receiptLineId: id, quantity: quantitySchema, price: priceSchema, discount }),
@@ -131,6 +145,8 @@ const billLine = z.discriminatedUnion('kind', [
     description: documentTextSchema(200),
     amount: positiveMoneySchema,
   }),
+  /** What a job worker charges for goods that came back finished, in the item's own unit. */
+  z.strictObject({ kind: z.literal('work'), entryId: id, quantity: quantitySchema, price: priceSchema }),
 ]);
 export type BillLineInput = z.infer<typeof billLine>;
 export const createBillSchema = z
@@ -189,7 +205,7 @@ export const billSchema = z.object({
   lines: z.array(
     z.object({
       id,
-      kind: z.enum(['receipt', 'goods', 'expense']),
+      kind: z.enum(['receipt', 'goods', 'expense', 'work']),
       itemId: id.nullable(),
       name: z.string(),
       unit: z.string().nullable(),

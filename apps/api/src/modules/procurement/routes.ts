@@ -22,13 +22,14 @@ import {
   reorderListSchema,
   unbilledQuerySchema,
   unbilledSchema,
+  unbilledWorkSchema,
   updateBillReaderSchema,
 } from '@erp/shared';
 import { z } from 'zod';
 import { submit } from '../../kernel/approvals.ts';
 import { companyRoute, downloadSchema, type RouteInfo } from '../../kernel/http.ts';
 import { loadPermissions } from '../identity/index.ts';
-import { billCommand, cancelBill, cancelReturn, createReturn, getBill, getReturn, listBills, listReturns } from './bills.ts';
+import { billCommand, cancelBill, cancelReturn, createReturn, getBill, getReturn, listBills, listReturns, listUnbilledWork } from './bills.ts';
 import {
   cancelOrder,
   cancelReceipt,
@@ -158,6 +159,15 @@ export const procurementRoutes: RouteInfo[] = [
     query: unbilledQuerySchema,
     response: unbilledSchema,
     handler: ({ query, ...ctx }) => listUnbilled(ctx, query.partyId),
+  }),
+  companyRoute(loadPermissions, {
+    method: 'get',
+    path: `${C}/unbilled-work`,
+    summary: 'Goods that a job worker made and has not billed',
+    permission: 'bills.view',
+    query: unbilledQuerySchema,
+    response: unbilledWorkSchema,
+    handler: ({ query, ...ctx }) => listUnbilledWork(ctx, query.partyId),
   }),
   companyRoute(loadPermissions, {
     method: 'get',

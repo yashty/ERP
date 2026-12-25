@@ -310,6 +310,8 @@ out. See [ADR 0029](../adr/0029-shelves.md). `pick_list`, `pick_line`, `package`
 `pick_line.kept` is what a line keeps for its order until the goods are sent. See [ADR 0030](../adr/0030-picking-and-packing.md).
 Production has `production_setting`, `recipe`, `recipe_version`, `recipe_line`, `production_order`, `production_order_line`,
 `production_entry` and `production_entry_line`. Versions and entries cannot be changed. See [ADR 0031](../adr/0031-production.md).
+Job work has `job_work_challan`, `job_work_return`, their lines, and `job_work_use`, which says which challan used materials went
+out with. See [ADR 0032](../adr/0032-job-work.md).
 
 `ITEM_COST` and `STOCK_POSITION` are totals that a trigger writes in the same transaction
 as the movement. The app may not write to them. Closing a month recomputes them and

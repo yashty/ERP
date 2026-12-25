@@ -134,7 +134,10 @@
     "production_stage": "This is not possible at this stage of the order. Open it again to see where it is now.",
     "production_no_materials": "Record the materials that were used first. Without them the finished goods would have no cost.",
     "byproducts_too_high": "The by-products are worth more than everything that was used. Check their quantity, or their value in the recipe.",
-    "more_than_used": "More would come back than was used. The number after the item shows how much can come back."
+    "more_than_used": "More would come back than was used. The number after the item shows how much can come back.",
+    "job_work_unconfirmed": "The GST rules in use do not cover job work yet. A CA must confirm them first.",
+    "job_worker_state": "Fill in the GSTIN or the state of this job worker first. The challan needs it.",
+    "not_sent_out": "These goods were not sent to the job worker by that day, or went out from another of your GSTINs."
   },
   "auth": {
     "password": "Password",
@@ -255,7 +258,8 @@
     "make": "Make goods",
     "productionOrders": "Production orders",
     "recipes": "Recipes",
-    "trace": "Trace a batch"
+    "trace": "Trace a batch",
+    "jobWork": "Job work"
   },
   "roles": {
     "owner": "Owner",
@@ -325,7 +329,9 @@
       "transfer_invoice": "Tax invoice to own branch",
       "pick_list": "Pick list",
       "production_order": "Production order",
-      "production_entry": "Production entry"
+      "production_entry": "Production entry",
+      "job_work_challan": "Job work challan",
+      "job_work_return": "Return from job work"
     }
   },
   "audit": {
@@ -582,7 +588,9 @@
       "recipe": "recipe",
       "recipe_version": "version of a recipe",
       "production_order": "production order",
-      "production_entry": "production entry"
+      "production_entry": "production entry",
+      "job_work_challan": "Job work challan",
+      "job_work_return": "Return from job work"
     },
     "system": "The system"
   },
@@ -734,7 +742,12 @@
     "byproductRate": "Worth per unit (₹)",
     "costShare": "Share of the cost %",
     "finishBy": "Finish by",
-    "lostGoods": "Spoiled goods"
+    "lostGoods": "Spoiled goods",
+    "jobRate": "Their charge per unit, before GST (₹)",
+    "jobNature": "Kind of work, such as stitching",
+    "workerChallan": "Job worker's challan number, if any",
+    "workerChallanDate": "Date of the job worker's challan",
+    "jobWorker": "Job worker"
   },
   "hints": {
     "name": "Enter a name of 2 to 200 letters.",
@@ -884,7 +897,12 @@
     "byproductRate": "Enter an amount like 3.50.",
     "costShare": "Enter 0 to 100.",
     "finishBy": "Use the date of the order or later.",
-    "lostGoods": "Enter a number above zero, or leave it empty."
+    "lostGoods": "Enter a number above zero, or leave it empty.",
+    "jobRate": "Enter an amount like 2.50. Use 0 when there is no charge.",
+    "jobNature": "Write what they do, in at most 100 letters.",
+    "workerChallan": "Enter the number and the date, or leave both empty.",
+    "workerChallanDate": "Enter the number and the date, or leave both empty.",
+    "jobWorker": "Choose one of your suppliers. Add the job worker there first."
   },
   "masters": {
     "search": "Search",
@@ -1470,7 +1488,9 @@
       "delivery": "Delivery",
       "sales_invoice": "Sales invoice",
       "credit_note": "Returned by customer",
-      "production": "Production"
+      "production": "Production",
+      "job_work_challan": "Sent for job work",
+      "job_work_return": "Back from job work"
     },
     "cancelled": "cancelled",
     "days": "Expiring within",
@@ -1833,7 +1853,8 @@
     "failedEDocuments": "{count, plural, one {# e-invoice was refused} other {# e-invoices were refused}}",
     "lowStock": "{count, plural, one {# item to order} other {# items to order}}",
     "chequesToDeposit": "{count, plural, one {# cheque to deposit} other {# cheques to deposit}}",
-    "chequesFalling": "{count, plural, one {# cheque you gave can reach your bank within a week} other {# cheques you gave can reach your bank within a week}}"
+    "chequesFalling": "{count, plural, one {# cheque you gave can reach your bank within a week} other {# cheques you gave can reach your bank within a week}}",
+    "jobWorkFalling": "{count, plural, one {Goods with a job worker: # line is late or due back soon} other {Goods with job workers: # lines are late or due back soon}}"
   },
   "start": {
     "title": "Get started",
@@ -2420,7 +2441,7 @@
   "production": {
     "setting": "Making goods",
     "switch": "This company makes, packs or takes goods apart",
-    "switchHelp": "Adds recipes, Make goods, production orders and batch tracing to the menu.",
+    "switchHelp": "Adds recipes, Make goods, production orders, job work and batch tracing to the menu.",
     "findRecipe": "Find a recipe",
     "findItem": "Find an item",
     "make": "Make goods",
@@ -2515,7 +2536,10 @@
     "soFar": "So far",
     "perUnit": "₹{amount} for each {unit}",
     "entries": "What happened",
-    "spoiled": "Spoiled: {quantity} {unit}"
+    "spoiled": "Spoiled: {quantity} {unit}",
+    "missingOutside": "The job worker does not have enough. Missing: {list}.",
+    "useHelpOutside": "What the job worker used up for this order. The rest of the plan is filled in.",
+    "backHelpOutside": "Materials that were not needed stay with the job worker. They can be used for another order, or sent back to you."
   },
   "trace": {
     "help": "Find a batch to see what it was made from, what it went into, and which customers got it.",
@@ -2535,5 +2559,44 @@
     "returned": "Came back",
     "documents": "Documents",
     "note": "An order that used several batches counts as made from all of them. Goods that customers sent back are taken off."
+  },
+  "jobWork": {
+    "empty": "Goods you send out to be worked on are listed here. They still count as yours.",
+    "send": "Send goods",
+    "sendHelp": "The goods move to the job worker, with a delivery challan. They still belong to you, and nothing changes in your accounts.",
+    "off": "Job work is switched off until a CA has confirmed the GST time limits in the rules this app uses. Nothing can be sent yet.",
+    "limit": "Goods must come back within {months, plural, one {# month} other {# months}}. The app counts the last day for you and warns 60 days before.",
+    "outside": "With job workers now",
+    "sent": "Sent",
+    "left": "Still there",
+    "lastDay": "Last day",
+    "late": "Late",
+    "soon": "Soon",
+    "lateHelp": "When goods are not back in time, GST law treats them as sold on the day they were sent. Ask your CA what to do. The app does not make that invoice.",
+    "itc04": "List for form ITC-04",
+    "itc04Help": "An Excel file with the columns of the form: goods sent, and goods received back. Copy from it into the form. It cannot be uploaded to the portal as it is.",
+    "from": "Sent from {warehouse}.",
+    "backBy": "Back by {date}.",
+    "print": "Print the challan",
+    "back": "Goods came back unused",
+    "backHelp": "Only for goods that come back as they went. What was used comes back as finished goods, in the production order.",
+    "total": "Value on the challan",
+    "cameBack": "What came back or was used",
+    "kinds": {
+      "return": "Came back unused",
+      "entry": "Used for an order"
+    },
+    "cancelReturn": "Return {number}",
+    "valueHelp": "The value is printed on the challan. Leave the price empty to use the average cost.",
+    "valueNeeded": "Enter the price of each item. The value is printed on the challan.",
+    "ewayHelp": "For another state, or a value above ₹50,000, the goods may need an e-way bill. Make it on the e-way bill portal. The app does not make it for a challan.",
+    "madeOutside": "A job worker makes this",
+    "orderHelp": "The charge goes into the cost of the goods when they come in. The bill of the job worker is then compared with it.",
+    "madeBy": "{name} makes this. {nature}, ₹{amount} for each {unit}.",
+    "sendMaterials": "Send materials",
+    "there": "Free there",
+    "charge": "Job worker's charge",
+    "theirChallan": "Job worker's challan {number}, {date}",
+    "unbilled": "Work done, not billed yet"
   }
 }

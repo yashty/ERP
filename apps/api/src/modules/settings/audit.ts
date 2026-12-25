@@ -96,6 +96,8 @@ export async function listAuditEvents(
       case 'money_voucher':
       case 'post_dated_cheque':
       case 'party_address':
+      case 'job_work_challan':
+      case 'job_work_return':
         return { name: named.get(value.party_id ?? '') ?? null, role: null };
       case 'shelf':
         return { name: value.code ?? null, role: null };

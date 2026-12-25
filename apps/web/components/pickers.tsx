@@ -16,6 +16,7 @@ export interface Picked {
 /** A customer or supplier, found by typing part of the name. */
 export function PartyField(props: {
   kind: PartyKind;
+  name?: 'party' | 'jobWorker';
   value: Picked | null;
   onPick: (party: Picked | null) => void;
   wrong?: boolean;
@@ -24,7 +25,7 @@ export function PartyField(props: {
   const { path } = useCompany();
   const { kind } = props;
   return (
-    <Field name="party" span {...(props.wrong ? { wrong: true } : {})}>
+    <Field name={props.name ?? 'party'} span {...(props.wrong ? { wrong: true } : {})}>
       {(control) =>
         props.value ? (
           <div className="row between chosen">

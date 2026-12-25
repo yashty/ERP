@@ -67,6 +67,8 @@ const QUERIES: Record<string, string> = {
   [`get ${C}/vouchers`]: '?kind=receipt',
   [`get ${C}/cheques`]: '?direction=received&show=all',
   [`get ${C}/unbilled`]: `?partyId=${NIL}`,
+  [`get ${C}/unbilled-work`]: `?partyId=${NIL}`,
+  [`get ${C}/job-work/export`]: `?${DATES}`,
   [`get ${C}/uninvoiced`]: `?partyId=${NIL}`,
   [`get ${C}/pick-lists/waiting`]: `?warehouseId=${NIL}`,
   [`get ${C}/recipes/{recipeId}/need`]: `?warehouseId=${NIL}&unitId=${NIL}&quantity=1`,
@@ -173,6 +175,10 @@ const BODIES: Record<string, object> = {
   [`post ${C}/production-orders`]: MAKE,
   [`put ${C}/production-orders/{productionOrderId}`]: { ...MAKE, rowVersion: 1 },
   [`post ${C}/production-orders/{productionOrderId}/entries`]: { date: TODAY, used: [{ itemId: NIL, quantity: '1' }] },
+  [`post ${C}/job-work-challans`]: { date: TODAY, partyId: NIL, warehouseId: NIL, lines: [{ ...GOODS, price: '1' }] },
+  [`post ${C}/job-work-challans/{challanId}/cancel`]: { date: TODAY, reason: 'Mine now' },
+  [`post ${C}/job-work-returns`]: { date: TODAY, warehouseId: NIL, lines: [{ challanLineId: NIL, quantity: '1' }] },
+  [`post ${C}/job-work-returns/{jobReturnId}/cancel`]: { date: TODAY, reason: 'Mine now' },
   [`post ${C}/pick-lists`]: { warehouseId: NIL, orderIds: [NIL] },
   [`post ${C}/pick-lists/{pickListId}/picks`]: { lines: [{ lineId: NIL, add: '1' }] },
   [`post ${C}/pick-lists/{pickListId}/finish`]: { short: [] },
@@ -303,6 +309,11 @@ const TABLES = [
   'production_order_line',
   'production_entry',
   'production_entry_line',
+  'job_work_challan',
+  'job_work_challan_line',
+  'job_work_return',
+  'job_work_return_line',
+  'job_work_use',
   'package',
   'package_line',
   'purchase_order',
@@ -516,6 +527,15 @@ beforeAll(async () => {
   const productionOrder = await b.send<{ id: string }>('post', 'production-orders', work);
   await b.send('post', `production-orders/${productionOrder.id}/release`);
   const madeGoods = await b.send<{ id: string }>('post', 'production-entries', work);
+  const tailor = await b.party('Secret tailor', 'supplier', { addresses: [{ label: 'Main', line1: null, line2: null, city: null, stateCode: '27', pincode: null }] });
+  const challan = await b.send<{ id: string }>('post', 'job-work-challans', {
+    date: TODAY, partyId: tailor, warehouseId, notes: 'Secret', lines: [{ itemId: goods.itemId, unitId: goods.unitId, quantity: '2', price: '1' }],
+  });
+  const challanLineId = first((await b.get<{ lines: { lineId: string }[] }>(`job-work-challans/${challan.id}`)).lines).lineId;
+  const jobReturn = await b.send<{ id: string }>('post', 'job-work-returns', { date: TODAY, warehouseId, lines: [{ challanLineId, quantity: '1' }] });
+  const outside = await b.send<{ id: string }>('post', 'production-orders', { ...work, jobWork: { partyId: tailor, rate: '1', nature: 'Secret' } });
+  await b.send('post', `production-orders/${outside.id}/release`);
+  await b.send('post', `production-orders/${outside.id}/entries`, { date: TODAY, used: [{ itemId: goods.itemId, quantity: '1' }], close: true, made: { quantity: '1' } });
   const count = await b.send<{ id: string }>('post', 'counts', { date: TODAY, warehouseId, groupId: null, notes: 'Secret' });
   const exported = await b.send<{ id: string }>('post', 'exports', { kind: 'full' });
   await withTenant(companyB, { userId: bob.userId }, (tx) => makeExport(tx, companyB, { exportId: exported.id }, { userId: bob.userId }));
@@ -561,6 +581,8 @@ beforeAll(async () => {
     recipeId: recipe.id,
     productionOrderId: productionOrder.id,
     entryId: madeGoods.id,
+    challanId: challan.id,
+    jobReturnId: jobReturn.id,
     batchId: batch?.batchId ?? '',
     exportId: exported.id,
     // Not an id: every company has the same reports. What they show is tested below.

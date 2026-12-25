@@ -37,7 +37,8 @@ test('sign up, create a company, invite a colleague, and see what each may do', 
   let ravi = await phone.newPage();
   await ravi.goto(await inbox.waitForLink(clerk, '/invite#'));
   await expect(ravi.getByRole('heading', { name: 'Join a company' })).toBeVisible();
-  expect(ravi.url()).not.toContain('#');
+  // The page's script takes the secret out of the address, a moment after the heading is there.
+  await expect(ravi).not.toHaveURL(/#/);
   await ravi.getByRole('link', { name: 'Create an account' }).click();
   ravi = await register(inbox, ravi, clerk, 'Ravi Kumar');
   await ravi.getByRole('button', { name: 'Join' }).click();

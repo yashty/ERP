@@ -38,4 +38,4 @@ to know who got a bad batch. A trader who does none of this must not see any of 
 - Goods without batch tracking are named in a trace, but cannot be followed. Switch on batches for goods that may be recalled.
 - An early part delivery can cost less than a later one, when goods are taken in before their materials were recorded.
 - Recipes inside recipes are made one after the other. There is no planning by machine or shift, and no laboratory.
-- Goods made by a job worker outside are not built yet. They need delivery challans with legal time limits.
+- Goods made by a job worker outside: see [ADR 0032](0032-job-work.md).

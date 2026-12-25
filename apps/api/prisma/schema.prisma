@@ -115,6 +115,11 @@ model Tenant {
   productionOrderLine     ProductionOrderLine[]
   productionEntry         ProductionEntry[]
   productionEntryLine     ProductionEntryLine[]
+  jobWorkChallan          JobWorkChallan[]
+  jobWorkChallanLine      JobWorkChallanLine[]
+  jobWorkReturn           JobWorkReturn[]
+  jobWorkReturnLine       JobWorkReturnLine[]
+  jobWorkUse              JobWorkUse[]
 
   @@map("tenant")
 }
@@ -347,17 +352,18 @@ model GstRegistration {
   createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   createdBy  String   @map("created_by") @db.Uuid
 
-  tenant                        Tenant          @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  warehouses                    Warehouse[]
-  numberSeries_gstRegistration  NumberSeries[]  @relation("number_series_gst_registration_fkey")
-  journalLine_gstRegistration   JournalLine[]   @relation("journal_line_gst_registration_fkey")
-  taxEntry_gstRegistration      TaxEntry[]      @relation("tax_entry_gst_registration_fkey")
-  inputDocument_gstRegistration InputDocument[] @relation("input_document_gst_registration_fkey")
-  gstr2bLine_gstRegistration    Gstr2bLine[]    @relation("gstr2b_line_gst_registration_fkey")
-  gstSetoff_gstRegistration     GstSetoff[]     @relation("gst_setoff_gst_registration_fkey")
-  taxPayment_gstRegistration    TaxPayment[]    @relation("tax_payment_gst_registration_fkey")
-  supplierBill_gstRegistration  SupplierBill[]  @relation("supplier_bill_gst_registration_fkey")
-  importJob_gstRegistration     ImportJob[]     @relation("import_job_gst_registration_fkey")
+  tenant                         Tenant           @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  warehouses                     Warehouse[]
+  numberSeries_gstRegistration   NumberSeries[]   @relation("number_series_gst_registration_fkey")
+  journalLine_gstRegistration    JournalLine[]    @relation("journal_line_gst_registration_fkey")
+  taxEntry_gstRegistration       TaxEntry[]       @relation("tax_entry_gst_registration_fkey")
+  inputDocument_gstRegistration  InputDocument[]  @relation("input_document_gst_registration_fkey")
+  gstr2bLine_gstRegistration     Gstr2bLine[]     @relation("gstr2b_line_gst_registration_fkey")
+  gstSetoff_gstRegistration      GstSetoff[]      @relation("gst_setoff_gst_registration_fkey")
+  taxPayment_gstRegistration     TaxPayment[]     @relation("tax_payment_gst_registration_fkey")
+  supplierBill_gstRegistration   SupplierBill[]   @relation("supplier_bill_gst_registration_fkey")
+  importJob_gstRegistration      ImportJob[]      @relation("import_job_gst_registration_fkey")
+  jobWorkChallan_gstRegistration JobWorkChallan[] @relation("job_work_challan_gst_registration_id")
 
   @@unique([tenantId, id])
   @@map("gst_registration")
@@ -401,8 +407,16 @@ model Warehouse {
   pickLine_warehouse          PickLine[]        @relation("pick_line_warehouse_id")
   productionOrder_warehouse   ProductionOrder[] @relation("production_order_warehouse_id")
   productionEntry_warehouse   ProductionEntry[] @relation("production_entry_warehouse_id")
+  jobWorkerId                 String?           @map("job_worker_id") @db.Uuid
+  jobWorker                   Party?            @relation("warehouse_job_worker_id", fields: [tenantId, jobWorkerId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  jobWorkChallan_place        JobWorkChallan[]  @relation("job_work_challan_place_id")
+  jobWorkChallan_warehouse    JobWorkChallan[]  @relation("job_work_challan_warehouse_id")
+  jobWorkReturn_place         JobWorkReturn[]   @relation("job_work_return_place_id")
+  jobWorkReturn_warehouse     JobWorkReturn[]   @relation("job_work_return_warehouse_id")
+  productionOrder_jobPlace    ProductionOrder[] @relation("production_order_job_place_id")
 
   @@unique([tenantId, id])
+  @@unique([tenantId, jobWorkerId])
   @@map("warehouse")
 }
 
@@ -506,6 +520,7 @@ model Item {
   productionOrder_item     ProductionOrder[]     @relation("production_order_item_id")
   productionOrderLine_item ProductionOrderLine[] @relation("production_order_line_item_id")
   productionEntryLine_item ProductionEntryLine[] @relation("production_entry_line_item_id")
+  jobWorkChallanLine_item  JobWorkChallanLine[]  @relation("job_work_challan_line_item_id")
 
   @@unique([tenantId, id])
   @@unique([tenantId, sku])
@@ -668,6 +683,9 @@ model Party {
   inputDocument_party    InputDocument[]    @relation("input_document_party_id")
   salesperson            Salesperson?       @relation("party_salesperson_id", fields: [tenantId, salespersonId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
   route                  Route?             @relation("party_route_id", fields: [tenantId, routeId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  warehouse_jobWorker    Warehouse[]        @relation("warehouse_job_worker_id")
+  jobWorkChallan_party   JobWorkChallan[]   @relation("job_work_challan_party_id")
+  jobWorkReturn_party    JobWorkReturn[]    @relation("job_work_return_party_id")
 
   @@unique([tenantId, id])
   @@index([tenantId, salespersonId], map: "party_salesperson_idx")
@@ -1129,6 +1147,7 @@ model Batch {
   purchaseReturnLine_batch  PurchaseReturnLine[]  @relation("purchase_return_line_batch_id")
   pickLine_batch            PickLine[]            @relation("pick_line_batch_id")
   productionEntryLine_batch ProductionEntryLine[] @relation("production_entry_line_batch_id")
+  jobWorkChallanLine_batch  JobWorkChallanLine[]  @relation("job_work_challan_line_batch_id")
 
   @@unique([tenantId, id])
   @@unique([tenantId, itemId, batchNumber])
@@ -1519,23 +1538,24 @@ model SupplierBill {
 }
 
 model SupplierBillLine {
-  id            String   @id @default(uuid(7)) @db.Uuid
-  tenantId      String   @map("tenant_id") @db.Uuid
-  billId        String   @map("bill_id") @db.Uuid
-  lineNo        Int      @map("line_no")
-  kind          String
-  receiptLineId String?  @map("receipt_line_id") @db.Uuid
-  accountId     String?  @map("account_id") @db.Uuid
-  itemId        String?  @map("item_id") @db.Uuid
-  batchId       String?  @map("batch_id") @db.Uuid
-  description   String?
-  unitId        String?  @map("unit_id") @db.Uuid
-  unitQuantity  Decimal? @map("unit_quantity") @db.Decimal(18, 3)
-  quantity      Decimal? @db.Decimal(18, 3)
-  price         Decimal? @db.Decimal(18, 4)
-  discount      Decimal  @default(0) @db.Decimal(7, 4)
-  amount        Decimal  @db.Decimal(18, 2)
-  difference    Decimal  @default(0) @db.Decimal(18, 2)
+  id                String   @id @default(uuid(7)) @db.Uuid
+  tenantId          String   @map("tenant_id") @db.Uuid
+  billId            String   @map("bill_id") @db.Uuid
+  lineNo            Int      @map("line_no")
+  kind              String
+  receiptLineId     String?  @map("receipt_line_id") @db.Uuid
+  accountId         String?  @map("account_id") @db.Uuid
+  itemId            String?  @map("item_id") @db.Uuid
+  batchId           String?  @map("batch_id") @db.Uuid
+  description       String?
+  unitId            String?  @map("unit_id") @db.Uuid
+  unitQuantity      Decimal? @map("unit_quantity") @db.Decimal(18, 3)
+  quantity          Decimal? @db.Decimal(18, 3)
+  price             Decimal? @db.Decimal(18, 4)
+  discount          Decimal  @default(0) @db.Decimal(7, 4)
+  amount            Decimal  @db.Decimal(18, 2)
+  difference        Decimal  @default(0) @db.Decimal(18, 2)
+  productionEntryId String?  @map("production_entry_id") @db.Uuid
 
   tenant                      Tenant               @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   bill                        SupplierBill         @relation("supplier_bill_line_bill_id", fields: [tenantId, billId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
@@ -1545,10 +1565,12 @@ model SupplierBillLine {
   batch                       Batch?               @relation("supplier_bill_line_batch_id", fields: [tenantId, batchId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
   unit                        Unit?                @relation("supplier_bill_line_unit_id", fields: [tenantId, unitId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
   purchaseReturnLine_billLine PurchaseReturnLine[] @relation("purchase_return_line_bill_line_id")
+  productionEntry             ProductionEntry?     @relation("supplier_bill_line_production_entry_id", fields: [tenantId, productionEntryId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
 
   @@unique([tenantId, id])
   @@unique([tenantId, billId, lineNo])
   @@index([tenantId, receiptLineId], map: "supplier_bill_line_receipt_line_idx")
+  @@index([tenantId, productionEntryId], map: "supplier_bill_line_production_entry_idx")
   @@map("supplier_bill_line")
 }
 
@@ -2671,6 +2693,8 @@ model ProductionOrder {
   rowVersion      Int       @default(1) @map("row_version")
   createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   createdBy       String    @map("created_by") @db.Uuid
+  jobPlaceId      String?   @map("job_place_id") @db.Uuid
+  jobNature       String?   @map("job_nature")
 
   tenant                    Tenant                @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   recipeVersion             RecipeVersion         @relation("production_order_recipe_version_id", fields: [tenantId, recipeVersionId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
@@ -2679,6 +2703,7 @@ model ProductionOrder {
   unit                      Unit                  @relation("production_order_unit_id", fields: [tenantId, unitId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
   productionOrderLine_order ProductionOrderLine[] @relation("production_order_line_order_id")
   productionEntry_order     ProductionEntry[]     @relation("production_entry_order_id")
+  jobPlace                  Warehouse?            @relation("production_order_job_place_id", fields: [tenantId, jobPlaceId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
 
   @@unique([tenantId, id])
   @@index([tenantId, status], map: "production_order_status_idx")
@@ -2707,30 +2732,34 @@ model ProductionOrderLine {
 }
 
 model ProductionEntry {
-  id              String   @id @default(uuid(7)) @db.Uuid
-  tenantId        String   @map("tenant_id") @db.Uuid
-  kind            String
-  orderId         String?  @map("order_id") @db.Uuid
-  recipeVersionId String   @map("recipe_version_id") @db.Uuid
-  warehouseId     String   @map("warehouse_id") @db.Uuid
-  entryDate       DateTime @map("entry_date") @db.Date
-  notes           String?
-  materialValue   Decimal  @map("material_value") @db.Decimal(18, 2)
-  workValue       Decimal  @default(0) @map("work_value") @db.Decimal(18, 2)
-  goodsValue      Decimal  @default(0) @map("goods_value") @db.Decimal(18, 2)
-  byproductValue  Decimal  @default(0) @map("byproduct_value") @db.Decimal(18, 2)
-  lossValue       Decimal  @default(0) @map("loss_value") @db.Decimal(18, 2)
-  lostQuantity    Decimal  @default(0) @map("lost_quantity") @db.Decimal(18, 3)
-  closesOrder     Boolean  @default(false) @map("closes_order")
-  isCancelled     Boolean  @default(false) @map("is_cancelled")
-  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  createdBy       String   @map("created_by") @db.Uuid
+  id                String    @id @default(uuid(7)) @db.Uuid
+  tenantId          String    @map("tenant_id") @db.Uuid
+  kind              String
+  orderId           String?   @map("order_id") @db.Uuid
+  recipeVersionId   String    @map("recipe_version_id") @db.Uuid
+  warehouseId       String    @map("warehouse_id") @db.Uuid
+  entryDate         DateTime  @map("entry_date") @db.Date
+  notes             String?
+  materialValue     Decimal   @map("material_value") @db.Decimal(18, 2)
+  workValue         Decimal   @default(0) @map("work_value") @db.Decimal(18, 2)
+  goodsValue        Decimal   @default(0) @map("goods_value") @db.Decimal(18, 2)
+  byproductValue    Decimal   @default(0) @map("byproduct_value") @db.Decimal(18, 2)
+  lossValue         Decimal   @default(0) @map("loss_value") @db.Decimal(18, 2)
+  lostQuantity      Decimal   @default(0) @map("lost_quantity") @db.Decimal(18, 3)
+  closesOrder       Boolean   @default(false) @map("closes_order")
+  isCancelled       Boolean   @default(false) @map("is_cancelled")
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy         String    @map("created_by") @db.Uuid
+  workerChallan     String?   @map("worker_challan")
+  workerChallanDate DateTime? @map("worker_challan_date") @db.Date
 
-  tenant                    Tenant                @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  order                     ProductionOrder?      @relation("production_entry_order_id", fields: [tenantId, orderId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
-  recipeVersion             RecipeVersion         @relation("production_entry_recipe_version_id", fields: [tenantId, recipeVersionId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
-  warehouse                 Warehouse             @relation("production_entry_warehouse_id", fields: [tenantId, warehouseId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
-  productionEntryLine_entry ProductionEntryLine[] @relation("production_entry_line_entry_id")
+  tenant                           Tenant                @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  order                            ProductionOrder?      @relation("production_entry_order_id", fields: [tenantId, orderId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  recipeVersion                    RecipeVersion         @relation("production_entry_recipe_version_id", fields: [tenantId, recipeVersionId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  warehouse                        Warehouse             @relation("production_entry_warehouse_id", fields: [tenantId, warehouseId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  productionEntryLine_entry        ProductionEntryLine[] @relation("production_entry_line_entry_id")
+  jobWorkUse_entry                 JobWorkUse[]          @relation("job_work_use_entry_id")
+  supplierBillLine_productionEntry SupplierBillLine[]    @relation("supplier_bill_line_production_entry_id")
 
   @@unique([tenantId, id])
   @@index([tenantId, orderId], map: "production_entry_order_idx")
@@ -2757,4 +2786,121 @@ model ProductionEntryLine {
   @@unique([tenantId, entryId, lineNo])
   @@index([tenantId, itemId, batchId], map: "production_entry_line_item_idx")
   @@map("production_entry_line")
+}
+
+model JobWorkChallan {
+  id                String    @id @default(uuid(7)) @db.Uuid
+  tenantId          String    @map("tenant_id") @db.Uuid
+  partyId           String    @map("party_id") @db.Uuid
+  placeId           String    @map("place_id") @db.Uuid
+  warehouseId       String    @map("warehouse_id") @db.Uuid
+  gstRegistrationId String?   @map("gst_registration_id") @db.Uuid
+  challanDate       DateTime  @map("challan_date") @db.Date
+  lastDay           DateTime? @map("last_day") @db.Date
+  ruleSet           String?   @map("rule_set")
+  interState        Boolean   @default(false) @map("inter_state")
+  sender            Json
+  worker            Json
+  total             Decimal   @db.Decimal(18, 2)
+  notes             String?
+  isCancelled       Boolean   @default(false) @map("is_cancelled")
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy         String    @map("created_by") @db.Uuid
+
+  tenant                     Tenant               @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  party                      Party                @relation("job_work_challan_party_id", fields: [tenantId, partyId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  place                      Warehouse            @relation("job_work_challan_place_id", fields: [tenantId, placeId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  warehouse                  Warehouse            @relation("job_work_challan_warehouse_id", fields: [tenantId, warehouseId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  gstRegistration            GstRegistration?     @relation("job_work_challan_gst_registration_id", fields: [tenantId, gstRegistrationId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  jobWorkChallanLine_challan JobWorkChallanLine[] @relation("job_work_challan_line_challan_id")
+
+  @@unique([tenantId, id])
+  @@index([tenantId, placeId, challanDate], map: "job_work_challan_place_idx")
+  @@map("job_work_challan")
+}
+
+model JobWorkChallanLine {
+  id        String  @id @default(uuid(7)) @db.Uuid
+  tenantId  String  @map("tenant_id") @db.Uuid
+  challanId String  @map("challan_id") @db.Uuid
+  lineNo    Int     @map("line_no")
+  itemId    String  @map("item_id") @db.Uuid
+  batchId   String? @map("batch_id") @db.Uuid
+  hsnCode   String? @map("hsn_code")
+  quantity  Decimal @db.Decimal(18, 3)
+  price     Decimal @db.Decimal(18, 4)
+  amount    Decimal @db.Decimal(18, 2)
+  gstRate   Decimal @default(0) @map("gst_rate") @db.Decimal(7, 4)
+  cessRate  Decimal @default(0) @map("cess_rate") @db.Decimal(7, 4)
+
+  tenant                        Tenant              @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  challan                       JobWorkChallan      @relation("job_work_challan_line_challan_id", fields: [tenantId, challanId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  item                          Item                @relation("job_work_challan_line_item_id", fields: [tenantId, itemId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  batch                         Batch?              @relation("job_work_challan_line_batch_id", fields: [tenantId, batchId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  jobWorkReturnLine_challanLine JobWorkReturnLine[] @relation("job_work_return_line_challan_line_id")
+  jobWorkUse_challanLine        JobWorkUse[]        @relation("job_work_use_challan_line_id")
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, challanId, lineNo])
+  @@index([tenantId, itemId, batchId], map: "job_work_challan_line_item_idx")
+  @@map("job_work_challan_line")
+}
+
+model JobWorkReturn {
+  id                String    @id @default(uuid(7)) @db.Uuid
+  tenantId          String    @map("tenant_id") @db.Uuid
+  partyId           String    @map("party_id") @db.Uuid
+  placeId           String    @map("place_id") @db.Uuid
+  warehouseId       String    @map("warehouse_id") @db.Uuid
+  returnDate        DateTime  @map("return_date") @db.Date
+  workerChallan     String?   @map("worker_challan")
+  workerChallanDate DateTime? @map("worker_challan_date") @db.Date
+  notes             String?
+  isCancelled       Boolean   @default(false) @map("is_cancelled")
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy         String    @map("created_by") @db.Uuid
+
+  tenant                   Tenant              @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  party                    Party               @relation("job_work_return_party_id", fields: [tenantId, partyId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  place                    Warehouse           @relation("job_work_return_place_id", fields: [tenantId, placeId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  warehouse                Warehouse           @relation("job_work_return_warehouse_id", fields: [tenantId, warehouseId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  jobWorkReturnLine_return JobWorkReturnLine[] @relation("job_work_return_line_return_id")
+
+  @@unique([tenantId, id])
+  @@map("job_work_return")
+}
+
+model JobWorkReturnLine {
+  id            String  @id @default(uuid(7)) @db.Uuid
+  tenantId      String  @map("tenant_id") @db.Uuid
+  returnId      String  @map("return_id") @db.Uuid
+  lineNo        Int     @map("line_no")
+  challanLineId String  @map("challan_line_id") @db.Uuid
+  quantity      Decimal @db.Decimal(18, 3)
+
+  tenant      Tenant             @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  return      JobWorkReturn      @relation("job_work_return_line_return_id", fields: [tenantId, returnId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  challanLine JobWorkChallanLine @relation("job_work_return_line_challan_line_id", fields: [tenantId, challanLineId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, returnId, lineNo])
+  @@index([tenantId, challanLineId], map: "job_work_return_line_challan_line_idx")
+  @@map("job_work_return_line")
+}
+
+model JobWorkUse {
+  id            String  @id @default(uuid(7)) @db.Uuid
+  tenantId      String  @map("tenant_id") @db.Uuid
+  entryId       String  @map("entry_id") @db.Uuid
+  challanLineId String  @map("challan_line_id") @db.Uuid
+  quantity      Decimal @db.Decimal(18, 3)
+
+  tenant      Tenant             @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  entry       ProductionEntry    @relation("job_work_use_entry_id", fields: [tenantId, entryId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  challanLine JobWorkChallanLine @relation("job_work_use_challan_line_id", fields: [tenantId, challanLineId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, id])
+  @@index([tenantId, entryId], map: "job_work_use_entry_idx")
+  @@index([tenantId, challanLineId], map: "job_work_use_challan_line_idx")
+  @@map("job_work_use")
 }

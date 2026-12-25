@@ -21,7 +21,7 @@ onPromised(async ({ tx, tenantId }, itemIds, warehouseId) => {
     SELECT l.item_id AS id, trim_scale(sum(greatest(l.quantity - ${USED}, 0)))::text AS quantity
     FROM production_order_line l JOIN production_order o ON o.tenant_id = l.tenant_id AND o.id = l.order_id AND o.status IN ('released', 'started')
     WHERE l.tenant_id = ${tenantId}::uuid AND l.role = 'material' AND l.item_id = ANY (${itemIds}::uuid[])
-      AND (${warehouseId}::uuid IS NULL OR o.warehouse_id = ${warehouseId}::uuid)
+      AND (${warehouseId}::uuid IS NULL OR coalesce(o.job_place_id, o.warehouse_id) = ${warehouseId}::uuid)
     GROUP BY l.item_id`;
   return new Map(rows.map((row) => [row.id, row.quantity]));
 });

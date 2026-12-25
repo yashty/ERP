@@ -25,13 +25,15 @@ import { batchFor, type BatchInput, chooseBatches, type Move, movesToUndo, planS
 // Transfers ---------------------------------------------------------------------------
 
 async function transitPlace({ tx, tenantId }: Ctx): Promise<string> {
-  return (await tx.warehouse.findFirstOrThrow({ where: { tenantId, isTransit: true } })).id;
+  return (await tx.warehouse.findFirstOrThrow({ where: { tenantId, isTransit: true, jobWorkerId: null } })).id;
 }
 
+type Carrier = { type: 'stock_transfer' | 'job_work_challan' | 'job_work_return'; id: string };
+
 /** Takes goods from one place to another at the same value, so no ledger entry is needed. */
-async function carry(ctx: Ctx, moves: readonly Move[], toWarehouseId: string, id: string, date: string): Promise<void> {
+export async function carry(ctx: Ctx, moves: readonly Move[], toWarehouseId: string, source: Carrier, date: string): Promise<void> {
   const out = await planStock(ctx, moves);
-  await out.save({ type: 'stock_transfer', id }, date, null);
+  await out.save(source, date, null);
   const arrive = await planStock(
     ctx,
     moves.map((move, index) => ({
@@ -45,7 +47,14 @@ async function carry(ctx: Ctx, moves: readonly Move[], toWarehouseId: string, id
     })),
   );
   if (!out.total.plus(arrive.total).isZero()) throw new AppError('not_enough_stock', 'Not enough stock');
-  await arrive.save({ type: 'stock_transfer', id }, date, null);
+  await arrive.save(source, date, null);
+}
+
+/** Takes the goods back to where they were. */
+export async function undoCarry(ctx: Ctx, source: Carrier, date: string): Promise<void> {
+  const plan = await planStock(ctx, await movesToUndo(ctx, source));
+  if (!plan.total.isZero()) throw new AppError('not_enough_stock', 'Not enough stock');
+  await plan.save(source, date, null);
 }
 
 type LineColumns = Prisma.StockTransferLineCreateManyInput;
@@ -120,7 +129,7 @@ export async function createTransfer(ctx: Ctx, input: TransferInput): Promise<{ 
     })),
     input.date,
   );
-  await carry(ctx, moves, input.received ? to.id : await transitPlace(ctx), id, input.date);
+  await carry(ctx, moves, input.received ? to.id : await transitPlace(ctx), { type: 'stock_transfer', id }, input.date);
   // The tax invoice has a number of its own kind, and the transfer goes by that number.
   if (supply) return { id, number: await supply.post(id) };
   const { formatted } = await issueNumber(tx, tenantId, { type: 'stock_transfer', id, date: input.date });
@@ -150,7 +159,7 @@ export async function receiveTransfer(ctx: Ctx, id: string, date: string): Promi
       quantity: plain(row.quantity),
     })),
     transfer.toWarehouseId,
-    id,
+    { type: 'stock_transfer', id },
     date,
   );
   await tx.stockTransfer.update({ where: { tenantId_id: { tenantId, id } }, data: { receivedDate: toDate(date) } });
@@ -166,9 +175,7 @@ export async function cancelTransfer(ctx: Ctx, id: string, input: { date: string
   if (date < fromDate(transfer.transferDate)) throw invalid('date', 'Before the original date');
   await lockOpenPeriod(ctx, date);
   if (transfer.ruleSet) await supplies().cancel(ctx, { id, date: fromDate(transfer.transferDate) }, input);
-  const plan = await planStock(ctx, await movesToUndo(ctx, { type: 'stock_transfer', id }));
-  if (!plan.total.isZero()) throw new AppError('not_enough_stock', 'Not enough stock');
-  await plan.save({ type: 'stock_transfer', id }, date, null);
+  await undoCarry(ctx, { type: 'stock_transfer', id }, date);
   await tx.stockTransfer.update({ where: { tenantId_id: { tenantId, id } }, data: { isCancelled: true } });
 }
 

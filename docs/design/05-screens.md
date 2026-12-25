@@ -57,6 +57,7 @@ browser; the rest must stay usable there but are designed for a desktop.
 | **Production** (hidden until switched on) | | | |
 | Make goods | Make, pack or take goods apart in one step from a recipe | later | |
 | Production orders | Plan, use materials, take in goods, order what is missing, close | later | ✓ |
+| Job work | Send goods with a challan, see what is out and until when, goods back unused, list for ITC-04 | later | ✓ |
 | Recipes | Write recipes; look at earlier versions | later | |
 | Trace a batch | See its materials, and every customer who got it | later | ✓ |
 | **GST** | | | |

@@ -40,6 +40,7 @@ up and production refuses it. **No real rule file exists yet.** For each entry t
 | `chargesTaxedWithGoods` | Whether freight carries the tax of the goods. If not, freight is refused | T5 |
 | `freeGoodsWithSale` | Whether goods given free beside paid goods carry no GST of their own. If not, free lines are refused | T35 |
 | `transfersBetweenGstins` | Whether goods sent to a warehouse of another GSTIN of the company are taxed as the app does it. If not, such transfers are refused | T40 to T45 |
+| `jobWork` | `inputMonths`: months within which goods must be back from a job worker (`null`: not decided, and a company with GST cannot send any) | T47 to T53 |
 | `creditNoteUntil` | Last day for a credit note with GST | T15 |
 | `eInvoiceFor` | Buyers whose invoices go to the portal | T25 |
 | `setOff` | The order in which credit pays tax | T20 |
@@ -122,6 +123,20 @@ See [ADR 0028](adr/0028-several-gstins.md).
 | T43 | From 1 Apr 2025 credit on services shared by several GSTINs goes through an input service distributor registration | **Not built.** A bill belongs to one GSTIN | [EY alert](https://ey.com/en_in/alerts-hub/2024/08/government-notifies-effective-date-for-amendments-made-in-gst-law-vide-finance-act-2024) | Secondary |
 | T44 | Credit and tax to pay are kept apart for each GSTIN | Month, set-off, dues and payments are for one GSTIN | None found | Unchecked |
 | T45 | Each GSTIN may have its own number series, and transfers between GSTINs are reported in GSTR-1 as sales to a registered buyer | Own series for each further GSTIN; transfers stand in the table of registered buyers | None found | Unchecked |
+
+## Job work
+
+See [ADR 0032](adr/0032-job-work.md). The texts read are of 2021 and 2022, so the CA must check for later changes.
+
+| # | Rule | How the system uses it | Source | Status |
+|---|---|---|---|---|
+| T47 | A registered business may send inputs to a job worker without tax. They must be back within one year of being sent out, or be supplied from there. Capital goods have three years; moulds, dies, jigs, fixtures and tools have no limit | `inputMonths` in the rule file. The last day is the day before the anniversary: is that right? Only inputs are built | s.143(1), [CGST Act, August 2021](https://cbic-gst.gov.in/pdf/CGST-Act-Updated-31082021.pdf) | Read (2021 text) |
+| T48 | The goods travel with a delivery challan in three copies, with number, date, names, GSTINs, HSN, description, quantity, taxable value and signature. Place of supply when they go to another state | Printed so. No tax amount, because it is no supply. The value is the average cost unless someone enters another: may it be so? | Rules 45(1), 55(1) and 55(2), [CGST Rules, January 2022](https://cbic-gst.gov.in/pdf/amended-01012022-CGST-Rules-2017-Part-A.pdf); [Circular 38](https://cbic-gst.gov.in/pdf/circularno-38-cgst.pdf) | Read (2022 text) |
+| T49 | Inputs not back in time count as supplied to the job worker on the day they were sent out. The Commissioner may extend the year by up to one more | **Only a warning.** No invoice and no interest. The extension is not built | s.143(1) proviso, 143(3), [CGST Act, August 2021](https://cbic-gst.gov.in/pdf/CGST-Act-Updated-31082021.pdf) | Read (2021 text) |
+| T50 | Form ITC-04 lists goods sent and received back, by the 25th after each half-year, or after the year when turnover is up to ₹5 crore | An Excel list with the columns of tables 4 and 5(A). The app does not remind of the date. Losses are given for the finished goods, not for the materials: is that right? | Rule 45(3), [CGST Rules, January 2022](https://cbic-gst.gov.in/pdf/amended-01012022-CGST-Rules-2017-Part-A.pdf); [form](https://cbic-gst.gov.in/pdf/01062021-CGST-Rules-2017-Part-B-Forms.pdf); [article, October 2026](https://taxguru.in/goods-and-service-tax/gst-itc-04-due-25-october-2026-job-work-filing-guide.html) | Read (2021 form); dates Secondary |
+| T51 | Goods sent to a job worker in another state need an e-way bill whatever their value | A note on the form. The e-way bill is made on the portal | Rule 138(1), third proviso, [CGST Rules, January 2022](https://cbic-gst.gov.in/pdf/amended-01012022-CGST-Rules-2017-Part-A.pdf) | Read (2022 text) |
+| T52 | Waste and scrap of the work may be supplied by a registered job worker, or else by the business that sent the goods | **Not built** as such. By-products that come back are taken into stock | s.143(5), [CGST Act, August 2021](https://cbic-gst.gov.in/pdf/CGST-Act-Updated-31082021.pdf) | Read (2021 text) |
+| T53 | The business that sends the goods keeps the accounts of them | Challans, returns and use are kept for each line, and compared when a month is closed | s.143(2), [CGST Act, August 2021](https://cbic-gst.gov.in/pdf/CGST-Act-Updated-31082021.pdf) | Read (2021 text) |
 
 ## Returns
 

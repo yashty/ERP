@@ -163,19 +163,19 @@ export function ownQuantity(line: DraftItem): string {
   return quantitySchema.safeParse(line.quantity).success ? decimal(line.quantity.trim()).times(size).toFixed() : line.quantity;
 }
 
-export function Shortages({ lines }: { lines: readonly { itemId: string; item: string; short: string; unit: string }[] }) {
+export function Shortages({ lines, outside = false }: { lines: readonly { itemId: string; item: string; short: string; unit: string }[]; outside?: boolean }) {
   const t = useTranslations('production');
   const missing = lines.filter((line) => line.short !== '0');
   if (missing.length === 0) return null;
   return (
     <p className="note" role="status">
-      {t('missing', { list: missing.map((line) => `${line.item}: ${line.short} ${line.unit}`).join(', ') })}
+      {t(outside ? 'missingOutside' : 'missing', { list: missing.map((line) => `${line.item}: ${line.short} ${line.unit}`).join(', ') })}
     </p>
   );
 }
 
 /** What one entry did, and what it cost for those who may know. */
-export function EntryLines({ entry }: { entry: ProductionEntry }) {
+export function EntryLines({ entry, outside = false }: { entry: ProductionEntry; outside?: boolean }) {
   const t = useTranslations();
   const { cost } = entry;
   return (
@@ -193,7 +193,7 @@ export function EntryLines({ entry }: { entry: ProductionEntry }) {
         <Totals
           rows={[
             [t('production.cost.materials'), cost.materials],
-            cost.work !== '0.00' && [t('production.cost.work'), cost.work],
+            cost.work !== '0.00' && [t(outside ? 'jobWork.charge' : 'production.cost.work'), cost.work],
             cost.byproducts !== '0.00' && [t('production.cost.byproducts'), cost.byproducts],
             cost.loss !== '0.00' && [t('production.cost.loss'), cost.loss],
             [t('production.cost.goods'), cost.goods],

@@ -21,6 +21,8 @@ export const DOCUMENT_TYPES = [
   'pick_list',
   'production_order',
   'production_entry',
+  'job_work_challan',
+  'job_work_return',
 ] as const;
 export type DocumentType = (typeof DOCUMENT_TYPES)[number];
 
@@ -45,10 +47,12 @@ export const DEFAULT_PREFIXES: Record<DocumentType, string> = {
   pick_list: 'PL',
   production_order: 'MO',
   production_entry: 'PE',
+  job_work_challan: 'JW',
+  job_work_return: 'JR',
 };
 
 /** Not every company uses these. They get their series when the part is switched on. */
-export const LATER_TYPES: readonly DocumentType[] = ['production_order', 'production_entry'];
+export const LATER_TYPES: readonly DocumentType[] = ['production_order', 'production_entry', 'job_work_challan', 'job_work_return'];
 
 /** Within a series these may not go back in time. Other entries may be added late. */
 export const DATE_ORDERED_TYPES: readonly DocumentType[] = [
@@ -57,6 +61,7 @@ export const DATE_ORDERED_TYPES: readonly DocumentType[] = [
   'credit_note',
   'debit_note',
   'transfer_invoice',
+  'job_work_challan',
 ];
 
 /**

@@ -19,6 +19,7 @@
   "chargesTaxedWithGoods": true,
   "freeGoodsWithSale": true,
   "transfersBetweenGstins": true,
+  "jobWork": { "inputMonths": 12 },
   "creditNoteUntil": "09-15",
   "eInvoiceFor": ["registered", "sez"],
   "setOff": [

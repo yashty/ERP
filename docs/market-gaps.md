@@ -26,6 +26,8 @@ search did not show it, **not** that it is missing. Try the products, or ask thr
 | Batch and expiry | Yes | ? | Yes | Yes | ? | ? |
 | Shelves in a warehouse, minimum per warehouse | Yes, since this review | ? | ? | ? | ? | ? |
 | Pick lists, packing by box, scanning with the phone, labels | Yes, since this review. Needs internet | ? | ? | ? | ? | ? |
+| Making goods, recipes, tracing a batch | Yes, since this review | ? | ? | ? | ? | ? |
+| Goods sent to a job worker | Yes, since this review. With GST it waits for a CA. ITC-04 as a list to copy | ? | ? | ? | ? | ? |
 | TDS | Recorded only | Yes | Yes | ? | ? | ? |
 | Payroll | No | Yes | In higher editions | ? | ? | ? |
 | Several GSTINs in one company | Yes, since this review. Taxed transfers between them wait for a CA | ? | ? | ? | ? | ? |

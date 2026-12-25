@@ -18,6 +18,7 @@ const SEES: Record<(typeof FOUND_DOCUMENTS)[number], Permission> = {
   purchase_return: 'purchase_returns.view',
   pick_list: 'picking.view',
   production_order: 'production.view',
+  job_work_challan: 'production.view',
   production_entry: 'production.view',
 };
 

@@ -106,13 +106,16 @@ Not reviewed by a chartered accountant yet. See [ADR 0031](../adr/0031-productio
 |---|---|---|---|---|
 | M1 | Material used | Work in progress | Inventory at average cost | − quantity |
 | | Material brought back | Inventory, at the cost it went in with | Work in progress | + quantity |
+| M2 | Job worker's charge, at the agreed rate, when the goods come | Work in progress | Goods received, not billed | none |
 | M3 | Own work, only if the recipe has a rate | Work in progress | Production cost recovered | none |
 | M4 | Finished goods, or parts of goods taken apart | Inventory at cost | Work in progress | + quantity |
 | M5 | By-product, at the rate in the recipe | Inventory | Work in progress | + quantity |
 | M6 | Loss when an order is closed | Production loss | Work in progress | none |
+| M7 | Goods sent to a job worker, or sent back unused | none | none | moves between our warehouse and the job worker's place |
 
 Make goods posts M1, M3, M4 and M5 in one journal, so nothing stays in work. For orders, Work in progress always equals
-the cost in the started orders. M2 and M7 are kept for goods sent to a job worker, which is not built.
+the cost in the started orders. The job worker's bill then posts like a bill for goods received: it clears what M2 put there,
+and a difference changes the value of the goods. See [ADR 0032](../adr/0032-job-work.md).
 Releasing or cancelling an order posts nothing.
 
 ## Bank, tax and close

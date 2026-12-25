@@ -17,6 +17,7 @@ import {
   type PurchaseOrder,
   todayInIndia,
   type Unbilled,
+  type UnbilledWork,
 } from '@erp/shared';
 import { useTranslations } from 'next-intl';
 import { type FormEvent, useState } from 'react';
@@ -258,11 +259,12 @@ interface FromPhoto {
 function BillLoader({ party, photo, onDone }: { party: Picked; photo?: FromPhoto; onDone: (message: string) => void }) {
   const { path } = useCompany();
   const unbilled = useLoad<Unbilled>(`${path}/unbilled?partyId=${party.id}`);
+  const work = useLoad<UnbilledWork>(`${path}/unbilled-work?partyId=${party.id}`);
   const accounts = useLoad<Account[]>(`${path}/accounts`);
-  const error = unbilled.error ?? accounts.error;
-  if (error) return <ErrorNote error={error} onRetry={unbilled.error ? unbilled.reload : accounts.reload} />;
-  if (!unbilled.data || !accounts.data) return <Loading />;
-  return <BillForm party={party} unbilled={unbilled.data} accounts={accounts.data} photo={photo} onDone={onDone} />;
+  const failed = [unbilled, work, accounts].find((load) => load.error);
+  if (failed) return <ErrorNote error={failed.error} onRetry={failed.reload} />;
+  if (!unbilled.data || !work.data || !accounts.data) return <Loading />;
+  return <BillForm party={party} unbilled={unbilled.data} work={work.data} accounts={accounts.data} photo={photo} onDone={onDone} />;
 }
 
 /** Without a quantity when the unit is not clear: a wrong one would put a wrong count into stock. */
@@ -279,7 +281,10 @@ const goodsOf = ({ line, item }: PhotoGoods): DraftItem => {
   });
 };
 
-function BillForm(props: { party: Picked; unbilled: Unbilled; accounts: Account[]; photo?: FromPhoto | undefined; onDone: (message: string) => void }) {
+/** Something that came and that no bill has come for. */
+type WaitingLine = Pick<Unbilled[number], 'id' | 'item' | 'receipt' | 'date' | 'left' | 'unit'> & { work: boolean };
+
+function BillForm(props: { party: Picked; unbilled: Unbilled; work: UnbilledWork; accounts: Account[]; photo?: FromPhoto | undefined; onDone: (message: string) => void }) {
   const t = useTranslations();
   const format = useFormat();
   const { path } = useCompany();
@@ -292,7 +297,11 @@ function BillForm(props: { party: Picked; unbilled: Unbilled; accounts: Account[
   const [placed] = useState(() => (draft ? placeAll(draft, unbilled) : null));
   const [unknown, setUnknown] = useState(placed?.unknown ?? []);
   const [picked, setPicked] = useState<Map<string, PickedReceipt>>(
-    () => placed?.picked ?? new Map(unbilled.map((line) => [line.id, { on: true, quantity: line.left, price: line.price, discount: line.discount }])),
+    () =>
+      new Map([
+        ...(placed?.picked ?? new Map(unbilled.map((line) => [line.id, { on: true, quantity: line.left, price: line.price, discount: line.discount }]))),
+        ...props.work.map((line): [string, PickedReceipt] => [line.entryId, { on: !draft, quantity: line.left, price: line.price, discount: '0' }]),
+      ]),
   );
   const { values, set, change, wrong, check } = useForm<BillDraft>({
     date: today,
@@ -316,7 +325,9 @@ function BillForm(props: { party: Picked; unbilled: Unbilled; accounts: Account[
     tds: '',
   });
   const warehouseId = values.warehouseId ?? warehouses.usual;
-  const chosen = unbilled.flatMap((line) => {
+  // Goods first, then what a job worker made: this is their order in the bill.
+  const work: WaitingLine[] = props.work.map((line) => ({ ...line, id: line.entryId, receipt: line.number, work: true }));
+  const chosen = [...unbilled.map((line): WaitingLine => ({ ...line, work: false })), ...work].flatMap((line) => {
     const row = picked.get(line.id);
     return row?.on ? [{ line, row }] : [];
   });
@@ -346,13 +357,11 @@ function BillForm(props: { party: Picked; unbilled: Unbilled; accounts: Account[
       gstRegistrationId: withGoods ? null : values.gstRegistrationId,
       notes: values.notes,
       lines: [
-        ...chosen.map(({ line, row }) => ({
-          kind: 'receipt',
-          receiptLineId: line.id,
-          quantity: row.quantity,
-          price: row.price,
-          discount: row.discount || '0',
-        })),
+        ...chosen.map(({ line, row }) =>
+          line.work
+            ? { kind: 'work', entryId: line.id, quantity: row.quantity, price: row.price }
+            : { kind: 'receipt', receiptLineId: line.id, quantity: row.quantity, price: row.price, discount: row.discount || '0' },
+        ),
         ...values.lines.map((line) => ({
           kind: 'goods',
           itemId: line.itemId,
@@ -399,6 +408,47 @@ function BillForm(props: { party: Picked; unbilled: Unbilled; accounts: Account[
   const money = (name: 'cgst' | 'sgst' | 'igst' | 'cess' | 'charges' | 'tds') => (
     <TextField key={name} name={name} inputMode="decimal" className="num" value={values[name]} wrong={wrong.has(name)} onText={(text) => set({ [name]: text })} />
   );
+  const waiting = (line: WaitingLine) => {
+    const row = picked.get(line.id);
+    const index = chosen.findIndex((entry) => entry.line.id === line.id);
+    const cell = (field: 'quantity' | 'price') => (
+      <label>
+        <span className="small muted">{t(`fields.${field}`)}</span>
+        <input
+          className="num"
+          inputMode="decimal"
+          aria-label={t('documents.of', { field: t(`fields.${field}`), name: line.item })}
+          aria-invalid={index >= 0 && wrong.has(`lines.${index}.${field}`)}
+          disabled={!row?.on}
+          value={row?.[field] ?? ''}
+          onChange={(event) => setRow(line.id, { [field]: event.target.value })}
+        />
+      </label>
+    );
+    return (
+      <div key={line.id} className="goods">
+        <label className="check">
+          <input
+            type="checkbox"
+            aria-label={t('purchases.include', { name: line.item, receipt: line.receipt ?? '' })}
+            checked={row?.on ?? false}
+            onChange={(event) => setRow(line.id, { on: event.target.checked })}
+          />
+          <span>
+            <strong>{line.item}</strong>{' '}
+            <span className="small muted">
+              {line.receipt}, {format.date(line.date)}, {line.left} {line.unit}
+            </span>
+          </span>
+        </label>
+        <div className="cells">
+          {cell('quantity')}
+          {cell('price')}
+          <span className="num amount">₹{rupees(row?.on ? amountOf(row).toString() : '0')}</span>
+        </div>
+      </div>
+    );
+  };
   return (
     <form className="stack" noValidate onSubmit={(event) => void submit(event)}>
       <div className="grid2">
@@ -418,47 +468,9 @@ function BillForm(props: { party: Picked; unbilled: Unbilled; accounts: Account[
       {draft ? <PhotoNotes photoId={props.photo?.id ?? ''} partyId={props.party.id} draft={draft} unknown={unknown} onPlace={place} onDrop={(index) => setUnknown((rows) => rows.filter((row) => row !== index))} /> : null}
       <h3>{t('purchases.unbilled')}</h3>
       {unbilled.length === 0 ? <p className="muted">{t('purchases.noUnbilled')}</p> : null}
-      {unbilled.map((line) => {
-        const row = picked.get(line.id);
-        const index = chosen.findIndex((entry) => entry.line.id === line.id);
-        const cell = (field: 'quantity' | 'price') => (
-          <label>
-            <span className="small muted">{t(`fields.${field}`)}</span>
-            <input
-              className="num"
-              inputMode="decimal"
-              aria-label={t('documents.of', { field: t(`fields.${field}`), name: line.item })}
-              aria-invalid={index >= 0 && wrong.has(`lines.${index}.${field}`)}
-              disabled={!row?.on}
-              value={row?.[field] ?? ''}
-              onChange={(event) => setRow(line.id, { [field]: event.target.value })}
-            />
-          </label>
-        );
-        return (
-          <div key={line.id} className="goods">
-            <label className="check">
-              <input
-                type="checkbox"
-                aria-label={t('purchases.include', { name: line.item, receipt: line.receipt ?? '' })}
-                checked={row?.on ?? false}
-                onChange={(event) => setRow(line.id, { on: event.target.checked })}
-              />
-              <span>
-                <strong>{line.item}</strong>{' '}
-                <span className="small muted">
-                  {line.receipt}, {format.date(line.date)}, {line.left} {line.unit}
-                </span>
-              </span>
-            </label>
-            <div className="cells">
-              {cell('quantity')}
-              {cell('price')}
-              <span className="num amount">₹{rupees(row?.on ? amountOf(row).toString() : '0')}</span>
-            </div>
-          </div>
-        );
-      })}
+      {unbilled.map((line) => waiting({ ...line, work: false }))}
+      {work.length > 0 ? <h3>{t('jobWork.unbilled')}</h3> : null}
+      {work.map(waiting)}
 
       <details open={values.lines.length > 0 || undefined}>
         <summary>{t('purchases.goodsWithBill')}</summary>

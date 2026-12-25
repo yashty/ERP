@@ -169,7 +169,7 @@ function ItemCard({ id, onClose }: { id: string; onClose: () => void }) {
               {data.places.map((place) => (
                 <li key={`${place.warehouseId}${place.batchId}`} className="row between">
                   <span>
-                    {named.has(place.warehouseId) ? place.warehouse : t('stock.onTheWay')}{' '}
+                    {named.has(place.warehouseId) || !place.warehouse.endsWith('(system)') ? place.warehouse : t('stock.onTheWay')}{' '}
                     <span className="small muted">
                       {[place.number, place.expiryDate ? t('documents.expires', { date: format.date(place.expiryDate) }) : null].filter(Boolean).join(', ')}
                     </span>

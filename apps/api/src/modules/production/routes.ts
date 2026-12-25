@@ -1,13 +1,20 @@
 import {
   cancelSchema,
+  challanSchema,
+  createChallanSchema,
   createdSchema,
+  createJobReturnSchema,
   createProductionOrderSchema,
   createRecipeSchema,
   documentPageSchema,
   documentQuerySchema,
+  jobWorkReturnFormQuerySchema,
+  jobWorkStatusSchema,
   makeGoodsSchema,
   needQuerySchema,
   needSchema,
+  outsideQuerySchema,
+  outsideSchema,
   postResultSchema,
   productionEntryInputSchema,
   productionEntrySchema,
@@ -22,9 +29,23 @@ import {
 } from '@erp/shared';
 import { z } from 'zod';
 import { submit } from '../../kernel/approvals.ts';
-import { companyRoute, type RouteInfo } from '../../kernel/http.ts';
+import { need } from '../../kernel/context.ts';
+import { companyRoute, downloadSchema, type RouteInfo } from '../../kernel/http.ts';
 import { loadPermissions } from '../identity/index.ts';
+import { XLSX } from '../masters/index.ts';
 import { cancelEntry, entryCommand, getEntry, listEntries, makeGoods } from './entries.ts';
+import { printedChallan } from './job-print.ts';
+import {
+  cancelChallan,
+  cancelJobReturn,
+  createChallan,
+  createJobReturn,
+  exportJobWork,
+  getChallan,
+  jobWorkStatus,
+  listChallans,
+  listOutside,
+} from './job-work.ts';
 import { whatIsNeeded } from './need.ts';
 import {
   cancelProductionOrder,
@@ -43,6 +64,7 @@ const OK = { ok: true } as const;
 const recipeId = z.object({ recipeId: z.uuid() });
 const entryId = z.object({ entryId: z.uuid() });
 const orderId = z.object({ productionOrderId: z.uuid() });
+const challanId = z.object({ challanId: z.uuid() });
 
 export const productionRoutes: RouteInfo[] = [
   companyRoute(loadPermissions, {
@@ -222,5 +244,102 @@ export const productionRoutes: RouteInfo[] = [
     status: 201,
     response: postResultSchema,
     handler: ({ params, body, ...ctx }) => submit(entryCommand, { ...body, orderId: params.productionOrderId }, ctx),
+  }),
+  companyRoute(loadPermissions, {
+    method: 'get',
+    path: `${C}/job-work`,
+    summary: 'Whether goods may go to a job worker, and for how long',
+    permission: 'production.view',
+    response: jobWorkStatusSchema,
+    handler: (ctx) => jobWorkStatus(ctx),
+  }),
+  companyRoute(loadPermissions, {
+    method: 'get',
+    path: `${C}/job-work/outside`,
+    summary: 'Goods that are with job workers now, the most urgent first',
+    permission: 'production.view',
+    query: outsideQuerySchema,
+    response: outsideSchema,
+    handler: ({ query, ...ctx }) => listOutside(ctx, query.partyId),
+  }),
+  companyRoute(loadPermissions, {
+    method: 'get',
+    path: `${C}/job-work/export`,
+    summary: 'Goods sent and received back in some months, with the columns of form ITC-04, as Excel',
+    permission: 'data.export',
+    query: jobWorkReturnFormQuerySchema,
+    response: downloadSchema,
+    download: { contentType: XLSX },
+    handler: ({ query, ...ctx }) => { need(ctx, 'production.view'); return exportJobWork(ctx, query); },
+  }),
+  companyRoute(loadPermissions, {
+    method: 'get',
+    path: `${C}/job-work-challans`,
+    summary: 'Challans for goods sent to job workers',
+    permission: 'production.view',
+    query: documentQuerySchema,
+    response: documentPageSchema,
+    handler: ({ query, ...ctx }) => listChallans(ctx, query),
+  }),
+  companyRoute(loadPermissions, {
+    method: 'post',
+    path: `${C}/job-work-challans`,
+    summary: 'Send goods to a job worker',
+    permission: 'production.manage',
+    feature: 'production',
+    body: createChallanSchema,
+    status: 201,
+    response: createdSchema,
+    handler: ({ body, ...ctx }) => createChallan(ctx, body),
+  }),
+  companyRoute(loadPermissions, {
+    method: 'get',
+    path: `${C}/job-work-challans/{challanId}`,
+    summary: 'One challan, with what came back',
+    permission: 'production.view',
+    params: challanId,
+    response: challanSchema,
+    handler: ({ params, ...ctx }) => getChallan(ctx, params.challanId),
+  }),
+  companyRoute(loadPermissions, {
+    method: 'get',
+    path: `${C}/job-work-challans/{challanId}/pdf`,
+    summary: 'The challan on paper, in three copies',
+    permission: 'production.view',
+    params: challanId,
+    query: z.object({ language: z.enum(['en', 'hi']).default('en') }),
+    response: downloadSchema,
+    download: { contentType: 'application/pdf' },
+    handler: ({ params, query, ...ctx }) => printedChallan(ctx, params.challanId, query.language),
+  }),
+  companyRoute(loadPermissions, {
+    method: 'post',
+    path: `${C}/job-work-challans/{challanId}/cancel`,
+    summary: 'Cancel a challan while all its goods are still out',
+    permission: 'production.manage',
+    params: challanId,
+    body: cancelSchema,
+    response: done,
+    handler: async ({ params, body, ...ctx }) => { await cancelChallan(ctx, params.challanId, body); return OK; },
+  }),
+  companyRoute(loadPermissions, {
+    method: 'post',
+    path: `${C}/job-work-returns`,
+    summary: 'Goods that a job worker sends back as they were',
+    permission: 'production.manage',
+    body: createJobReturnSchema,
+    status: 201,
+    response: createdSchema,
+    handler: ({ body, ...ctx }) => createJobReturn(ctx, body),
+  }),
+  companyRoute(loadPermissions, {
+    method: 'post',
+    path: `${C}/job-work-returns/{jobReturnId}/cancel`,
+    summary: 'Cancel such a return',
+    permission: 'production.manage',
+    params: z.object({ jobReturnId: z.uuid() }),
+    body: cancelSchema,
+    response: done,
+    handler: async ({ params, body, ...ctx }) => { await cancelJobReturn(ctx, params.jobReturnId, body); return OK; },
   }),
 ];

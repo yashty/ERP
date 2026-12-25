@@ -9,6 +9,7 @@ import {
   Money,
   type PurchaseReturn,
   type PurchaseReturnInput,
+  type UnbilledWork,
 } from '@erp/shared';
 import { v7 as uuidv7 } from 'uuid';
 import { defineCommand } from '../../kernel/approvals.ts';
@@ -20,6 +21,7 @@ import { issueNumber } from '../../kernel/numbering.ts';
 import { onRecordCheck, outstanding, type PostLine, postJournalIfAny } from '../accounting/index.ts';
 import { batchFor, chooseBatches, type Move, planStock, undoPosted } from '../inventory/index.ts';
 import { chosenRegistration, getCompanyDetails, readItemLines, readParty, readWarehouse, registrationOf } from '../masters/index.ts';
+import { type DoneWork, doneWork, workReceived } from '../production/index.ts';
 import { cancelInput, recordInput } from '../tax/index.ts';
 import { usedOfReceipts } from './orders.ts';
 
@@ -58,26 +60,48 @@ async function takenOfReceipts(ctx: Ctx, lineIds: string[]) {
   );
 }
 
-/** Goods received and not billed must equal their account to the paisa. */
+/** What earlier bills took of each job worker's delivery. */
+async function takenOfWork({ tx, tenantId }: Ctx, entryIds: string[]) {
+  const rows = await tx.$queryRaw<{ id: string; quantity: string; value: string }[]>`
+    SELECT l.production_entry_id AS id, sum(l.quantity)::text AS quantity, sum(l.amount - l.difference)::text AS value FROM supplier_bill_line l
+    JOIN supplier_bill b ON b.tenant_id = l.tenant_id AND b.id = l.bill_id AND NOT b.is_cancelled
+    WHERE l.tenant_id = ${tenantId}::uuid AND l.production_entry_id = ANY (${entryIds}::uuid[]) GROUP BY 1`;
+  const taken = new Map(rows.map((row) => [row.id, { quantity: decimal(row.quantity), value: Money.of(row.value) }]));
+  return (id: string) => taken.get(id) ?? { quantity: decimal('0'), value: Money.ZERO };
+}
+
+/** Finished goods that came from a job worker and that no bill has come for. */
+export async function listUnbilledWork(ctx: Ctx, partyId: string): Promise<UnbilledWork> {
+  const work = await doneWork(ctx, { partyId });
+  const takenOf = await takenOfWork(ctx, work.map((row) => row.entryId));
+  return work.flatMap((row) => {
+    const left = decimal(row.quantity).minus(takenOf(row.entryId).quantity);
+    const price = decimal(row.value).dividedBy(row.quantity).toDecimalPlaces(4).toFixed();
+    return left.isZero() ? [] : [{ entryId: row.entryId, number: row.number, date: row.date, item: row.item, unit: row.unit, left: left.toFixed(), price }];
+  });
+}
+
+/** Goods and work received and not billed must equal their account to the paisa. */
 onRecordCheck(async ({ tx, tenantId }) => {
-  const [row] = await tx.$queryRaw<{ differs: boolean }[]>`
+  const [row] = await tx.$queryRaw<{ account: string; open: string }[]>`
     SELECT (SELECT coalesce(sum(l.credit - l.debit), 0) FROM journal_line l JOIN account_role r
         ON r.tenant_id = l.tenant_id AND r.account_id = l.account_id AND r.role = 'goods_received'
-        WHERE l.tenant_id = ${tenantId}::uuid)
-      <> (SELECT coalesce(sum(r.total), 0) FROM goods_receipt r WHERE r.tenant_id = ${tenantId}::uuid AND NOT r.is_cancelled)
+        WHERE l.tenant_id = ${tenantId}::uuid)::numeric(18,2)::text AS account,
+      ((SELECT coalesce(sum(r.total), 0) FROM goods_receipt r WHERE r.tenant_id = ${tenantId}::uuid AND NOT r.is_cancelled)
       - (SELECT coalesce(sum(l.amount - l.difference), 0) FROM supplier_bill_line l JOIN supplier_bill b
           ON b.tenant_id = l.tenant_id AND b.id = l.bill_id AND NOT b.is_cancelled
-          WHERE l.tenant_id = ${tenantId}::uuid AND l.kind = 'receipt')
+          WHERE l.tenant_id = ${tenantId}::uuid AND l.kind IN ('receipt', 'work'))
       - (SELECT coalesce(sum(l.amount), 0) FROM purchase_return_line l JOIN purchase_return t
           ON t.tenant_id = l.tenant_id AND t.id = l.return_id AND NOT t.is_cancelled
-          WHERE l.tenant_id = ${tenantId}::uuid AND l.receipt_line_id IS NOT NULL) AS differs`;
-  return row?.differs ? 1 : 0;
+          WHERE l.tenant_id = ${tenantId}::uuid AND l.receipt_line_id IS NOT NULL))::numeric(18,2)::text AS open`;
+  if (!row) return 0;
+  return Money.of(row.account).equals(Money.of(row.open).plus(await workReceived({ tx, tenantId }))) ? 0 : 1;
 });
 
 // Supplier bills ----------------------------------------------------------------------
 
 interface ReadLine {
-  kind: 'receipt' | 'goods' | 'expense';
+  kind: 'receipt' | 'goods' | 'expense' | 'work';
   amount: Money;
   /** Value the goods were received at. */
   received: Money;
@@ -120,6 +144,15 @@ async function readBill(ctx: Ctx, input: BillInput) {
     ).map((line) => [line.id, line]),
   );
   const taken = await takenOfReceipts(ctx, receiptLineIds);
+  const entryIds = input.lines.flatMap((line) => (line.kind === 'work' ? [line.entryId] : []));
+  if (new Set(entryIds).size !== entryIds.length) throw invalid('lines', 'A delivery is there twice');
+  const work = new Map<string, DoneWork>();
+  if (entryIds.length > 0) {
+    // Only what this job worker made. Held still, so that nobody cancels it now.
+    for (const row of await doneWork(ctx, { partyId: input.partyId, entryIds })) work.set(row.entryId, row);
+    for (const id of [...work.keys()].sort()) await lockDocument(ctx, 'production_entry', id);
+  }
+  const takenWork = await takenOfWork(ctx, entryIds);
   const accounts = new Map(
     (
       await tx.account.findMany({
@@ -148,6 +181,24 @@ async function readBill(ctx: Ctx, input: BillInput) {
         batchId: null,
         accountId: account.id,
         data: { accountId: account.id, description: line.description },
+      };
+    }
+    if (line.kind === 'work') {
+      const done = work.get(line.entryId);
+      if (!done) throw invalid(`lines.${index}.entryId`, 'Choose goods that this job worker made');
+      const used = takenWork(line.entryId);
+      const whole = { quantity: decimal(done.quantity), value: Money.of(done.value) };
+      const left = whole.quantity.minus(used.quantity);
+      if (left.lessThan(line.quantity)) throw new AppError('quantity_left', 'More than received', [{ path: done.item, message: left.toFixed() }]);
+      return {
+        kind: 'work',
+        amount: lineAmount(line.quantity, line.price),
+        received: shareOf(whole, used, decimal(line.quantity)),
+        quantity: line.quantity,
+        itemId: done.itemId,
+        warehouseId: done.warehouseId,
+        batchId: done.batchId,
+        data: { productionEntryId: done.entryId, unitId: done.unitId, unitQuantity: line.quantity, price: line.price },
       };
     }
     const amount = lineAmount(line.quantity, line.price, line.discount);
@@ -236,7 +287,7 @@ async function readBill(ctx: Ctx, input: BillInput) {
 
 /** How far the bill is from what the goods were received at. */
 function varianceOf(lines: readonly ReadLine[]) {
-  const receipts = lines.filter((line) => line.kind === 'receipt');
+  const receipts = lines.filter((line) => line.kind === 'receipt' || line.kind === 'work');
   const variance = Money.sum(receipts.map((line) => line.amount.minus(line.received).abs()));
   const received = Money.sum(receipts.map((line) => line.received));
   const overOnePercent =
@@ -320,7 +371,7 @@ export const billCommand = defineCommand<BillInput>({
 
     const plan = await planStock(ctx, moves);
     const partyId = input.partyId;
-    const cleared = Money.sum(bill.lines.filter((line) => line.kind === 'receipt').map((line) => line.received));
+    const cleared = Money.sum(bill.lines.filter((line) => line.kind === 'receipt' || line.kind === 'work').map((line) => line.received));
     const lines: PostLine[] = [
       ...plan.lines,
       { account: 'goods_received', debit: cleared },
@@ -471,7 +522,7 @@ export async function getBill(ctx: Ctx, id: string): Promise<Bill> {
       unitId: line.unitId,
       quantity: line.unitQuantity ? plain(line.unitQuantity) : null,
       returnable:
-        line.quantity && line.unitQuantity
+        line.kind !== 'work' && line.quantity && line.unitQuantity
           ? inLineUnit(decimal(plain(line.quantity)).minus(returned.get(line.id)?.quantity ?? '0'), {
               quantity: line.quantity,
               unitQuantity: line.unitQuantity,
@@ -548,7 +599,8 @@ export async function createReturn(ctx: Ctx, input: PurchaseReturnInput): Promis
     const taken = await returnedOfBill(ctx, billId);
     for (const line of bill.supplierBillLine_bill) {
       const warehouseId = line.receiptLine?.receipt.warehouseId ?? bill.warehouseId;
-      if (!line.item || !line.unitId || !line.unitQuantity || !line.quantity || !warehouseId) continue;
+      // Work cannot be sent back.
+      if (line.kind === 'work' || !line.item || !line.unitId || !line.unitQuantity || !line.quantity || !warehouseId) continue;
       sources.set(line.id, {
         itemId: line.item.id,
         name: line.item.name,

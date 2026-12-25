@@ -56,6 +56,11 @@ export const taxRulesSchema = z.strictObject({
    * and the receiving GSTIN may take the credit. Otherwise such transfers are refused.
    */
   transfersBetweenGstins: z.boolean().default(false),
+  /**
+   * Goods may go to a job worker without tax when they are back within so many months. `null`: nobody has
+   * confirmed how this works, so it is refused.
+   */
+  jobWork: z.strictObject({ inputMonths: z.number().int().min(1).max(60) }).nullable().default(null),
   /** Last day for a credit note with GST, in the year after the sale's financial year. `null`: no limit. */
   creditNoteUntil: z.string().regex(/^\d\d-\d\d$/).nullable(),
   /** Buyers whose invoices go to the e-invoice portal. */

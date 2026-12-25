@@ -49,6 +49,8 @@ type DocumentTable =
   | 'sales_invoice'
   | 'sales_note'
   | 'production_entry'
+  | 'job_work_challan'
+  | 'job_work_return'
   | 'gst_setoff'
   | 'tax_payment';
 

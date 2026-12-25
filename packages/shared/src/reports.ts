@@ -119,6 +119,8 @@ export const homeSchema = z.object({
   chequesToDeposit: z.number().int().nullable(),
   /** Ours that a supplier can present within a week. */
   chequesFalling: z.number().int().nullable(),
+  /** Goods with job workers whose last day is near or over. */
+  jobWorkFalling: z.number().int().nullable(),
   setup: setupSchema.nullable(),
 });
 export type Home = z.infer<typeof homeSchema>;

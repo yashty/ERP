@@ -1,4 +1,4 @@
-import type { ProductionSetting } from '@erp/shared';
+import { LATER_TYPES, type ProductionSetting } from '@erp/shared';
 import type { Ctx } from '../../kernel/context.ts';
 import { assertPaid } from '../../kernel/entitlements.ts';
 import { AppError } from '../../kernel/errors.ts';
@@ -17,8 +17,7 @@ export async function changeProductionSetting(ctx: Ctx, { on, rowVersion }: Prod
   if (on) {
     await assertPaid(tx, tenantId, 'production');
     // Made now and not with the first order: that one already holds items, and these locks come before those.
-    await ensureSeries(tx, { tenantId, userId: actor.userId }, 'production_order');
-    await ensureSeries(tx, { tenantId, userId: actor.userId }, 'production_entry');
+    for (const type of LATER_TYPES) await ensureSeries(tx, { tenantId, userId: actor.userId }, type);
     await ensureAccounts(ctx, [
       { role: 'work_in_progress', name: 'Work in progress', category: 'current_asset' },
       { role: 'production_loss', name: 'Production loss', category: 'cost_of_sales' },

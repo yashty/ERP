@@ -5,8 +5,9 @@ import { headOf, listDocuments, plain, sql } from '../../kernel/documents.ts';
 import { AppError, notFound } from '../../kernel/errors.ts';
 import { issueNumber } from '../../kernel/numbering.ts';
 import { onRecordCheck } from '../accounting/index.ts';
-import { readItemLines, readWarehouse, stale } from '../masters/index.ts';
+import { readItemLines, readWarehouse, registrationOf, stale } from '../masters/index.ts';
 import { liveEntries, lockOrder, madeSoFar, moveOrder, netUsed, readEntries } from './entries.ts';
+import { jobWorkOn, placeOf } from './job-work.ts';
 import { goodsOf, NO_SUPPLY, scale, supplyOf } from './need.ts';
 import { currentRecipe } from './recipes.ts';
 import { assertOn } from './settings.ts';
@@ -50,11 +51,15 @@ async function planOf(ctx: Ctx, input: ProductionOrderInput) {
       return { itemId: line.item.id, quantity: line.quantity };
     });
   }
+  const { jobWork } = input;
+  if (jobWork) await jobWorkOn(ctx, input.date, await registrationOf(ctx, [input.warehouseId]));
   return {
     order: {
       recipeVersionId: recipe.version.id, itemId: recipe.itemId, warehouseId: input.warehouseId, orderDate: toDate(input.date),
       dueDate: input.dueDate ? toDate(input.dueDate) : null, unitId: main.unitId, unitQuantity: main.unitQuantity, quantity: main.quantity,
-      workRate: recipe.version.workRate, notes: input.notes,
+      // The recipe's rate is for our own work.
+      workRate: jobWork ? (decimal(jobWork.rate).isZero() ? null : jobWork.rate) : recipe.version.workRate,
+      jobPlaceId: jobWork ? await placeOf(ctx, jobWork.partyId) : null, jobNature: jobWork?.nature ?? null, notes: input.notes,
     },
     lines: [
       ...materials.map((line) => ({ ...line, role: 'material', rate: null })),
@@ -120,7 +125,7 @@ export async function getProductionOrder(ctx: Ctx, id: string): Promise<Producti
   const unit = { include: { unit: true } } as const;
   const row = await tx.productionOrder.findUnique({
     where: { tenantId_id: { tenantId, id } },
-    include: { item: unit, warehouse: true, recipeVersion: { include: { recipe: true } }, productionOrderLine_order: { include: { item: unit }, orderBy: { lineNo: 'asc' } } },
+    include: { item: unit, warehouse: true, jobPlace: { include: { jobWorker: true } }, recipeVersion: { include: { recipe: true } }, productionOrderLine_order: { include: { item: unit }, orderBy: { lineNo: 'asc' } } },
   });
   if (!row) throw notFound();
   const live = await liveEntries(ctx, id);
@@ -142,7 +147,7 @@ export async function getProductionOrder(ctx: Ctx, id: string): Promise<Producti
   );
   const wanted = materials.map((line) => ({ itemId: line.item.id, quantity: line.left }));
   const promised = row.status === 'released' || row.status === 'started';
-  const supply = await supplyOf(ctx, row.warehouseId, wanted, new Map(promised ? wanted.map((line) => [line.itemId, line.quantity]) : []));
+  const supply = await supplyOf(ctx, row.jobPlaceId ?? row.warehouseId, wanted, new Map(promised ? wanted.map((line) => [line.itemId, line.quantity]) : []));
 
   const made = madeSoFar(live, 'product', row.itemId);
   const sum = (key: 'materialValue' | 'workValue' | 'goodsValue' | 'byproductValue' | 'lossValue') =>
@@ -158,6 +163,12 @@ export async function getProductionOrder(ctx: Ctx, id: string): Promise<Producti
     recipe: { id: row.recipeVersion.recipeId, name: row.recipeVersion.recipe.name, version: row.recipeVersion.versionNo },
     warehouseId: row.warehouseId,
     warehouse: row.warehouse.name,
+    jobWork: row.jobPlace?.jobWorker
+      ? {
+          partyId: row.jobPlace.jobWorker.id, party: row.jobPlace.jobWorker.name, placeId: row.jobPlace.id,
+          rate: row.workRate ? plain(row.workRate) : '0', nature: row.jobNature ?? '',
+        }
+      : null,
     entered: { unitId: row.unitId, quantity: plain(row.unitQuantity) },
     quantity: plain(row.quantity),
     made: made.toFixed(),

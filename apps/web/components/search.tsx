@@ -201,6 +201,7 @@ const PAGE: Record<Result['kind'], string> = {
   pick_list: 'picking',
   production_order: 'production-orders',
   production_entry: 'make',
+  job_work_challan: 'job-work',
 };
 
 export function GlobalSearch({ companyId }: { companyId: string }) {

@@ -28,6 +28,8 @@ interface ListProps {
   query?: Record<string, string>;
   /** Documents that can still be open get a filter. */
   canBeOpen?: boolean;
+  /** Shown over the list. */
+  above?: ReactNode;
   /** Turns a stored reference into words. */
   reference?: (row: DocumentRow) => string | null;
   /** The form for a new document. */
@@ -78,6 +80,7 @@ function List(props: ListProps) {
         </span>
       </div>
       <Done>{message}</Done>
+      {props.above}
       <div className="row">
         <input type="search" aria-label={t('masters.search')} placeholder={t('masters.search')} value={q} onChange={(event) => setQ(event.target.value)} />
         {props.canBeOpen ? <CheckField label={t('documents.onlyOpen')} checked={onlyOpen} onCheck={setOnlyOpen} /> : null}

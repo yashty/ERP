@@ -26,6 +26,7 @@ export default function HomePage() {
     { key: 'failedEDocuments', page: 'e-documents', count: data.failedEDocuments ?? 0 },
     { key: 'chequesToDeposit', page: 'cheques-received', count: data.chequesToDeposit ?? 0 },
     { key: 'chequesFalling', page: 'cheques-issued', count: data.chequesFalling ?? 0 },
+    { key: 'jobWorkFalling', page: 'job-work', count: data.jobWorkFalling ?? 0 },
     { key: 'lowStock', page: 'reorder', count: data.lowStock ?? 0 },
   ] as const;
   const open = tasks.filter((task) => task.count > 0);

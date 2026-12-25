@@ -19,6 +19,9 @@ const NOT_AUDITED = new Set([
   'recipe_line',
   'production_order_line',
   'production_entry_line',
+  'job_work_challan_line',
+  'job_work_return_line',
+  'job_work_use',
   'app_user',
   'user_credential',
   // Who signs in how. The person gets an email about each change.

@@ -5,6 +5,7 @@ import { addDays, type Ctx } from '../../kernel/context.ts';
 import { openCheques } from '../accounting/index.ts';
 import { getCompanyDetails } from '../masters/index.ts';
 import { reorderList } from '../procurement/index.ts';
+import { jobWorkFalling } from '../production/index.ts';
 
 /** What needs attention today. Each person sees the parts their role allows. */
 export async function home(ctx: Ctx): Promise<Home> {
@@ -21,6 +22,7 @@ export async function home(ctx: Ctx): Promise<Home> {
     failedEDocuments: permissions.has('gst.view') ? await tx.eDocument.count({ where: { tenantId, status: 'refused' } }) : null,
     chequesToDeposit: permissions.has('receipts.view') ? (await openCheques(ctx, 'received', { by: today })).dueCount : null,
     chequesFalling: permissions.has('payments.view') ? (await openCheques(ctx, 'issued', { by: addDays(today, 7) })).dueCount : null,
+    jobWorkFalling: permissions.has('production.view') ? await jobWorkFalling(ctx) : null,
     setup: permissions.has('company.manage') ? await setup(ctx) : null,
   };
 }

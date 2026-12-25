@@ -62,6 +62,7 @@ export const NAV = [
     pages: [
       { key: 'make', permission: 'production.view', part: 'production' },
       { key: 'production-orders', label: 'productionOrders', permission: 'production.view', part: 'production' },
+      { key: 'job-work', label: 'jobWork', permission: 'production.view', part: 'production' },
       { key: 'recipes', permission: 'production.view', part: 'production' },
       { key: 'trace', permission: 'production.view', part: 'production' },
     ],

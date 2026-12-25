@@ -5,10 +5,10 @@ const allowed = {
   accounting: ['identity', 'masters'],
   inventory: ['identity', 'masters', 'accounting'],
   tax: ['identity', 'masters', 'accounting'],
-  procurement: ['identity', 'masters', 'accounting', 'inventory', 'tax'],
+  procurement: ['identity', 'masters', 'accounting', 'inventory', 'tax', 'production'],
   sales: ['identity', 'masters', 'accounting', 'inventory', 'tax'],
-  production: ['identity', 'masters', 'accounting', 'inventory'],
-  reporting: ['identity', 'masters', 'accounting', 'inventory', 'procurement', 'sales', 'tax'],
+  production: ['identity', 'masters', 'accounting', 'inventory', 'tax'],
+  reporting: ['identity', 'masters', 'accounting', 'inventory', 'procurement', 'production', 'sales', 'tax'],
   billing: ['identity'],
   settings: ['identity'],
 };

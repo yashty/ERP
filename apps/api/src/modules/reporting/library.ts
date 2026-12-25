@@ -55,7 +55,8 @@ const profit = Prisma.sql`sum(amount) AS taxable, sum(cost) AS cost, sum(amount)
 
 /** Every bill line for goods, less returns of billed goods. */
 const bought = (tenantId: string, from: string, to: string) => Prisma.sql`bought AS (
-  SELECT b.party_id, l.item_id, l.quantity, l.amount
+  -- What a job worker charges is work and no goods.
+  SELECT b.party_id, CASE WHEN l.kind <> 'work' THEN l.item_id END AS item_id, CASE WHEN l.kind <> 'work' THEN l.quantity END AS quantity, l.amount
   FROM supplier_bill b JOIN supplier_bill_line l ON l.tenant_id = b.tenant_id AND l.bill_id = b.id
   WHERE b.tenant_id = ${tenantId}::uuid AND NOT b.is_cancelled AND b.posting_date BETWEEN ${from}::date AND ${to}::date
   UNION ALL
@@ -243,7 +244,7 @@ const library: Record<ReportKey, Report> = {
         sum(m.quantity) AS closing
       FROM stock_movement m JOIN item i ON i.tenant_id = m.tenant_id AND i.id = m.item_id
       JOIN unit u ON u.tenant_id = i.tenant_id AND u.id = i.unit_id
-      WHERE m.tenant_id = ${tenantId}::uuid AND m.effective_date <= ${to}::date AND m.source_type <> 'stock_transfer' AND m.quantity <> 0
+      WHERE m.tenant_id = ${tenantId}::uuid AND m.effective_date <= ${to}::date AND m.source_type NOT IN ('stock_transfer', 'job_work_challan', 'job_work_return') AND m.quantity <> 0
       GROUP BY i.id, i.name, u.code`,
     order: 'item',
   },

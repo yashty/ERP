@@ -200,11 +200,15 @@ export const productionEntrySchema = z.object({
   recipe: z.string(),
   order: z.object({ id, number: z.string().nullable() }).nullable(),
   closesOrder: z.boolean(),
+  workerChallan: z.object({ number: z.string(), date: dateSchema }).nullable(),
   lostQuantity: z.string(),
   lines: z.array(entryLine),
   cost: entryCost,
 });
 export type ProductionEntry = z.infer<typeof productionEntrySchema>;
+
+/** The job worker's own challan, when they sent one with the goods. */
+export const workerChallanSchema = z.strictObject({ number: z.string().trim().min(1).max(50), date: dateSchema }).nullable().default(null);
 
 // Production orders -----------------------------------------------------------------------
 
@@ -222,6 +226,11 @@ const orderContent = {
     .min(1)
     .max(100)
     .refine((lines) => new Set(lines.map((line) => line.itemId)).size === lines.length, 'An item can be in the list once')
+    .nullable()
+    .default(null),
+  /** Made by someone outside, from our materials. `rate`: what they charge for one finished unit. */
+  jobWork: z
+    .strictObject({ partyId: id, rate: priceSchema, nature: z.string().trim().min(1).max(100) })
     .nullable()
     .default(null),
 };
@@ -242,6 +251,8 @@ export const productionEntryInputSchema = z
     close: z.boolean().default(false),
     /** Goods that were spoiled, in the unit of the finished item. */
     lost: emptyIsNull(quantitySchema).default(null),
+    /** The paper that the job worker sent with the goods. */
+    workerChallan: workerChallanSchema,
   })
   .refine((entry) => entry.close || entry.used.length + entry.returned.length + entry.byproducts.length > 0 || entry.made, {
     path: ['used'],
@@ -262,6 +273,8 @@ export const productionOrderSchema = z.object({
   recipe: z.object({ id, name: z.string(), version: z.number().int() }),
   warehouseId: id,
   warehouse: z.string(),
+  /** Who makes it outside. Its materials are then taken from `placeId`, the goods that are with them. */
+  jobWork: z.object({ partyId: id, party: z.string(), placeId: id, rate: z.string(), nature: z.string() }).nullable(),
   dueDate: dateSchema.nullable(),
   /** As it was entered, for example 10 boxes. */
   entered: z.object({ unitId: id, quantity: z.string() }),
