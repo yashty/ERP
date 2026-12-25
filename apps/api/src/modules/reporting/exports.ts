@@ -71,13 +71,15 @@ export async function makeExport(tx: Tx, tenantId: string, { exportId }: { expor
   const permissions = (await loadPermissions(tx, actor.userId)) ?? new Set();
   const ctx: Ctx = { tx, tenantId, actor, permissions };
   mayMake(ctx, job.kind);
-  const data = job.kind === 'full' ? await fullExport(tx, tenantId) : await tallyExport(ctx, job.year ?? 0);
+  const withPayroll = job.kind === 'full' && permissions.has('payroll.view');
+  const data = job.kind === 'full' ? await fullExport(tx, tenantId, { withPayroll }) : await tallyExport(ctx, job.year ?? 0);
   await tx.exportFile.create({ data: { tenantId, exportId, data: new Uint8Array(data) } });
   await tx.exportJob.update({
     where: key,
     data: {
       fileName: `${job.kind === 'full' ? 'full-copy' : `tally-${job.year}`}-${todayInIndia()}.zip`,
       size: data.length,
+      withPayroll,
       finishedAt: new Date(),
       expiresAt: new Date(Date.now() + EXPORT_DAYS * 86_400_000),
     },
@@ -90,6 +92,7 @@ export async function downloadExport(ctx: Ctx, id: string) {
   const job = await tx.exportJob.findUnique({ where: { tenantId_id: { tenantId, id } }, include: { file: true } });
   if (!job) throw notFound();
   mayMake(ctx, job.kind);
+  if (job.withPayroll) need(ctx, 'payroll.view');
   if (!job.file || !job.expiresAt || job.expiresAt <= new Date()) throw new AppError('export_gone', 'This file is no longer here');
   return { fileName: job.fileName ?? 'export.zip', data: Buffer.from(job.file.data) };
 }

@@ -104,7 +104,9 @@ services:
     profiles: [tools]
     environment:
       <<: [*settings, *owner]
-    volumes: ["../../apps/api/test/fixtures/fictional-rules.json:/rules/made-up.json:ro"]
+    volumes:
+      - "../../apps/api/test/fixtures/fictional-rules.json:/rules/made-up.json:ro"
+      - "../../apps/api/test/fixtures/fictional-payroll-rules.json:/rules/made-up-payroll.json:ro"
 
   postgres:
     <<: *postgres

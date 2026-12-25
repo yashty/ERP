@@ -10,6 +10,7 @@ const NOT_TENANT_OWNED: Record<string, string> = {
   platform_staff: 'our own people; the app has no access',
   staff_action: 'what our people did; the app has no access',
   tax_rule_set: 'the GST rules, the same for every company; the app can only read them',
+  payroll_rule_set: 'the rates for salaries, the same for every company; the app can only read them',
   plan: 'loaded by an operator, the same for every company',
   _prisma_migrations: 'migration history; the app has no access',
 };
@@ -17,6 +18,9 @@ const NOT_TENANT_OWNED: Record<string, string> = {
 const NOT_AUDITED = new Set([
   // Written with the recipe version, order or entry, which are audited.
   'recipe_line',
+  // Written and removed with their pay run, which is audited, and fixed once it is approved.
+  'payslip',
+  'payslip_line',
   'production_order_line',
   'production_entry_line',
   'job_work_challan_line',
@@ -67,6 +71,7 @@ const NOT_AUDITED = new Set([
   'gstr2b_line',
   // Loaded by an operator, not by a company.
   'tax_rule_set',
+  'payroll_rule_set',
   // The sheet of a stock count. Its result, an adjustment, is audited.
   'stock_count_line',
   // The stock ledger is a log itself. The two totals follow it by trigger.
@@ -173,10 +178,14 @@ describe('database rules that every table must follow', () => {
       'package DELETE',
       'package_line DELETE',
       'party_address DELETE',
+      'payroll_extra DELETE',
+      'payslip DELETE',
+      'payslip_line DELETE',
       'pick_line DELETE',
       'price_list_line DELETE',
       'production_order_line DELETE',
       'reorder_rule DELETE',
+      'salary_structure DELETE',
       'user_credential DELETE',
       'user_second_step DELETE',
       'warehouse_level DELETE',

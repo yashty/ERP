@@ -84,6 +84,10 @@ export const PERMISSIONS = [
   'production.view',
   'production.manage',
   'production.recipes',
+  /** Everything about pay. Only the owner has these until they give them to a role. */
+  'payroll.view',
+  'payroll.manage',
+  'payroll.approve',
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 

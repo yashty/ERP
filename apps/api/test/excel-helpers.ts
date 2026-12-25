@@ -40,6 +40,13 @@ export async function readSheetOrEmpty(file: Buffer): Promise<Sheet> {
   }
 }
 
+/** Names of the files in a zip. */
+export function zipNames(data: Buffer): string[] {
+  const file = join(mkdtempSync(join(tmpdir(), 'erp-')), 'test.zip');
+  writeFileSync(file, data);
+  return execFileSync('unzip', ['-Z1', file]).toString('utf8').split('\n').filter(Boolean);
+}
+
 /** Opens a zip with another program than ours, which also checks that the file is sound. */
 export function unzipAll(data: Buffer, ...names: string[]): string {
   const file = join(mkdtempSync(join(tmpdir(), 'erp-')), 'test.zip');

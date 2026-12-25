@@ -1,11 +1,13 @@
 import { randomUUID } from 'node:crypto';
-import { REPORTS, todayInIndia } from '@erp/shared';
+import { daysInMonth, REPORTS, todayInIndia } from '@erp/shared';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { routes } from '../../src/app.ts';
 import { withTenant } from '../../src/kernel/db.ts';
 import { issueNumber } from '../../src/kernel/numbering.ts';
 import { runImport } from '../../src/modules/masters/index.ts';
 import { makeExport } from '../../src/modules/reporting/exports.ts';
+import { redis } from '../../src/kernel/redis.ts';
+import { MONTH, PERSON } from '../payroll-helpers.ts';
 import { fullExport } from '../../src/modules/reporting/full-export.ts';
 import { billText } from '../fake-bill-reader.ts';
 import { addMember, asTenant, Company, errorCode, Person, Seller } from '../helpers.ts';
@@ -76,6 +78,10 @@ const QUERIES: Record<string, string> = {
   [`get ${C}/sales-orders`]: '?kind=order',
   [`get ${C}/gst-month`]: `?month=${TODAY.slice(0, 7)}`,
   [`get ${C}/gst-month/export`]: `?month=${TODAY.slice(0, 7)}`,
+  [`get ${C}/attendance`]: `?month=${MONTH}`,
+  [`get ${C}/attendance/sheet`]: `?month=${MONTH}`,
+  [`get ${C}/payroll-dues/pf-file`]: `?month=${MONTH}`,
+  [`get ${C}/payroll-dues/esi-file`]: `?month=${MONTH}`,
 };
 
 const GOODS = { itemId: NIL, unitId: NIL, quantity: '1' };
@@ -90,6 +96,7 @@ const CANCEL = { date: TODAY, reason: 'Taken over' };
 const UPLOADS: Record<string, string | undefined> = {
   [`post ${C}/bank-statements`]: `bank-statements?accountId=${NIL}&fileName=a.xlsx`,
   [`post ${C}/bill-photos`]: 'bill-photos',
+  [`post ${C}/attendance/upload`]: `attendance/upload?month=${MONTH}&fileName=a.xlsx`,
 };
 
 const REGISTRATION = { gstin: '07ABCDE1234F2Z4', line1: 'Taken over', line2: null, city: null, pincode: null };
@@ -179,6 +186,24 @@ const BODIES: Record<string, object> = {
   [`post ${C}/job-work-challans/{challanId}/cancel`]: { date: TODAY, reason: 'Mine now' },
   [`post ${C}/job-work-returns`]: { date: TODAY, warehouseId: NIL, lines: [{ challanLineId: NIL, quantity: '1' }] },
   [`post ${C}/job-work-returns/{jobReturnId}/cancel`]: { date: TODAY, reason: 'Mine now' },
+  [`put ${C}/payroll-settings`]: { on: false, pf: false, pfCode: null, esi: false, esiCode: null, professionalTax: false, rowVersion: 1 },
+  [`post ${C}/employees`]: { ...PERSON, code: 'EVIL', name: 'Taken over', warehouseId: NIL },
+  [`put ${C}/employees/{employeeId}`]: { ...PERSON, code: 'EVIL', name: 'Taken over', warehouseId: NIL, leftOn: null, rowVersion: 1 },
+  [`post ${C}/employees/{employeeId}/salaries`]: { from: '2030-01-01', parts: [{ kind: 'basic', amount: '1' }] },
+  [`post ${C}/employees/{employeeId}/leave`]: { date: TODAY, days: '1', note: null },
+  [`post ${C}/employees/{employeeId}/advances`]: { date: TODAY, amount: '1', instalment: '1', firstMonth: MONTH, moneyAccountId: null },
+  [`put ${C}/staff-advances/{advanceId}`]: { instalment: '1', firstMonth: MONTH },
+  [`post ${C}/staff-advances/{advanceId}/return`]: { date: TODAY, amount: '1', moneyAccountId: NIL },
+  [`put ${C}/attendance`]: { month: MONTH, rows: [{ employeeId: NIL, marks: 'A'.repeat(daysInMonth(MONTH)), rowVersion: 1 }] },
+  [`post ${C}/pay-runs`]: { month: MONTH, kind: 'month' },
+  [`put ${C}/pay-runs/{payRunId}/extras`]: { employeeId: NIL, lines: [], rowVersion: 1 },
+  [`post ${C}/pay-runs/{payRunId}/commission`]: { from: MONTH, to: TODAY, rowVersion: 1 },
+  [`post ${C}/pay-runs/{payRunId}/send`]: { date: TODAY, rowVersion: 1 },
+  [`post ${C}/pay-runs/{payRunId}/decision`]: { decision: 'approve' },
+  [`post ${C}/pay-runs/{payRunId}/cancel`]: CANCEL,
+  [`post ${C}/pay-runs/{payRunId}/payments`]: { date: TODAY, moneyAccountId: NIL, payslipIds: [NIL] },
+  [`post ${C}/staff-payments`]: { office: 'pf', amount: '1', date: TODAY, moneyAccountId: NIL },
+  [`post ${C}/staff-payments/{staffPaymentId}/cancel`]: CANCEL,
   [`post ${C}/pick-lists`]: { warehouseId: NIL, orderIds: [NIL] },
   [`post ${C}/pick-lists/{pickListId}/picks`]: { lines: [{ lineId: NIL, add: '1' }] },
   [`post ${C}/pick-lists/{pickListId}/finish`]: { short: [] },
@@ -237,6 +262,27 @@ const BODIES: Record<string, object> = {
   [`post ${C}/parties/{partyId}/reminders`]: { channel: 'email' },
   [`put ${C}/roles`]: { code: 'sales', permissions: ['audit.view'], rowVersion: 1 },
 };
+
+/** Someone with PF and ESI who was paid for the last month, with one of every kind of record. */
+async function paidStaff(company: Company, approver: Person, name: string) {
+  const { rowVersion } = await company.get<{ rowVersion: number }>('payroll-settings');
+  await company.send('put', 'payroll-settings', { on: true, pf: true, pfCode: name, esi: true, esiCode: null, professionalTax: false, rowVersion });
+  const { warehouses, moneyAccounts } = await company.get<{ warehouses: { id: string }[]; moneyAccounts: { id: string }[] }>('payroll-choices');
+  const { id: employeeId } = await company.send<{ id: string }>('post', 'employees', {
+    ...PERSON, code: 'E1', name, warehouseId: warehouses[0]?.id, pf: 'ceiling', uan: '100200300400', esi: 'covered', esiNumber: '3100112233', payBy: 'bank',
+    bank: { holderName: name, ifsc: 'HDFC0001234', accountNumber: '50100012345678' },
+  });
+  const { id: salaryId } = await company.send<{ id: string }>('post', `employees/${employeeId}/salaries`, { from: '2020-01-01', parts: [{ kind: 'basic', amount: '10000' }] });
+  await company.send('post', `employees/${employeeId}/leave`, { date: TODAY, days: '5', note: name });
+  await company.send('post', `employees/${employeeId}/advances`, { date: TODAY, amount: '100', instalment: '100', firstMonth: MONTH, moneyAccountId: moneyAccounts[0]?.id, reference: name });
+  await company.send('put', 'attendance', { month: MONTH, rows: [{ employeeId, marks: 'P'.repeat(daysInMonth(MONTH)), rowVersion: 0 }] });
+  const { id: payRunId } = await company.send<{ id: string }>('post', 'pay-runs', { month: MONTH, kind: 'month' });
+  await company.send('put', `pay-runs/${payRunId}/extras`, { employeeId, lines: [{ kind: 'bonus', name, amount: '1' }], rowVersion: 1 });
+  await company.send('post', `pay-runs/${payRunId}/send`, { date: TODAY, rowVersion: 2 });
+  await company.send('post', `pay-runs/${payRunId}/decision`, { decision: 'approve' }, approver);
+  const { advances } = await company.get<{ advances: { id: string; paymentId: string }[] }>(`employees/${employeeId}`);
+  return { employeeId, salaryId, payRunId, advanceId: advances[0]?.id ?? '', staffPaymentId: advances[0]?.paymentId ?? '' };
+}
 
 const TABLES = [
   'tenant',
@@ -302,6 +348,17 @@ const TABLES = [
   'pick_list',
   'pick_line',
   'production_setting',
+  'payroll_setting',
+  'employee',
+  'salary_structure',
+  'attendance',
+  'leave_entry',
+  'staff_advance',
+  'staff_payment',
+  'pay_run',
+  'payroll_extra',
+  'payslip',
+  'payslip_line',
   'recipe',
   'recipe_version',
   'recipe_line',
@@ -424,7 +481,7 @@ beforeAll(async () => {
     settlements: [{ openItemId: open.find((i) => i.side === 'receivable')?.id, amount: '5' }],
   });
   await b.send('put', 'approval-limits', { trigger: 'journal_amount', enabled: true, threshold: '1', rowVersion: 0 });
-  await addMember(bob, companyB, ['owner']);
+  const secondOwner = await addMember(bob, companyB, ['owner']);
   const supplierId = await b.party('Secret supplier', 'supplier');
   // Alone Bob would post this at once, so B has a bank account and a waiting request.
   await b.send('put', 'approval-limits', { trigger: 'supplier_bank', enabled: false, threshold: null, rowVersion: 0 });
@@ -536,6 +593,7 @@ beforeAll(async () => {
   const outside = await b.send<{ id: string }>('post', 'production-orders', { ...work, jobWork: { partyId: tailor, rate: '1', nature: 'Secret' } });
   await b.send('post', `production-orders/${outside.id}/release`);
   await b.send('post', `production-orders/${outside.id}/entries`, { date: TODAY, used: [{ itemId: goods.itemId, quantity: '1' }], close: true, made: { quantity: '1' } });
+  const staff = await paidStaff(b, secondOwner, 'Secret person');
   const count = await b.send<{ id: string }>('post', 'counts', { date: TODAY, warehouseId, groupId: null, notes: 'Secret' });
   const exported = await b.send<{ id: string }>('post', 'exports', { kind: 'full' });
   await withTenant(companyB, { userId: bob.userId }, (tx) => makeExport(tx, companyB, { exportId: exported.id }, { userId: bob.userId }));
@@ -581,6 +639,7 @@ beforeAll(async () => {
     recipeId: recipe.id,
     productionOrderId: productionOrder.id,
     entryId: madeGoods.id,
+    ...staff,
     challanId: challan.id,
     jobReturnId: jobReturn.id,
     batchId: batch?.batchId ?? '',
@@ -647,6 +706,7 @@ describe('every company endpoint keeps companies apart', () => {
     const a = new Company(companyA, alice);
     const ownParty = await a.party('Mine');
     const own = await a.item('Mine');
+    await paidStaff(a, await addMember(alice, companyA, ['owner']), 'Mine');
     for (const route of companyRoutes.filter((r) => r.method === 'get' && !/\{(?!companyId)/.test(r.path))) {
       const query = (QUERIES[`get ${route.path}`] ?? '').replace(`itemId=${NIL}`, `itemId=${own.itemId}`).replace(NIL, ownParty);
       const path = route.path.replace('{companyId}', companyA) + query;
@@ -662,6 +722,9 @@ describe('every company endpoint keeps companies apart', () => {
 });
 
 describe('links and files', () => {
+  // One person made a call to every endpoint above, more than anyone may in a minute.
+  beforeAll(() => redis.del(`rate:user:${alice.userId}`, `rate:user:${bob.userId}`));
+
   it('exports hold only your own company', async () => {
     const download = async (who: Person, company: string, path: string) => {
       const res = await who.get(`/companies/${company}/${path}`).buffer(true).parse(asBuffer).expect(200);
@@ -673,6 +736,8 @@ describe('links and files', () => {
       'dues/export?side=receivable',
       'stock/export',
       `gst-month/export?month=${LAST.slice(0, 7)}`,
+      `attendance/sheet?month=${MONTH}`,
+      `payroll-dues/esi-file?month=${MONTH}`,
     ]) {
       expect(await download(bob, companyB, path)).toContain('Secret');
       expect(await download(alice, companyA, path)).not.toContain('Secret');
@@ -686,7 +751,7 @@ describe('links and files', () => {
       if (report !== 'sales_by_month') expect(await run(bob, companyB, report), report).toContain('Secret');
       expect(await run(alice, companyA, report), report).not.toContain('Secret');
     }
-    const copy = async (company: string, userId: string) => unzipAll(await withTenant(company, { userId }, (tx) => fullExport(tx, company)));
+    const copy = async (company: string, userId: string) => unzipAll(await withTenant(company, { userId }, (tx) => fullExport(tx, company, { withPayroll: true })));
     expect(await copy(companyB, bob.userId)).toContain('Secret');
     const mine = await copy(companyA, alice.userId);
     expect(mine).toContain(companyA);
@@ -694,9 +759,10 @@ describe('links and files', () => {
   });
 
   it('refuses to link a record to something in another company', async () => {
-    const own = first(await asTenant<{ id: string }>(companyA, null, 'SELECT id FROM unit')).id;
+    const mine = await Company.create(alice);
+    const own = first(await asTenant<{ id: string }>(mine.id, null, 'SELECT id FROM unit')).id;
     const { unitId, groupId, priceListId } = idsOfB;
-    const a = await Seller.of(new Company(companyA, alice), 'unregistered');
+    const a = await Seller.of(mine, 'unregistered');
     const item = await a.goods('My goods', '5', '1', {}, null);
     const sale = { partyId: await a.customer('My buyer'), warehouseId: a.warehouse };
     const goods = { itemId: item.itemId, unitId: item.unitId, quantity: '1', price: '1' };
@@ -710,7 +776,7 @@ describe('links and files', () => {
       ['invoices', { ...INVOICE, ...sale, lines: [{ ...goods, deliveryLineId: idsOfB.deliveryLineId }] }],
       ['deliveries', { ...SALE, ...sale, reason: 'Take', lines: [{ ...goods, orderLineId: idsOfB.orderLineId }] }],
     ] as const) {
-      const res = await alice.send('post', `/companies/${companyA}/${path}`, body);
+      const res = await alice.send('post', `/companies/${mine.id}/${path}`, body);
       expect([path, res.status, errorCode(res)]).toEqual([path, 400, 'validation_failed']);
     }
   });

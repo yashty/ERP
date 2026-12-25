@@ -46,7 +46,7 @@ export async function listAuditEvents(
   const roles = await tx.role.findMany({ where: { tenantId, id: { in: idsOf('role_id') } } });
   const people = new Map(memberships.map((m) => [m.id, m.user.name]));
   const roleCodes = new Map(roles.map((r) => [r.id, r.code as RoleCode]));
-  const idsIn = (column: string) => page.map((row) => data(row)[column]).filter((id) => id !== undefined);
+  const idsIn = (column: string) => page.map((row) => data(row)[column]).filter((id) => id !== undefined && id !== null);
   const named = new Map<string, string>();
   for (const { id, name } of await tx.item.findMany({ where: { tenantId, id: { in: idsIn('item_id') } } })) {
     named.set(id, name);
@@ -54,6 +54,7 @@ export async function listAuditEvents(
   for (const { id, name } of await tx.party.findMany({ where: { tenantId, id: { in: idsIn('party_id') } } })) {
     named.set(id, name);
   }
+  for (const { id, name } of await tx.employee.findMany({ where: { tenantId, id: { in: idsIn('employee_id') } } })) named.set(id, name);
   const subjectOf = (row: (typeof page)[number]): AuditEvent['subject'] => {
     const value = data(row);
     switch (row.tableName as Table) {
@@ -80,6 +81,16 @@ export async function listAuditEvents(
       case 'warehouse_level':
       case 'production_order':
         return { name: named.get(value.item_id ?? '') ?? null, role: null };
+      case 'salary_structure':
+      case 'attendance':
+      case 'leave_entry':
+      case 'staff_advance':
+      case 'payroll_extra':
+        return { name: named.get(value.employee_id ?? '') ?? null, role: null };
+      case 'pay_run':
+        return { name: named.get(value.employee_id ?? '') ?? value.month ?? null, role: null };
+      case 'staff_payment':
+        return { name: null, role: null };
       case 'batch':
         return { name: [named.get(value.item_id ?? ''), value.batch_number].filter(Boolean).join(' '), role: null };
       case 'sales_order':

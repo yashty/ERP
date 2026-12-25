@@ -291,6 +291,15 @@ const SCREEN_ROWS = 500;
 /** An Excel file holds this many rows at most; choose shorter dates for more. */
 const FILE_ROWS = 50_000;
 
+/** What each salesperson earned on what they sold, as in the report by salesperson. */
+export async function commissionOf({ tx, tenantId }: Ctx, from: string, to: string): Promise<Map<string, string>> {
+  const rows = await tx.$queryRaw<{ id: string; amount: string }[]>`
+    WITH ${sold(tenantId, from, to)}
+    SELECT p.id, round(sum(sold.amount) * p.commission / 100, 2)::text AS amount
+    FROM sold JOIN salesperson p ON p.tenant_id = ${tenantId}::uuid AND p.id = sold.salesperson_id GROUP BY p.id, p.commission`;
+  return new Map(rows.map((row) => [row.id, row.amount]));
+}
+
 export async function runReport(ctx: Ctx, key: ReportKey, query: Query, limit = SCREEN_ROWS): Promise<ReportResult> {
   const { tx, tenantId, permissions } = ctx;
   const report = library[key];

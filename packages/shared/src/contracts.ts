@@ -85,6 +85,21 @@ export const ERROR_CODES = [
   'production_open',
   'production_stage',
   'production_no_materials',
+  'payroll_off',
+  'payroll_open',
+  'payroll_rules_missing',
+  'payroll_fixed',
+  'pay_run_there',
+  'pay_run_stage',
+  'pay_run_problems',
+  'pay_run_empty',
+  'no_approver',
+  'salary_paid',
+  'advance_used',
+  'code_taken',
+  'not_leaving',
+  'attendance_sheet',
+  'office_number_missing',
   'job_work_unconfirmed',
   'job_worker_state',
   'not_sent_out',
@@ -184,7 +199,7 @@ export const clientErrorSchema = z.strictObject({
 export const companyNameSchema = z.string().trim().min(2).max(200);
 export const createCompanySchema = z.strictObject({ name: companyNameSchema });
 /** Extra parts. Until one is switched on, nobody sees its pages. */
-export const COMPANY_PARTS = ['production'] as const;
+export const COMPANY_PARTS = ['production', 'payroll'] as const;
 export type CompanyPart = (typeof COMPANY_PARTS)[number];
 
 export const companySchema = companySummarySchema.extend({
@@ -374,6 +389,15 @@ export const AUDITED_TABLES = [
   'production_entry',
   'job_work_challan',
   'job_work_return',
+  'payroll_setting',
+  'employee',
+  'salary_structure',
+  'attendance',
+  'leave_entry',
+  'staff_advance',
+  'staff_payment',
+  'pay_run',
+  'payroll_extra',
   'purchase_order',
   'goods_receipt',
   'supplier_bill',

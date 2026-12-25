@@ -67,6 +67,9 @@ update() {
   if [ "$(dc exec -T postgres psql -U postgres -At erp -c 'SELECT count(*) FROM tax_rule_set')" = 0 ]; then
     dc run --rm -e NODE_ENV=development tools node apps/api/dist/load-tax-rules.js /rules/made-up.json
   fi
+  if [ "$(dc exec -T postgres psql -U postgres -At erp -c 'SELECT count(*) FROM payroll_rule_set')" = 0 ]; then
+    dc run --rm -e NODE_ENV=development tools node apps/api/dist/load-payroll-rules.js /rules/made-up-payroll.json
+  fi
   say 'Programs'
   dc up -d --wait --remove-orphans
   docker image prune -f > /dev/null
@@ -111,6 +114,11 @@ case "${1:-}" in
     need_settings
     [ -f "${2:-}" ] || stop "Usage: $0 rules <file, with its full path>"
     dc run --rm -T tools sh -c 'cat > /tmp/rules.json && node apps/api/dist/load-tax-rules.js /tmp/rules.json' < "$2"
+    ;;
+  payroll-rules)
+    need_settings
+    [ -f "${2:-}" ] || stop "Usage: $0 payroll-rules <file, with its full path>"
+    dc run --rm -T tools sh -c 'cat > /tmp/rules.json && node apps/api/dist/load-payroll-rules.js /tmp/rules.json' < "$2"
     ;;
   *) sed -n '2,8p' "$(basename "$0")" | sed 's/^# \{0,1\}//'; exit 1 ;;
 esac

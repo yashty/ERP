@@ -23,6 +23,8 @@ export const DOCUMENT_TYPES = [
   'production_entry',
   'job_work_challan',
   'job_work_return',
+  'pay_run',
+  'staff_payment',
 ] as const;
 export type DocumentType = (typeof DOCUMENT_TYPES)[number];
 
@@ -49,10 +51,13 @@ export const DEFAULT_PREFIXES: Record<DocumentType, string> = {
   production_entry: 'PE',
   job_work_challan: 'JW',
   job_work_return: 'JR',
+  pay_run: 'SAL',
+  staff_payment: 'SP',
 };
 
 /** Not every company uses these. They get their series when the part is switched on. */
 export const LATER_TYPES: readonly DocumentType[] = ['production_order', 'production_entry', 'job_work_challan', 'job_work_return'];
+export const PAYROLL_TYPES: readonly DocumentType[] = ['pay_run', 'staff_payment'];
 
 /** Within a series these may not go back in time. Other entries may be added late. */
 export const DATE_ORDERED_TYPES: readonly DocumentType[] = [

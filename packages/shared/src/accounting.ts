@@ -117,7 +117,7 @@ export const postResultSchema = z.discriminatedUnion('status', [
 ]);
 export type PostResult = z.infer<typeof postResultSchema>;
 
-export const NOTIFICATION_TYPES = ['approval_requested', 'approval_approved', 'approval_rejected', 'export_ready', 'trial_ending', 'payment_late', 'account_read_only', 'order_request'] as const;
+export const NOTIFICATION_TYPES = ['approval_requested', 'approval_approved', 'approval_rejected', 'export_ready', 'trial_ending', 'payment_late', 'account_read_only', 'order_request', 'pay_run_waiting', 'pay_run_approved', 'pay_run_rejected'] as const;
 export const notificationSchema = z.object({
   id,
   type: z.enum(NOTIFICATION_TYPES),
@@ -209,6 +209,8 @@ export const JOURNAL_SOURCES = [
   'gst_2b',
   'gst_setoff',
   'tax_payment',
+  'pay_run',
+  'staff_payment',
 ] as const;
 export type JournalSource = (typeof JOURNAL_SOURCES)[number];
 

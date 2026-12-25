@@ -25,7 +25,11 @@ export const ACCOUNT_ROLES = [
 ] as const;
 /** Only in companies that make goods, added by ensureAccounts() when they switch that on. */
 export const PRODUCTION_ROLES = ['work_in_progress', 'production_loss', 'production_recovered'] as const;
-export type AccountRole = (typeof ACCOUNT_ROLES)[number] | (typeof PRODUCTION_ROLES)[number];
+/** Only in companies that pay salaries here. */
+export const PAYROLL_ROLES = [
+  'salaries', 'employer_contributions', 'salaries_payable', 'pf_payable', 'esi_payable', 'professional_tax_payable', 'salary_tax_payable', 'staff_advances',
+] as const;
+export type AccountRole = (typeof ACCOUNT_ROLES)[number] | (typeof PRODUCTION_ROLES)[number] | (typeof PAYROLL_ROLES)[number];
 
 /** The control account that holds each kind of open item. */
 export const ROLE_OF_SIDE: Record<OpenItemSide, AccountRole> = {

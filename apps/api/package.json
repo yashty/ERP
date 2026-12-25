@@ -10,6 +10,7 @@
     "dev:worker": "tsx watch --env-file-if-exists=../../.env src/worker.ts",
     "openapi": "tsx src/print-openapi.ts",
     "tax:load": "tsx src/load-tax-rules.ts",
+    "payroll:load": "tsx src/load-payroll-rules.ts",
     "build": "node build.mjs"
   },
   "dependencies": {

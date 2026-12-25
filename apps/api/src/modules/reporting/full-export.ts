@@ -15,8 +15,12 @@ export const NOT_EXPORTED: Record<string, string> = {
   bill_photo: 'photos of supplier bills that are not entered yet, erased after that',
   import_row: 'a working copy of a file that is being imported',
 };
+/** Left out as well unless the person may see pay. */
+export const PAYROLL_TABLES = [
+  'payroll_setting', 'employee', 'salary_structure', 'attendance', 'leave_entry', 'staff_advance', 'staff_payment', 'pay_run', 'payroll_extra', 'payslip', 'payslip_line',
+];
 /** Encrypted for us alone, so given in readable form instead. */
-const ACCOUNT_NUMBER = 'account_number_encrypted';
+const SECRET = '_encrypted';
 const FETCH = 5000;
 const ROWS_PER_FILE = 50_000;
 
@@ -39,6 +43,7 @@ One CSV file per kind of record. The first line of each file names its columns.
 - audit_event.csv holds every change: who, what, when, before and after.
 - Times are in UTC. Amounts are in rupees.
 - Text that starts like a formula has a ' in front of it, so that Excel does not run it.
+- What staff are paid is in the copy only if the person who asked for it may see that.
 - Large tables are split: name.csv, name-2.csv and so on.
 `;
 
@@ -62,7 +67,7 @@ export async function exportedTables(tx: Tx): Promise<Table[]> {
 
 const quoted = (name: string) => `"${name.replaceAll('"', '""')}"`;
 
-export async function fullExport(tx: Tx, tenantId: string): Promise<Buffer> {
+export async function fullExport(tx: Tx, tenantId: string, { withPayroll }: { withPayroll: boolean }): Promise<Buffer> {
   const zip = new Zip();
   zip.add('README.txt', README);
   const people = await tx.$queryRaw<{ id: string; name: string; email: string }[]>`
@@ -70,6 +75,7 @@ export async function fullExport(tx: Tx, tenantId: string): Promise<Buffer> {
     WHERE u.id IN (SELECT user_id FROM membership WHERE tenant_id = ${tenantId}::uuid) ORDER BY u.name`;
   zip.add('people.csv', [['id', 'name', 'email'], ...people.map((p) => [p.id, p.name, p.email])].map(csvLine).join(''));
   for (const { name, columns } of await exportedTables(tx)) {
+    if (!withPayroll && PAYROLL_TABLES.includes(name)) continue;
     // Names come from the database's own catalogue. Row-level security limits the rows, and so does the filter.
     const own = name === 'tenant' ? 'id' : 'tenant_id';
     await tx.$executeRawUnsafe(
@@ -77,8 +83,8 @@ export async function fullExport(tx: Tx, tenantId: string): Promise<Buffer> {
        FROM ${quoted(name)} WHERE ${own} = $1::uuid`,
       tenantId,
     );
-    const secret = columns.indexOf(ACCOUNT_NUMBER);
-    const header = csvLine(columns.map((column) => (column === ACCOUNT_NUMBER ? 'account_number' : column)));
+    const secrets = columns.flatMap((column, index) => (column.endsWith(SECRET) ? [index] : []));
+    const header = csvLine(columns.map((column) => (column.endsWith(SECRET) ? column.slice(0, -SECRET.length) : column)));
     let lines: string[] = [];
     let part = 0;
     const flush = () => {
@@ -89,8 +95,10 @@ export async function fullExport(tx: Tx, tenantId: string): Promise<Buffer> {
     for (;;) {
       const rows = await tx.$queryRawUnsafe<{ cells: (string | null)[] }[]>(`FETCH ${FETCH} FROM export_rows`);
       for (const { cells } of rows) {
-        const hidden = secret < 0 ? undefined : cells[secret];
-        if (hidden) cells[secret] = accountNumberOf(tenantId, hidden);
+        for (const index of secrets) {
+          const hidden = cells[index];
+          if (hidden) cells[index] = accountNumberOf(tenantId, hidden);
+        }
         lines.push(csvLine(cells));
       }
       const last = rows.length < FETCH;

@@ -54,6 +54,7 @@ infra/staging/staging.sh staff add you@example.com "Your Name"
 | What happened? | `infra/staging/staging.sh logs`, or `logs api` |
 | Is the backup good? | `infra/staging/staging.sh restore-test`. It restores beside the running one and compares |
 | Rules signed by the CA | `infra/staging/staging.sh rules /full/path/rules.json` |
+| Salary rates signed by the CA | `infra/staging/staging.sh payroll-rules /full/path/payroll-rules.json` |
 | Razorpay, WhatsApp, Sentry | Fill in `infra/staging/.env`, then `update`. **Test keys only** |
 
 After `update`, go through the [pilot check](pilot.md#check-after-each-release).

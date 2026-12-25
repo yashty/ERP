@@ -13,6 +13,7 @@
     "services": "docker compose up -d --wait postgres redis mailpit",
     "db:migrate": "npm run db:migrate -w @erp/api",
     "tax:load": "tsx apps/api/src/load-tax-rules.ts",
+    "payroll:load": "tsx apps/api/src/load-payroll-rules.ts",
     "plans:load": "tsx apps/api/src/load-plans.ts",
     "operator": "tsx apps/api/src/operator.ts",
     "generate": "npm run generate -w @erp/api",

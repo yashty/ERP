@@ -27,7 +27,7 @@ export async function usePass(pass: string): Promise<Pass> {
 }
 
 const VIEW: ReadonlySet<Permission> = new Set(
-  PERMISSIONS.filter((p) => p.endsWith('.view') && p !== 'supplier_bank.view'),
+  PERMISSIONS.filter((p) => p.endsWith('.view') && p !== 'supplier_bank.view' && p !== 'payroll.view'),
 );
 
 /** Asked again on every request, so withdrawing the permission works at once. */

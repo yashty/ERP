@@ -22,12 +22,13 @@ npm run generate
 npm run services
 npm run db:migrate
 npm run tax:load -- apps/api/test/fixtures/fictional-rules.json
+npm run payroll:load -- apps/api/test/fixtures/fictional-payroll-rules.json
 npm run plans:load -- apps/api/test/fixtures/fictional-plans.json
 npx playwright install chromium
 npm run dev
 ```
 
-`tax:load` and `plans:load` load made-up GST rules and plans, so you can try them. Chromium prints the PDFs.
+`tax:load`, `payroll:load` and `plans:load` load made-up GST rules, salary rates and plans, so you can try them. Chromium prints the PDFs.
 
 | Address | What it is |
 |---|---|

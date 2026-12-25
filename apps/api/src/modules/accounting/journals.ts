@@ -187,7 +187,7 @@ export async function postOpening(
     const role = roleOf.get(line.accountId);
     if (!account) throw invalid(`lines.${index}.accountId`, 'Choose an account');
     // Dues come in bill by bill and stock item by item, so the records always agree with the ledger.
-    if (account.needsParty || role === 'inventory' || role === 'opening_difference') {
+    if (account.needsParty || role === 'inventory' || role === 'opening_difference' || role === 'staff_advances' || role === 'salaries_payable') {
       throw new AppError('control_account', `${account.name} is kept by the system`);
     }
   }
