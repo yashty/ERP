@@ -1,5 +1,5 @@
 'use client';
-import type { PurchaseOrder } from '@erp/shared';
+import { todayInIndia, type PurchaseOrder } from '@erp/shared';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useCompany } from '../../../../components/company.tsx';
@@ -39,13 +39,14 @@ function Order({ id, onClose, onDone }: ViewProps) {
   const { path, can } = useCompany();
   const { busy, error, run } = useChange();
   const [failed, setFailed] = useState<ApiError>();
-  const [next, setNext] = useState<{ task: 'receive' | 'copy'; order: PurchaseOrder; lines: DraftItem[] }>();
+  const [next, setNext] = useState<{ task: 'receive' | 'copy' | 'change'; order: PurchaseOrder; lines: DraftItem[] }>();
   if (next?.task === 'receive') return <ReceiptDialog start={next} onClose={onClose} onDone={onDone} />;
   if (next) {
-    const { partyId, party } = next.order;
-    return <OrderDialog start={{ party: { id: partyId, name: party }, lines: next.lines }} onClose={onClose} onDone={onDone} />;
+    const { partyId, party, warehouseId, expectedDate, notes } = next.order;
+    const changed = next.task === 'change' ? { warehouseId, replaces: { id, expectedDate: expectedDate && expectedDate >= todayInIndia() ? expectedDate : '', notes: notes ?? '' } } : {};
+    return <OrderDialog start={{ party: { id: partyId, name: party }, lines: next.lines, ...changed }} onClose={onClose} onDone={onDone} />;
   }
-  const open = async (task: 'receive' | 'copy', order: PurchaseOrder) => {
+  const open = async (task: 'receive' | 'copy' | 'change', order: PurchaseOrder) => {
     try {
       const lines = await draftsFrom(path, order.lines);
       setNext({
@@ -56,8 +57,9 @@ function Order({ id, onClose, onDone }: ViewProps) {
             ? lines.map((line) => ({ ...line, sourceId: null }))
             : lines.flatMap((line, index) => {
                 const quantity = order.lines[index]?.pending ?? '0';
-                // An empty price means the order's price.
-                return quantity === '0' ? [] : [{ ...line, quantity, price: '' }];
+                if (quantity === '0') return [];
+                // A receipt with an empty price takes the order's price. A changed order keeps it, to be edited.
+                return [task === 'change' ? { ...line, quantity, sourceId: null } : { ...line, quantity, price: '' }];
               }),
       });
     } catch (e) {
@@ -101,6 +103,11 @@ function Order({ id, onClose, onDone }: ViewProps) {
               {can('purchase_orders.post') ? (
                 <button type="button" onClick={() => void open('copy', order)}>
                   {t('documents.copy')}
+                </button>
+              ) : null}
+              {waiting && order.total !== null && can('purchase_orders.post') ? (
+                <button type="button" onClick={() => void open('change', order)}>
+                  {t('documents.change')}
                 </button>
               ) : null}
               {order.state === 'part' && can('purchase_orders.post') ? (

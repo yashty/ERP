@@ -44,6 +44,7 @@ export const orderCommand = defineCommand<PurchaseOrderInput>({
     const { tx, tenantId, actor } = ctx;
     await readParty(ctx, input.partyId, 'supplier');
     await readWarehouse(ctx, input.warehouseId);
+    if (input.replacesId) await replaceOrder(ctx, input.replacesId, input.partyId);
     const lines = await readItemLines(ctx, input.lines);
     const { supplierQuoteId } = input;
     if (supplierQuoteId) await assertQuoteKept(ctx, { ...input, supplierQuoteId });
@@ -171,6 +172,16 @@ export async function getOrder(ctx: Ctx, id: string): Promise<PurchaseOrder> {
 }
 
 /** Nothing more will come for this order. */
+/** Takes the old order away, in the same step that saves the new one. */
+async function replaceOrder(ctx: Ctx, id: string, partyId: string): Promise<void> {
+  await lockDocument(ctx, 'purchase_order', id);
+  const old = await ctx.tx.purchaseOrder.findUniqueOrThrow({ where: { tenantId_id: { tenantId: ctx.tenantId, id } } });
+  if (old.partyId !== partyId) throw invalid('partyId', 'The order is for another supplier');
+  if (old.isClosed) throw new AppError('nothing_to_post', 'This order is closed');
+  if ((await receivedByLine(ctx, [id])).size > 0) await closeOrder(ctx, id);
+  else await cancelOrder(ctx, id);
+}
+
 export async function closeOrder(ctx: Ctx, id: string): Promise<void> {
   await lockDocument(ctx, 'purchase_order', id);
   await ctx.tx.purchaseOrder.update({ where: { tenantId_id: { tenantId: ctx.tenantId, id } }, data: { isClosed: true } });

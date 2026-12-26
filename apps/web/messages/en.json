@@ -1640,7 +1640,9 @@
     "expires": "expires {date}",
     "inStock": "{quantity} {unit} free",
     "free": "Free",
-    "noNumber": "Open"
+    "noNumber": "Open",
+    "change": "Change",
+    "changeHelp": "Saving replaces the old one: it is cancelled, or closed if goods have already moved for it, and this one gets a new number."
   },
   "stock": {
     "inStock": "In stock",

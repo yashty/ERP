@@ -103,6 +103,8 @@ export const createSalesOrderSchema = z
     kind: z.enum(['quotation', 'order']),
     /** The quotation the customer agreed to. */
     quotationId: id.nullable().default(null),
+    /** The quotation or order this one takes the place of: it is cancelled, or closed if goods went out. */
+    replacesId: id.nullable().default(null),
     date: dateSchema,
     partyId: id,
     warehouseId: id,

@@ -229,6 +229,8 @@ export interface SalesOrderStart {
   quotationId?: string;
   salespersonId?: string | null;
   notes?: string | null;
+  /** The quotation or order being changed. */
+  replaces?: { id: string; dueDate: string; reference: string; notes: string; warehouseId: string };
 }
 export function SalesOrderDialog({ kind, start, onClose, onDone }: FormProps & { kind: 'quotation' | 'order'; start?: SalesOrderStart | undefined }) {
   const t = useTranslations();
@@ -239,11 +241,11 @@ export function SalesOrderDialog({ kind, start, onClose, onDone }: FormProps & {
   const { values, set, change, wrong, check } = useForm({
     date: todayInIndia(),
     party: start?.party ?? null,
-    warehouseId: null as string | null,
+    warehouseId: start?.replaces?.warehouseId ?? (null as string | null),
     salespersonId: undefined as string | null | undefined,
-    dueDate: '',
-    reference: '',
-    notes: start?.notes ?? '',
+    dueDate: start?.replaces?.dueDate ?? '',
+    reference: start?.replaces?.reference ?? '',
+    notes: start?.replaces?.notes ?? start?.notes ?? '',
     lines: start?.lines ?? [],
   });
   const warehouseId = values.warehouseId ?? warehouses.usual;
@@ -261,6 +263,7 @@ export function SalesOrderDialog({ kind, start, onClose, onDone }: FormProps & {
     const input = {
       kind,
       quotationId: start?.quotationId ?? null,
+      replacesId: start?.replaces?.id ?? null,
       date: values.date,
       partyId: values.party?.id,
       warehouseId,
@@ -275,8 +278,9 @@ export function SalesOrderDialog({ kind, start, onClose, onDone }: FormProps & {
     if (result) onDone(saved(result));
   };
   return (
-    <Dialog wide title={t(`sales.add.${kind}`)} onClose={onClose}>
+    <Dialog wide title={start?.replaces ? t('documents.change') : t(`sales.add.${kind}`)} onClose={onClose}>
       <form className="stack" noValidate onSubmit={(event) => void submit(event)}>
+        {start?.replaces ? <p className="note">{t('documents.changeHelp')}</p> : null}
         <PartyField kind="customer" value={values.party} wrong={wrong.has('partyId')} onPick={(party) => set({ party, salespersonId: undefined })} />
         <ItemLines lines={values.lines} wrong={wrong} show={['price', 'discount', 'stock', 'free']} onPicked={fill} onChange={(lines) => set({ lines })} />
         <div className="grid2">

@@ -25,6 +25,8 @@ export const createPurchaseOrderSchema = z
     notes: documentTextSchema(1000),
     /** The quote the order is made from. Its prices must be kept. */
     supplierQuoteId: id.nullable().default(null),
+    /** The order this one takes the place of: it is cancelled, or closed if goods came for it. */
+    replacesId: id.nullable().default(null),
     /** Why the quote is not the cheapest one. */
     choiceReason: documentTextSchema(300).default(null),
     lines: z
