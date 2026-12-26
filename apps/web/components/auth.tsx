@@ -26,6 +26,37 @@ export function AuthPage({ title, children }: { title: string; children: ReactNo
   );
 }
 
+/**
+ * Sign-up is the first page a new company sees, so it says what they are signing up for. On a phone the
+ * form comes first and the list follows it.
+ */
+export function WelcomePage({ title, children }: { title: string; children: ReactNode }) {
+  const t = useTranslations();
+  return (
+    <main id="main" className="welcome">
+      <section className="welcome-brand">
+        <p className="welcome-name">{t('app.name')}</p>
+        <p className="welcome-line">{t('app.tagline')}</p>
+      </section>
+      <div className="welcome-form">
+        <div className="row between">
+          <h1>{title}</h1>
+          <LanguagePicker />
+        </div>
+        {children}
+      </div>
+      <ul className="welcome-points">
+        {(['gst', 'stock', 'money', 'language'] as const).map((point) => (
+          <li key={point}>
+            <strong>{t(`welcome.${point}`)}</strong>
+            <span>{t(`welcome.${point}Text`)}</span>
+          </li>
+        ))}
+      </ul>
+    </main>
+  );
+}
+
 export function AuthLink(props: { to: 'sign-in' | 'sign-up' | 'forgot-password'; children: ReactNode }) {
   const returnTo = useReturnTo();
   return <Link href={`/${props.to}?${new URLSearchParams({ returnTo })}`}>{props.children}</Link>;

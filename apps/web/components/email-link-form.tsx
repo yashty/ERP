@@ -4,7 +4,7 @@ import { useTranslations } from 'next-intl';
 import { type FormEvent, useState } from 'react';
 import { useChange } from '../lib/hooks.ts';
 import { INVITATION } from '../lib/invitation.ts';
-import { AuthLink, AuthPage, useAppLocale, useReturnTo } from './auth.tsx';
+import { AuthLink, AuthPage, useAppLocale, useReturnTo, WelcomePage } from './auth.tsx';
 import { Done, ErrorNote } from './ui.tsx';
 
 /** Sign-up and "forgot password" both end with a link in an email. */
@@ -24,8 +24,9 @@ export function EmailLinkForm({ kind }: { kind: 'sign-up' | 'forgot-password' })
     const body = { email, locale, returnTo, ...(signUp ? { name, privacyVersion: PRIVACY_VERSION, ...(invitation ? { invitation } : {}) } : {}) };
     if (await run('POST', `/auth/${kind}`, body)) setSentTo(email);
   };
+  const Page = signUp ? WelcomePage : AuthPage;
   return (
-    <AuthPage title={signUp ? t('app.signUp') : t('auth.forgotTitle')}>
+    <Page title={signUp ? t('app.signUp') : t('auth.forgotTitle')}>
       <Done>{sentTo ? t('auth.sent', { email: sentTo }) : undefined}</Done>
       {sentTo ? null : (
         <form className="panel stack" onSubmit={(event) => void submit(event)}>
@@ -68,6 +69,7 @@ export function EmailLinkForm({ kind }: { kind: 'sign-up' | 'forgot-password' })
               </span>
             </label>
           ) : null}
+          {signUp ? <p className="small muted">{t('welcome.next')}</p> : null}
           <ErrorNote error={error} />
           <button type="submit" className="primary" disabled={busy}>
             {t('auth.sendLink')}
@@ -77,6 +79,6 @@ export function EmailLinkForm({ kind }: { kind: 'sign-up' | 'forgot-password' })
       <div>
         <AuthLink to="sign-in">{t('auth.haveAccount')}</AuthLink>
       </div>
-    </AuthPage>
+    </Page>
   );
 }

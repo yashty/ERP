@@ -3103,5 +3103,16 @@
     "gst": "GST ₹{amount}",
     "amounts": "₹{taxable} before GST, and GST of ₹{gst} from the bill.",
     "needsEInvoice": "If your turnover is over ₹5 crore, this invoice also needs an e-invoice number (IRN). This app does not send it yet. Make it on the e-invoice portal."
+  },
+  "welcome": {
+    "gst": "GST invoices",
+    "gstText": "Invoices, returns, credit notes and a summary of GST for the month.",
+    "stock": "Stock you can trust",
+    "stockText": "Warehouses, batches, expiry dates and counts.",
+    "money": "Money and accounts",
+    "moneyText": "What customers owe, what you owe, bank matching and your books.",
+    "language": "In English and Hindi",
+    "languageText": "Works on a computer and on a phone.",
+    "next": "We will email you a link to choose your password."
   }
 }

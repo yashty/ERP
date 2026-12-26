@@ -216,3 +216,28 @@ textarea { font: inherit; padding: 8px 14px; border: 1px solid #8b96a3; border-r
 .marks input:is([data-mark="W"], [data-mark="F"], [data-mark="L"]) { background: var(--page); }
 .lines { margin: 0; }
 .lines dd { margin: 0; }
+
+/* Sign-up: what the product does beside the form. Areas, so that a phone can put the form before the list. */
+main.welcome { max-width: none; min-height: 100vh; padding: 0; gap: 0; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); grid-template-rows: auto 1fr; grid-template-areas: "brand form" "points form"; }
+.welcome-brand, .welcome-points { background: var(--accent-dark); color: #fff; }
+.welcome-brand { grid-area: brand; padding: 56px clamp(24px, 4vw, 64px) 32px; }
+.welcome-name { font-size: 1.125rem; font-weight: 700; letter-spacing: 0.08em; }
+.welcome-line { font-size: clamp(1.5rem, 2.6vw, 2.25rem); line-height: 1.25; font-weight: 600; margin-top: 24px; max-width: 18ch; }
+.welcome-points { grid-area: points; list-style: none; margin: 0; padding: 0 clamp(24px, 4vw, 64px) 56px; display: grid; gap: 20px; align-content: start; }
+.welcome-points li { display: grid; grid-template-columns: 24px minmax(0, 1fr); column-gap: 12px; }
+.welcome-points li::before { content: "✓"; grid-row: span 2; font-weight: 700; color: #8fd6c4; }
+.welcome-points span { color: #cfe3e0; font-size: 0.9375rem; }
+.welcome-form { grid-area: form; display: grid; gap: 20px; align-content: center; width: 100%; max-width: 480px; margin: 0 auto; padding: 32px 24px; }
+.welcome-form .panel { padding: 28px; border-radius: 14px; box-shadow: 0 12px 32px rgb(20 28 38 / 0.08); }
+.welcome-form .field > input { width: 100%; }
+.welcome-form label.check { align-items: flex-start; }
+.welcome-form label.check input { flex: none; margin-top: 2px; }
+.welcome-form button.primary { min-height: 48px; font-weight: 600; }
+@media (max-width: 800px) {
+  main.welcome { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-template-areas: "brand" "form" "points"; }
+  .welcome-brand { padding: 20px; }
+  .welcome-line { font-size: 1.125rem; margin-top: 6px; max-width: none; }
+  .welcome-form { padding: 24px 16px; }
+  .welcome-form .panel { padding: 20px; }
+  .welcome-points { padding: 24px 20px 40px; }
+}
