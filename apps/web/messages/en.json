@@ -847,7 +847,9 @@
     "creditNoteNumber": "Their credit note number",
     "creditNoteDate": "Date on it",
     "oldInvoiceNumber": "Old invoice number",
-    "oldInvoiceDate": "Old invoice date"
+    "oldInvoiceDate": "Old invoice date",
+    "irn": "E-invoice number (IRN)",
+    "irnDate": "Date on the portal"
   },
   "hints": {
     "name": "Enter a name of 2 to 200 letters.",
@@ -1040,7 +1042,9 @@
     "creditNoteNumber": "Enter the number of the supplier's credit note. GST can change only with it.",
     "creditNoteDate": "Enter the date on the credit note, not after this entry.",
     "oldInvoiceNumber": "Enter the number of the old invoice, or untick GST.",
-    "oldInvoiceDate": "Enter the date on the old invoice, with its number."
+    "oldInvoiceDate": "Enter the date on the old invoice, with its number.",
+    "irn": "The 64 letters and digits that the portal shows.",
+    "irnDate": "Not before the invoice, and not in the future."
   },
   "masters": {
     "search": "Search",
@@ -2021,7 +2025,8 @@
     "chequesToDeposit": "{count, plural, one {# cheque to deposit} other {# cheques to deposit}}",
     "chequesFalling": "{count, plural, one {# cheque you gave can reach your bank within a week} other {# cheques you gave can reach your bank within a week}}",
     "jobWorkFalling": "{count, plural, one {Goods with a job worker: # line is late or due back soon} other {Goods with job workers: # lines are late or due back soon}}",
-    "selfInvoicesDue": "{count, plural, one {# purchase needs a self-invoice} other {# purchases need a self-invoice}}"
+    "selfInvoicesDue": "{count, plural, one {# purchase needs a self-invoice} other {# purchases need a self-invoice}}",
+    "selfInvoiceNumbers": "{count, plural, one {# self-invoice needs an e-invoice number} other {# self-invoices need an e-invoice number}}"
   },
   "start": {
     "title": "Get started",
@@ -3102,6 +3107,10 @@
     "makeFor": "Make the invoice for {name}, {bill}",
     "gst": "GST ₹{amount}",
     "amounts": "₹{taxable} before GST, and GST of ₹{gst} from the bill.",
-    "needsEInvoice": "If your turnover is over ₹5 crore, this invoice also needs an e-invoice number (IRN). This app does not send it yet. Make it on the e-invoice portal."
+    "needsEInvoice": "If your turnover is over ₹5 crore, this invoice does not count until it has an e-invoice number (IRN). Make it on the e-invoice portal, then type the number here. This app does not send it.",
+    "waiting": "Waiting for an e-invoice number",
+    "saveIrn": "Save the number",
+    "removeIrn": "Remove the number (cancelled on the portal)",
+    "irnIs": "IRN: {irn}"
   }
 }

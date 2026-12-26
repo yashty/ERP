@@ -123,6 +123,7 @@ export const homeSchema = z.object({
   jobWorkFalling: z.number().int().nullable(),
   /** Purchases under reverse charge that still need our own invoice. */
   selfInvoicesDue: z.number().int().nullable(),
+  selfInvoiceNumbers: z.number().int().nullable(),
   setup: setupSchema.nullable(),
 });
 export type Home = z.infer<typeof homeSchema>;

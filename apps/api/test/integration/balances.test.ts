@@ -508,6 +508,25 @@ describe('purchases under reverse charge', () => {
     expect(html).toMatch(/90\.0[01]/);
   });
 
+  it('the number from the portal is written down, printed, and holds the invoice', async () => {
+    type Waiting = { id: string }[];
+    const [{ id }] = (await trader.company.get<Waiting>('self-invoices-waiting')) as [{ id: string }];
+    const reminders = async () => (await trader.company.get<{ selfInvoiceNumbers: number }>('home')).selfInvoiceNumbers;
+    // The app does not know the turnover: a company that never made an e-invoice is not nagged.
+    expect(await reminders()).toBe(0);
+    const irn = 'a1'.repeat(32);
+    const write = (body: object) => trader.company.try('post', `self-invoices/${id}/irn`, body);
+    expect(await write({ irn: 'abc', date: TODAY })).toBe('validation_failed');
+    expect(await write({ irn, date: null })).toBe('validation_failed');
+    expect(await write({ irn: irn.toUpperCase(), date: TODAY })).toBe('ok');
+    expect(await trader.company.get<Waiting>('self-invoices-waiting')).toEqual([]);
+    expect(await trader.paper('self_invoice', id, [])).toContain(irn);
+    expect(await trader.company.try('post', `self-invoices/${id}/cancel`)).toBe('e_document_active');
+    expect(await write({ irn: null, date: null })).toBe('ok');
+    expect(await reminders()).toBe(0);
+    expect(await trader.company.get<Waiting>('self-invoices-waiting')).toHaveLength(1);
+  });
+
   it('it can be cancelled and made again, and other bills need none', async () => {
     const { items } = await trader.company.get<{ items: { id: string }[] }>('self-invoices');
     expect(await trader.company.try('post', `self-invoices/${items[0]?.id}/cancel`)).toBe('ok');

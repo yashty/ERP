@@ -8,6 +8,7 @@ import {
   type SelfInvoice,
   type SelfInvoiceInput,
   type SelfInvoicesDue,
+  type SelfInvoicesWaiting,
   sumOfTax,
   type TaxParts,
   taxOn,
@@ -139,7 +140,60 @@ export async function createSelfInvoice(ctx: Ctx, input: SelfInvoiceInput): Prom
 /** Takes it back, for a new one with other details. Its number stays used. */
 export async function cancelSelfInvoice(ctx: Ctx, id: string): Promise<void> {
   await lockDocument(ctx, 'self_invoice', id);
+  const row = await ctx.tx.selfInvoice.findUniqueOrThrow({ where: { tenantId_id: { tenantId: ctx.tenantId, id } } });
+  // The portal still knows it: cancel it there first, then take the number off.
+  if (row.irn) throw new AppError('e_document_active', 'Cancel its e-invoice first');
   await ctx.tx.selfInvoice.update({ where: { tenantId_id: { tenantId: ctx.tenantId, id } }, data: { isCancelled: true } });
+}
+
+/** Writes down the number from the portal. The number is made there, not here. */
+export async function setSelfInvoiceIrn(ctx: Ctx, id: string, input: { irn: string | null; date: string | null }): Promise<void> {
+  const { tx, tenantId } = ctx;
+  await lockDocument(ctx, 'self_invoice', id);
+  const key = { tenantId_id: { tenantId, id } };
+  const row = await tx.selfInvoice.findUniqueOrThrow({ where: key });
+  if (row.isCancelled) throw new AppError('already_reversed', 'This is already cancelled');
+  if (input.date) {
+    if (input.date > todayInIndia()) throw new AppError('date_in_future', 'This date is in the future');
+    if (input.date < fromDate(row.invoiceDate)) throw invalid('date', 'Before the invoice');
+    if ((await tx.selfInvoice.count({ where: { tenantId, irn: input.irn, id: { not: id } } })) > 0) {
+      throw invalid('irn', 'On another self-invoice already');
+    }
+  }
+  await tx.selfInvoice.update({ where: key, data: { irn: input.irn, irnDate: input.date ? toDate(input.date) : null } });
+}
+
+/** Made from the day e-invoices are needed, and still without a number. The oldest first. */
+export async function selfInvoicesWaiting(ctx: Ctx): Promise<SelfInvoicesWaiting> {
+  const { tx, tenantId } = ctx;
+  const from = (await rulesOn(ctx, todayInIndia()))?.selfInvoice?.eInvoiceFrom;
+  if (!from) return [];
+  const rows = await tx.selfInvoice.findMany({
+    where: { tenantId, isCancelled: false, irn: null, invoiceDate: { gte: toDate(from) } },
+    orderBy: [{ invoiceDate: 'asc' }, { id: 'asc' }],
+    take: 100,
+  });
+  const numbers = new Map(
+    (await tx.documentNumber.findMany({ where: { tenantId, documentId: { in: rows.map((row) => row.id) } } })).map((n) => [n.documentId, n.formatted]),
+  );
+  return rows.map((row) => ({
+    id: row.id,
+    number: numbers.get(row.id) ?? null,
+    party: (row.supplier as unknown as PrintAddress).name,
+    date: fromDate(row.invoiceDate),
+    total: row.taxable.plus(row.cgst).plus(row.sgst).plus(row.igst).plus(row.cess).toFixed(2),
+  }));
+}
+
+/**
+ * How many to remind of on Home. Only companies that make e-invoices are reminded: the app cannot know the
+ * turnover, so it goes by the e-invoice setting, or by a number entered before.
+ */
+export async function selfInvoiceNumbersDue(ctx: Ctx): Promise<number> {
+  const { tx, tenantId } = ctx;
+  const setting = await tx.salesSetting.findUniqueOrThrow({ where: { tenantId } });
+  const makes = setting.eInvoice || (await tx.selfInvoice.count({ where: { tenantId, irn: { not: null } } })) > 0;
+  return makes ? (await selfInvoicesWaiting(ctx)).length : 0;
 }
 
 /** The most urgent first. */
@@ -214,6 +268,8 @@ export async function getSelfInvoice(ctx: Ctx, id: string): Promise<SelfInvoice>
     party: (row.supplier as unknown as PrintAddress).name,
     bill: { id: row.billId, number: number?.formatted ?? null, supplierNumber: row.bill.supplierNumber },
     needsEInvoice: from !== null && date >= from,
+    irn: row.irn,
+    irnDate: row.irnDate ? fromDate(row.irnDate) : null,
     taxable: row.taxable.toFixed(2),
     cgst: row.cgst.toFixed(2),
     sgst: row.sgst.toFixed(2),

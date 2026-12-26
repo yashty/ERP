@@ -1,11 +1,12 @@
 'use client';
-import { GST_PARTS, type SelfInvoice, type SelfInvoicesDue, todayInIndia } from '@erp/shared';
+import { GST_PARTS, type SelfInvoice, selfInvoiceIrnSchema, type SelfInvoicesDue, type SelfInvoicesWaiting, todayInIndia } from '@erp/shared';
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { type FormEvent, useState } from 'react';
 import { useCompany } from '../../../../components/company.tsx';
 import { DocumentDialog, DocumentPage, LinesTable, Totals } from '../../../../components/documents.tsx';
 import { ShareButtons } from '../../../../components/sales.tsx';
 import { SelfInvoiceDialog } from '../../../../components/supplier-credits.tsx';
+import { TextField, useForm } from '../../../../components/form.tsx';
 import { Done, ErrorNote } from '../../../../components/ui.tsx';
 import { rupees, useFormat } from '../../../../lib/format.ts';
 import { useChange, useLoad } from '../../../../lib/hooks.ts';
@@ -14,6 +15,7 @@ export default function SelfInvoicesPage() {
   const t = useTranslations();
   const { path } = useCompany();
   const due = useLoad<SelfInvoicesDue>(`${path}/self-invoices-due`);
+  const waiting = useLoad<SelfInvoicesWaiting>(`${path}/self-invoices-waiting`);
   const [making, setMaking] = useState<SelfInvoicesDue[number]>();
   /** The list below loads again after each one that is made. */
   const [made, setMade] = useState<{ count: number; message?: string }>({ count: 0 });
@@ -29,6 +31,7 @@ export default function SelfInvoicesPage() {
           <p className="muted">{t('selfInvoices.help')}</p>
           <ErrorNote error={due.error} onRetry={due.reload} />
           <DueList due={due.data ?? []} onPick={setMaking} />
+          <WaitingList waiting={waiting.data ?? []} />
           {making ? (
             <SelfInvoiceDialog
               due={making}
@@ -37,6 +40,7 @@ export default function SelfInvoicesPage() {
                 setMaking(undefined);
                 setMade({ count: made.count + 1, message });
                 due.reload();
+                waiting.reload();
               }}
             />
           ) : null}
@@ -49,6 +53,7 @@ export default function SelfInvoicesPage() {
           onClose={close}
           onDone={(message) => {
             due.reload();
+            waiting.reload();
             done(message);
           }}
         />
@@ -89,6 +94,65 @@ function DueList({ due, onPick }: { due: SelfInvoicesDue; onPick: (row: SelfInvo
   );
 }
 
+function WaitingList({ waiting }: { waiting: SelfInvoicesWaiting }) {
+  const t = useTranslations();
+  const format = useFormat();
+  if (waiting.length === 0) return null;
+  return (
+    <section className="panel stack tight">
+      <h2>{t('selfInvoices.waiting')}</h2>
+      <p className="small muted">{t('selfInvoices.needsEInvoice')}</p>
+      <ul className="list">
+        {waiting.map((row) => (
+          <li key={row.id} className="row between">
+            <span>
+              {row.number}, {row.party} <span className="small muted">{format.date(row.date)}</span>
+            </span>
+            <span className="num">₹{rupees(row.total)}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function IrnForm({ invoice, onDone }: { invoice: SelfInvoice; onDone: (message: string) => void }) {
+  const t = useTranslations();
+  const { path } = useCompany();
+  const { busy, error, run } = useChange();
+  const { values, set, wrong, check } = useForm({ irn: '', date: todayInIndia() });
+  const send = async (input: { irn: string | null; date: string | null }) => {
+    if (await run('POST', `${path}/self-invoices/${invoice.id}/irn`, input)) onDone(t('money.saved', { number: invoice.number ?? '' }));
+  };
+  if (invoice.irn) {
+    return (
+      <div className="row">
+        <button type="button" disabled={busy} onClick={() => void send({ irn: null, date: null })}>
+          {t('selfInvoices.removeIrn')}
+        </button>
+        <ErrorNote error={error} />
+      </div>
+    );
+  }
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    const input = { irn: values.irn.trim(), date: values.date };
+    if (check(selfInvoiceIrnSchema, input)) await send(input);
+  };
+  return (
+    <form className="stack tight" noValidate onSubmit={(event) => void submit(event)}>
+      <TextField name="irn" value={values.irn} wrong={wrong.has('irn')} onText={(irn) => set({ irn })} />
+      <TextField name="irnDate" type="date" min={invoice.date} value={values.date} wrong={wrong.has('date')} onText={(date) => set({ date })} />
+      <ErrorNote error={error} />
+      <div className="row">
+        <button type="submit" disabled={busy}>
+          {t('selfInvoices.saveIrn')}
+        </button>
+      </div>
+    </form>
+  );
+}
+
 function View({ id, onClose, onDone }: { id: string; onClose: () => void; onDone: (message: string) => void }) {
   const t = useTranslations();
   const { path, can } = useCompany();
@@ -111,7 +175,9 @@ function View({ id, onClose, onDone }: { id: string; onClose: () => void; onDone
             ]}
           />
           <Totals rows={GST_PARTS.map((part) => row[part] !== '0.00' && [t(`gst.parts.${part}`), row[part]])} />
-          {row.needsEInvoice && row.state === 'posted' ? <p className="note">{t('selfInvoices.needsEInvoice')}</p> : null}
+          {row.needsEInvoice && row.state === 'posted' && !row.irn ? <p className="note">{t('selfInvoices.needsEInvoice')}</p> : null}
+          {row.irn ? <p className="small">{t('selfInvoices.irnIs', { irn: row.irn })}</p> : null}
+          {(row.needsEInvoice || row.irn) && row.state === 'posted' && can('bills.post') ? <IrnForm invoice={row} onDone={onDone} /> : null}
           <ErrorNote error={error} />
           <div className="row">
             <ShareButtons resource="self-invoices" mayShare={false} document={row} />

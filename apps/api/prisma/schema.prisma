@@ -3487,6 +3487,8 @@ model SelfInvoice {
   igst              Decimal  @default(0) @db.Decimal(18, 2)
   cess              Decimal  @default(0) @db.Decimal(18, 2)
   isCancelled       Boolean  @default(false) @map("is_cancelled")
+  irn               String?
+  irnDate           DateTime? @map("irn_date") @db.Date
   createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   createdBy         String   @map("created_by") @db.Uuid
 

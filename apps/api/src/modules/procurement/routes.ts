@@ -33,8 +33,10 @@ import {
   postResultSchema,
   purchaseOrderSchema,
   purchaseReturnSchema,
+  selfInvoiceIrnSchema,
   selfInvoiceSchema,
   selfInvoicesDueSchema,
+  selfInvoicesWaitingSchema,
   shareLinkSchema,
   supplierCreditSchema,
   lowInWarehouseSchema,
@@ -81,7 +83,7 @@ import {
 import { linkFor, openQuotePage, sendQuote, switchLinkOff } from './supplier-link.ts';
 import { cancelCredit, createCredit, getCredit, listCredits } from './credits.ts';
 import { printedPurchase } from './print.ts';
-import { cancelSelfInvoice, createSelfInvoice, getSelfInvoice, listSelfInvoices, selfInvoicesDue } from './self-invoices.ts';
+import { cancelSelfInvoice, createSelfInvoice, getSelfInvoice, listSelfInvoices, selfInvoicesDue, selfInvoicesWaiting, setSelfInvoiceIrn } from './self-invoices.ts';
 import { addPhoto, dropPhoto, getBillReader, getPhoto, listPhotos, MAX_PHOTO_BYTES, nameItem, photoFile, updateBillReader } from './photos.ts';
 
 const C = '/companies/{companyId}';
@@ -621,6 +623,24 @@ export const procurementRoutes: RouteInfo[] = [
     permission: 'bills.view',
     response: selfInvoicesDueSchema,
     handler: (ctx) => selfInvoicesDue(ctx),
+  }),
+  companyRoute(loadPermissions, {
+    method: 'get',
+    path: `${C}/self-invoices-waiting`,
+    summary: 'Self-invoices that still need an e-invoice number',
+    permission: 'bills.view',
+    response: selfInvoicesWaitingSchema,
+    handler: (ctx) => selfInvoicesWaiting(ctx),
+  }),
+  companyRoute(loadPermissions, {
+    method: 'post',
+    path: `${C}/self-invoices/{selfInvoiceId}/irn`,
+    summary: 'Write down the e-invoice number from the portal',
+    permission: 'bills.post',
+    params: z.object({ selfInvoiceId: z.uuid() }),
+    body: selfInvoiceIrnSchema,
+    response: done,
+    handler: async ({ params, body, ...ctx }) => { await setSelfInvoiceIrn(ctx, params.selfInvoiceId, body); return OK; },
   }),
   companyRoute(loadPermissions, {
     method: 'get',

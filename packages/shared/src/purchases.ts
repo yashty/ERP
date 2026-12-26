@@ -331,8 +331,10 @@ export const selfInvoiceSchema = z.object({
   partyId: id,
   party: z.string(),
   bill: z.object({ id, number: z.string().nullable(), supplierNumber: z.string() }),
-  /** Businesses that make e-invoices must also report this one. The app does not do that yet. */
+  /** Businesses that make e-invoices must also report this one, on the portal themselves. */
   needsEInvoice: z.boolean(),
+  irn: z.string().nullable(),
+  irnDate: dateSchema.nullable(),
   taxable: z.string(),
   cgst: z.string(),
   sgst: z.string(),
@@ -343,6 +345,18 @@ export const selfInvoiceSchema = z.object({
   ),
 });
 export type SelfInvoice = z.infer<typeof selfInvoiceSchema>;
+/** The number the e-invoice portal gave, or `null` to take back one that was cancelled there. */
+export const selfInvoiceIrnSchema = z
+  .strictObject({
+    irn: z.string().trim().toLowerCase().regex(/^[0-9a-f]{64}$/).nullable(),
+    date: dateSchema.nullable(),
+  })
+  .refine((v) => (v.irn === null) === (v.date === null), { path: ['date'], message: 'With the number' });
+/** Self-invoices that do not count yet, because the portal has not given them a number. */
+export const selfInvoicesWaitingSchema = z.array(
+  z.object({ id, number: z.string().nullable(), party: z.string(), date: dateSchema, total: z.string() }),
+);
+export type SelfInvoicesWaiting = z.infer<typeof selfInvoicesWaitingSchema>;
 /** Bills under reverse charge that still need one, the most urgent first. */
 export const selfInvoicesDueSchema = z.array(
   z.object({

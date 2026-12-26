@@ -167,6 +167,7 @@ const BODIES: Record<string, object> = {
     date: TODAY, partyId: NIL, billId: null, reason: 'discount', supplierNumber: null, supplierDate: null, notes: null, amount: '1',
   },
   [`post ${C}/supplier-credits/{creditId}/cancel`]: CANCEL,
+  [`post ${C}/self-invoices/{selfInvoiceId}/irn`]: { irn: null, date: null },
   [`post ${C}/self-invoices`]: { date: TODAY, billId: NIL, lines: [{ lineId: NIL, hsnCode: '9965', gstRate: '10' }] },
   [`post ${C}/old-returns`]: {
     date: TODAY, partyId: NIL, warehouseId: NIL, oldInvoiceNumber: null, oldInvoiceDate: null, withGst: false, notes: null, lines: [{ ...GOODS, price: '1' }],
