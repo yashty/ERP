@@ -48,6 +48,13 @@ import {
   pickSchema,
   waitingOrdersSchema,
   waitingQuerySchema,
+  createDispatchSchema,
+  dispatchListSchema,
+  dispatchOutcomeSchema,
+  dispatchQuerySchema,
+  dispatchSchema,
+  dispatchWaitingSchema,
+  updateDispatchSchema,
 } from '@erp/shared';
 import { z } from 'zod';
 import { submit } from '../../kernel/approvals.ts';
@@ -93,6 +100,8 @@ import { oldReturnCommand } from './old-returns.ts';
 import { PRINT_COPIES, printed } from './print.ts';
 import { printedStatement } from './statement.ts';
 import { customerTerms, getSalesSetting, salePrice, updateSalesSetting } from './terms.ts';
+
+import { cancelDispatch, createDispatch, dispatchWaiting, getDispatch, listDispatches, setOutcome, updateDispatch } from './dispatch.ts';
 
 const C = '/companies/{companyId}';
 const PDF = 'application/pdf';
@@ -675,5 +684,70 @@ export const salesRoutes: RouteInfo[] = [
     summary: 'A document that was shared with a customer',
     contentType: PDF,
     handler: openShareLink,
+  }),
+  companyRoute(loadPermissions, {
+    method: 'get',
+    path: `${C}/dispatches`,
+    summary: 'Trips, those with something still to hear about first',
+    permission: 'deliveries.view',
+    query: dispatchQuerySchema,
+    response: dispatchListSchema,
+    handler: ({ query, ...ctx }) => listDispatches(ctx, query),
+  }),
+  companyRoute(loadPermissions, {
+    method: 'get',
+    path: `${C}/dispatches-waiting`,
+    summary: 'Invoices of goods that are on no trip',
+    permission: 'deliveries.view',
+    response: dispatchWaitingSchema,
+    handler: (ctx) => dispatchWaiting(ctx),
+  }),
+  companyRoute(loadPermissions, {
+    method: 'get',
+    path: `${C}/dispatches/{dispatchId}`,
+    summary: 'One trip with its invoices',
+    permission: 'deliveries.view',
+    params: z.object({ dispatchId: z.uuid() }),
+    response: dispatchSchema,
+    handler: ({ params, ...ctx }) => getDispatch(ctx, params.dispatchId),
+  }),
+  companyRoute(loadPermissions, {
+    method: 'post',
+    path: `${C}/dispatches`,
+    summary: 'Send invoices out on a trip',
+    permission: 'deliveries.post',
+    body: createDispatchSchema,
+    response: createdSchema,
+    status: 201,
+    handler: ({ body, ...ctx }) => createDispatch(ctx, body),
+  }),
+  companyRoute(loadPermissions, {
+    method: 'put',
+    path: `${C}/dispatches/{dispatchId}`,
+    summary: 'Correct the vehicle, driver, transporter or lorry receipt number',
+    permission: 'deliveries.post',
+    params: z.object({ dispatchId: z.uuid() }),
+    body: updateDispatchSchema,
+    response: z.object({ ok: z.literal(true) }),
+    handler: async ({ params, body, ...ctx }) => { await updateDispatch(ctx, params.dispatchId, body); return { ok: true as const }; },
+  }),
+  companyRoute(loadPermissions, {
+    method: 'put',
+    path: `${C}/dispatches/{dispatchId}/invoices/{invoiceId}`,
+    summary: 'Say whether an invoice arrived',
+    permission: 'deliveries.post',
+    params: z.object({ dispatchId: z.uuid(), invoiceId: z.uuid() }),
+    body: dispatchOutcomeSchema,
+    response: z.object({ ok: z.literal(true) }),
+    handler: async ({ params, body, ...ctx }) => { await setOutcome(ctx, params.dispatchId, params.invoiceId, body); return { ok: true as const }; },
+  }),
+  companyRoute(loadPermissions, {
+    method: 'post',
+    path: `${C}/dispatches/{dispatchId}/cancel`,
+    summary: 'Cancel a trip that never left',
+    permission: 'deliveries.post',
+    params: z.object({ dispatchId: z.uuid() }),
+    response: z.object({ ok: z.literal(true) }),
+    handler: async ({ params, ...ctx }) => { await cancelDispatch(ctx, params.dispatchId); return { ok: true as const }; },
   }),
 ];

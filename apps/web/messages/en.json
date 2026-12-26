@@ -297,7 +297,8 @@
     "selfInvoices": "Self-invoices",
     "freightCharges": "Freight on goods",
     "smallSuppliers": "Small suppliers",
-    "claims": "Claims"
+    "claims": "Claims",
+    "trips": "Trips"
   },
   "roles": {
     "owner": "Owner",
@@ -377,7 +378,8 @@
       "supplier_credit": "Credit from supplier",
       "self_invoice": "Self-invoice",
       "freight_charge": "Freight on goods",
-      "claim": "Claim"
+      "claim": "Claim",
+      "dispatch": "Trip"
     }
   },
   "audit": {
@@ -864,7 +866,10 @@
     "udyamNumber": "Udyam number",
     "agreedDays": "Days agreed in writing",
     "claimKind": "Claim for",
-    "claimDetails": "What is claimed"
+    "claimDetails": "What is claimed",
+    "driver": "Driver",
+    "lrNumber": "Lorry receipt (LR) number",
+    "transporter": "Transporter"
   },
   "hints": {
     "name": "Enter a name of 2 to 200 letters.",
@@ -1066,7 +1071,10 @@
     "udyamNumber": "Like UDYAM-MH-12-0001234.",
     "agreedDays": "1 to 45, or empty for no agreement.",
     "claimKind": "What went wrong, or which scheme.",
-    "claimDetails": "For example the goods and batch, or the name of the scheme."
+    "claimDetails": "For example the goods and batch, or the name of the scheme.",
+    "driver": "Who drives.",
+    "lrNumber": "Number on the transporter’s receipt. Can be added later.",
+    "transporter": "Leave empty for your own van."
   },
   "masters": {
     "search": "Search",
@@ -3220,5 +3228,28 @@
       "rejected": "Refused",
       "settled": "Received"
     }
+  },
+  "trips": {
+    "help": "Which van or transporter takes which invoices, whether they arrived, and the money brought back. A signed copy can be kept with the trip.",
+    "add": "New trip",
+    "showAll": "Show finished trips too",
+    "empty": "No trips waiting for news.",
+    "cancelled": "Cancelled",
+    "progress": "{done} of {count} heard about",
+    "saved": "Saved {number}",
+    "pick": "Invoices to take",
+    "nothingWaiting": "Every recent invoice of goods is on a trip.",
+    "toCollect": "₹{amount} unpaid",
+    "delivered": "Delivered {date}",
+    "not_delivered": "Came back {date}",
+    "collected": "Received against this trip: ₹{amount}.",
+    "receive": "Record money received, with {number} as the reference",
+    "noteFor": "Who took {number}, or why it came back",
+    "note": "Who took it, or why not",
+    "arrived": "Delivered",
+    "arrivedFor": "{number} delivered",
+    "cameBack": "Came back",
+    "cameBackFor": "{number} came back",
+    "correct": "Correct transport details"
   }
 }

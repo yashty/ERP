@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 /** Files kept with a document. */
 
-export const FILE_RECORDS = ['purchase_order', 'goods_receipt', 'supplier_bill', 'supplier_credit', 'sales_order', 'delivery', 'sales_invoice', 'claim'] as const;
+export const FILE_RECORDS = ['purchase_order', 'goods_receipt', 'supplier_bill', 'supplier_credit', 'sales_order', 'delivery', 'sales_invoice', 'claim', 'dispatch'] as const;
 export type FileRecord = (typeof FILE_RECORDS)[number];
 export const MAX_FILE_BYTES = 5 * 1024 * 1024;
 export const MAX_FILES_PER_RECORD = 10;

@@ -16,6 +16,7 @@ export const NAV = [
       { key: 'order-requests', label: 'orderRequests', permission: 'sales_orders.view' },
       { key: 'field', permission: 'field.order' },
       { key: 'quotations', permission: 'sales_orders.view' },
+      { key: 'trips', label: 'trips', permission: 'deliveries.view' },
       { key: 'deliveries', permission: 'deliveries.view' },
       { key: 'sales-notes', label: 'salesNotes', permission: 'credit_notes.view' },
       { key: 'customers', permission: 'customers.view' },

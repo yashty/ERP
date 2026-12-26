@@ -151,6 +151,8 @@ model Tenant {
   documentFileContents DocumentFileContent[]
   claims Claim[]
   claimEntries ClaimEntry[]
+  dispatches Dispatch[]
+  dispatchInvoices DispatchInvoice[]
 }
 
 model AppUser {
@@ -1898,6 +1900,7 @@ model SalesInvoice {
   salesInvoiceLine_invoice SalesInvoiceLine[] @relation("sales_invoice_line_invoice_id")
   salesNote_invoice        SalesNote[]        @relation("sales_note_invoice_id")
   salesperson              Salesperson?       @relation("sales_invoice_salesperson_id", fields: [tenantId, salespersonId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  dispatchInvoice_invoice DispatchInvoice[] @relation("dispatch_invoice_invoice_id")
 
   @@unique([tenantId, id])
   @@index([tenantId, partyId], map: "sales_invoice_party_idx")
@@ -3685,4 +3688,43 @@ model ClaimEntry {
   @@unique([tenantId, id])
   @@index([tenantId, claimId], map: "claim_entry_claim_idx")
   @@map("claim_entry")
+}
+
+model Dispatch {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  tenantId    String   @map("tenant_id") @db.Uuid
+  tripDate    DateTime @map("trip_date") @db.Date
+  vehicle     String?
+  driver      String?
+  transporter String?
+  lrNumber    String?  @map("lr_number")
+  isCancelled Boolean  @default(false) @map("is_cancelled")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy   String   @map("created_by") @db.Uuid
+
+  tenant   Tenant            @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  invoices DispatchInvoice[] @relation("dispatch_invoice_dispatch_id")
+
+  @@unique([tenantId, id])
+  @@index([tenantId, tripDate], map: "dispatch_date_idx")
+  @@map("dispatch")
+}
+
+model DispatchInvoice {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  tenantId    String    @map("tenant_id") @db.Uuid
+  dispatchId  String    @map("dispatch_id") @db.Uuid
+  invoiceId   String    @map("invoice_id") @db.Uuid
+  outcome     String?
+  outcomeDate DateTime? @map("outcome_date") @db.Date
+  outcomeNote String?   @map("outcome_note")
+
+  tenant   Tenant       @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  dispatch Dispatch     @relation("dispatch_invoice_dispatch_id", fields: [tenantId, dispatchId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  invoice  SalesInvoice @relation("dispatch_invoice_invoice_id", fields: [tenantId, invoiceId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, dispatchId, invoiceId], map: "dispatch_invoice_once_key")
+  @@index([tenantId, invoiceId], map: "dispatch_invoice_invoice_idx")
+  @@map("dispatch_invoice")
 }
