@@ -45,6 +45,8 @@ export const ERROR_CODES = [
   'barcode_taken',
   'needs_default',
   'file_too_big',
+  'file_not_document',
+  'too_many_files',
   'file_not_excel',
   'file_not_photo',
   'bill_reader_off',

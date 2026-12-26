@@ -25,3 +25,4 @@ export * from './bill-photos.ts';
 export * from './production.ts';
 export * from './job-work.ts';
 export * from './payroll.ts';
+export * from './files.ts';

@@ -147,6 +147,8 @@ model Tenant {
   freightCharges FreightCharge[]
   freightChargeLines FreightChargeLine[]
   itcReversals ItcReversal[]
+  documentFiles DocumentFile[]
+  documentFileContents DocumentFileContent[]
 }
 
 model AppUser {
@@ -3608,4 +3610,37 @@ model ItcReversal {
   @@index([tenantId, inputDocumentId], map: "itc_reversal_document_idx")
   @@index([tenantId, entryDate], map: "itc_reversal_date_idx")
   @@map("itc_reversal")
+}
+
+model DocumentFile {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  tenantId    String    @map("tenant_id") @db.Uuid
+  recordType  String    @map("record_type")
+  recordId    String    @map("record_id") @db.Uuid
+  name        String
+  contentType String    @map("content_type")
+  size        Int
+  removedAt   DateTime? @map("removed_at") @db.Timestamptz(3)
+  removedBy   String?   @map("removed_by") @db.Uuid
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy   String    @map("created_by") @db.Uuid
+
+  tenant  Tenant               @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  content DocumentFileContent? @relation("document_file_content_file_id")
+
+  @@unique([tenantId, id])
+  @@index([tenantId, recordType, recordId], map: "document_file_record_idx")
+  @@map("document_file")
+}
+
+model DocumentFileContent {
+  fileId   String @id @map("file_id") @db.Uuid
+  tenantId String @map("tenant_id") @db.Uuid
+  data     Bytes
+
+  tenant Tenant       @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  file   DocumentFile @relation("document_file_content_file_id", fields: [tenantId, fileId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, fileId])
+  @@map("document_file_content")
 }

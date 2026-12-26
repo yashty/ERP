@@ -161,7 +161,9 @@
     "invoice_is_here": "This invoice is in the app. Open it and make the return from there.",
     "invoice_not_found": "Your books had started by that date, so the invoice should be in the app. Check the number and date, or make the return without GST.",
     "self_invoice_unconfirmed": "The GST rules in use do not cover self-invoices yet. Your CA must confirm them first.",
-    "self_invoice_not_needed": "This bill does not need a self-invoice, or already has one."
+    "self_invoice_not_needed": "This bill does not need a self-invoice, or already has one.",
+    "file_not_document": "Send a PDF, JPEG or PNG file.",
+    "too_many_files": "This document already has 10 files. Remove one first."
   },
   "auth": {
     "password": "Password",
@@ -3173,5 +3175,14 @@
     "small": "Small",
     "none": "Not micro or small",
     "change": "Change {name}"
+  },
+  "files": {
+    "title": "Files",
+    "add": "Add a PDF or photo (up to 5 MB)",
+    "open": "Open",
+    "remove": "Remove",
+    "openFile": "Open {name}",
+    "removeFile": "Remove {name}",
+    "by": "{name}, {date}"
   }
 }

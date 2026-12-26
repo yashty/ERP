@@ -41,6 +41,8 @@ const NOT_AUDITED = new Set([
   'document_number',
   // A photo on its way to a bill, erased when the bill is saved. The bill is audited.
   'bill_photo',
+  // The bytes of a file. Adding and removing it is audited on document_file.
+  'document_file_content',
   // A working copy of an uploaded file, deleted when the import ends. The job itself is audited.
   'import_row',
   // Written once with their journal, which is audited, and never changed.
@@ -172,6 +174,8 @@ describe('database rules that every table must follow', () => {
     expect(grants).toEqual([
       'audit_event SELECT',
       'bank_match DELETE',
+      // The bytes of a removed file. The removal is audited on document_file.
+      'document_file_content DELETE',
       'document_number INSERT',
       'document_number SELECT',
       'export_file DELETE',

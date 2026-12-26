@@ -42,7 +42,7 @@ export async function api<T>(path: string, options: Options = {}): Promise<T> {
     res = await fetch(`/api/v1${path}`, {
       method: method ?? 'GET',
       headers: {
-        ...(body === undefined ? {} : { 'Content-Type': body instanceof File ? (body.type.startsWith('image/') ? body.type : XLSX) : 'application/json' }),
+        ...(body === undefined ? {} : { 'Content-Type': body instanceof File ? (body.type.startsWith('image/') || body.type === 'application/pdf' ? body.type : XLSX) : 'application/json' }),
         ...(method
           ? { 'X-CSRF-Token': csrfToken, 'Idempotency-Key': key ?? crypto.randomUUID() }
           : {}),

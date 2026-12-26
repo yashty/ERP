@@ -17,6 +17,7 @@ import { productionRoutes } from './modules/production/index.ts';
 import { reportingRoutes } from './modules/reporting/index.ts';
 import { salesRoutes } from './modules/sales/index.ts';
 import { settingsRoutes } from './modules/settings/index.ts';
+import { fileRoutes } from './modules/files/index.ts';
 import { taxRoutes } from './modules/tax/index.ts';
 
 export const routes: RouteInfo[] = [
@@ -29,6 +30,7 @@ export const routes: RouteInfo[] = [
   ...productionRoutes,
   ...payrollRoutes,
   ...taxRoutes,
+  ...fileRoutes,
   ...reportingRoutes,
   ...billingRoutes,
   ...settingsRoutes,

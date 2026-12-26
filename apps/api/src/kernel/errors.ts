@@ -35,6 +35,8 @@ const STATUS: Record<ErrorCode, number> = {
   barcode_taken: 409,
   needs_default: 409,
   file_too_big: 413,
+  file_not_document: 400,
+  too_many_files: 409,
   file_not_excel: 400,
   file_not_photo: 400,
   bill_reader_off: 409,

@@ -412,6 +412,8 @@ const TABLES = [
   'freight_charge',
   'freight_charge_line',
   'itc_reversal',
+  'document_file',
+  'document_file_content',
   'self_invoice',
   'self_invoice_line',
   'item_tax_rate',
@@ -610,6 +612,12 @@ beforeAll(async () => {
   const documentId = unaccepted.find((row) => row.sourceId === stale.id)?.documentId;
   await b.send('post', 'gst-credit/accept', { date: TODAY, documents: [{ documentId, lineId: null, note: 'Secret' }] });
   await b.send('post', 'gst-credit-back', { documentId, date: TODAY });
+  await withTenant(b.id, { userId: b.owner.userId }, async (tx) => {
+    const made = await tx.documentFile.create({
+      data: { tenantId: b.id, recordType: 'supplier_bill', recordId: stale.id, name: 'Secret.pdf', contentType: 'application/pdf', size: 8, createdBy: b.owner.userId },
+    });
+    await tx.documentFileContent.create({ data: { fileId: made.id, tenantId: b.id, data: Uint8Array.from(Buffer.from('%PDF-1.4')) } });
+  });
   await asTenant(companyB, bob.userId, `INSERT INTO gstr2b_line (id, tenant_id, supplier_gstin, supplier_name, document_kind, document_number, document_date, taxable, created_by)
     VALUES (gen_random_uuid(), $1, '27SECRT1234K1Z9', 'Secret', 'invoice', 'Secret', current_date, 1, $2)`, [companyB, bob.userId]);
   await asTenant(companyB, bob.userId, `INSERT INTO billing_event (id, tenant_id, provider_event_id, type, provider_id, occurred_at, created_by)
@@ -673,6 +681,9 @@ beforeAll(async () => {
     chequeId: cheque?.id ?? '',
     registrationId: registration.id,
     photoId: await pick('SELECT id FROM bill_photo'),
+    recordType: 'supplier_bill',
+    recordId: await pick('SELECT record_id AS id FROM document_file'),
+    fileId: await pick('SELECT id FROM document_file'),
     accessId: await pick('SELECT id FROM support_access'),
     accountId: accounts.bank ?? '',
     journalId: await pick(`SELECT id FROM journal WHERE source_type = 'receipt'`),
@@ -752,7 +763,9 @@ describe('every company endpoint keeps companies apart', () => {
     const call = (path: string) =>
       route.method === 'get'
         ? alice.get(path + (QUERIES[name] ?? ''))
-        : route.upload
+        : route.upload?.contentType === '*/*'
+          ? alice.send('post', `${path}?name=a.pdf`).set('Content-Type', 'application/pdf').send(excel)
+          : route.upload
           ? upload(alice, companyB, 'items', excel, undefined, UPLOADS[name], route.upload.contentType.replace('*', 'jpeg'))
           : alice.send(route.method, path, BODIES[name]);
     const fill = (ids: Record<string, string>) =>
@@ -791,7 +804,7 @@ describe('every company endpoint keeps companies apart', () => {
       const path = route.path.replace('{companyId}', companyA) + query;
       const res = await alice.get(path).buffer(true).expect(200);
       if (route.download) continue; // Files are opened in the next test.
-      const ids = Object.entries(idsOfB).filter(([name]) => !['rowNumber', 'report'].includes(name));
+      const ids = Object.entries(idsOfB).filter(([name]) => !['rowNumber', 'report', 'recordType'].includes(name));
       for (const [, id] of ids) expect(JSON.stringify(res.body)).not.toContain(id);
       expect(JSON.stringify(res.body)).not.toContain('Secret');
     }
