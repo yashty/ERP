@@ -17,6 +17,7 @@ export const FILE_PERMISSIONS: Record<FileRecord, { view: Permission; change: Pe
   sales_order: { view: 'sales_orders.view', change: 'sales_orders.post' },
   delivery: { view: 'deliveries.view', change: 'deliveries.post' },
   sales_invoice: { view: 'invoices.view', change: 'invoices.create' },
+  claim: { view: 'bills.view', change: 'bills.post' },
 };
 
 function allow(ctx: Ctx, type: FileRecord, how: 'view' | 'change'): void {

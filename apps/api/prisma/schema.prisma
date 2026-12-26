@@ -149,6 +149,8 @@ model Tenant {
   itcReversals ItcReversal[]
   documentFiles DocumentFile[]
   documentFileContents DocumentFileContent[]
+  claims Claim[]
+  claimEntries ClaimEntry[]
 }
 
 model AppUser {
@@ -733,6 +735,7 @@ model Party {
   supplierQuote_party    SupplierQuote[]    @relation("supplier_quote_party_id")
   supplierCredit_party   SupplierCredit[]   @relation("supplier_credit_party_id")
   selfInvoice_party      SelfInvoice[]      @relation("self_invoice_party_id")
+  claim_party Claim[] @relation("claim_party_id")
 
   @@unique([tenantId, id])
   @@index([tenantId, salespersonId], map: "party_salesperson_idx")
@@ -3643,4 +3646,43 @@ model DocumentFileContent {
 
   @@unique([tenantId, fileId])
   @@map("document_file_content")
+}
+
+model Claim {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  tenantId  String   @map("tenant_id") @db.Uuid
+  partyId   String   @map("party_id") @db.Uuid
+  kind      String
+  claimDate DateTime @map("claim_date") @db.Date
+  amount    Decimal  @db.Decimal(18, 2)
+  details   String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy String   @map("created_by") @db.Uuid
+
+  tenant  Tenant       @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  party   Party        @relation("claim_party_id", fields: [tenantId, partyId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  entries ClaimEntry[] @relation("claim_entry_claim_id")
+
+  @@unique([tenantId, id])
+  @@index([tenantId, partyId], map: "claim_party_idx")
+  @@map("claim")
+}
+
+model ClaimEntry {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  tenantId  String   @map("tenant_id") @db.Uuid
+  claimId   String   @map("claim_id") @db.Uuid
+  kind      String
+  entryDate DateTime @map("entry_date") @db.Date
+  amount    Decimal  @db.Decimal(18, 2)
+  reference String?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy String   @map("created_by") @db.Uuid
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  claim  Claim  @relation("claim_entry_claim_id", fields: [tenantId, claimId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, id])
+  @@index([tenantId, claimId], map: "claim_entry_claim_idx")
+  @@map("claim_entry")
 }

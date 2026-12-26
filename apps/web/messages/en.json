@@ -296,7 +296,8 @@
     "supplierCredits": "Credits from suppliers",
     "selfInvoices": "Self-invoices",
     "freightCharges": "Freight on goods",
-    "smallSuppliers": "Small suppliers"
+    "smallSuppliers": "Small suppliers",
+    "claims": "Claims"
   },
   "roles": {
     "owner": "Owner",
@@ -375,7 +376,8 @@
       "rfq": "Quote request",
       "supplier_credit": "Credit from supplier",
       "self_invoice": "Self-invoice",
-      "freight_charge": "Freight on goods"
+      "freight_charge": "Freight on goods",
+      "claim": "Claim"
     }
   },
   "audit": {
@@ -860,7 +862,9 @@
     "freightGoods": "Goods it brought",
     "msmeSize": "Size",
     "udyamNumber": "Udyam number",
-    "agreedDays": "Days agreed in writing"
+    "agreedDays": "Days agreed in writing",
+    "claimKind": "Claim for",
+    "claimDetails": "What is claimed"
   },
   "hints": {
     "name": "Enter a name of 2 to 200 letters.",
@@ -1060,7 +1064,9 @@
     "freightGoods": "Choose the goods.",
     "msmeSize": "Choose the size.",
     "udyamNumber": "Like UDYAM-MH-12-0001234.",
-    "agreedDays": "1 to 45, or empty for no agreement."
+    "agreedDays": "1 to 45, or empty for no agreement.",
+    "claimKind": "What went wrong, or which scheme.",
+    "claimDetails": "For example the goods and batch, or the name of the scheme."
   },
   "masters": {
     "search": "Search",
@@ -3184,5 +3190,35 @@
     "openFile": "Open {name}",
     "removeFile": "Remove {name}",
     "by": "{name}, {date}"
+  },
+  "claims": {
+    "help": "What suppliers and manufacturers owe you for expired or broken goods and schemes. Recording here does not change the books: enter the supplier credit or payment when it comes.",
+    "add": "New claim",
+    "empty": "No claims to follow.",
+    "openTotal": "Still to come: ₹{amount}",
+    "showAll": "Show finished claims too",
+    "claimed": "Claimed ₹{amount}",
+    "accepted": "Accepted ₹{amount}",
+    "received": "Received ₹{amount}",
+    "open": "Still to come ₹{amount}",
+    "decide": "Their answer",
+    "receive": "Money or credit came",
+    "decidedHelp": "Enter 0 if they refused.",
+    "receivedHelp": "To take back a mistake, enter it with a minus sign.",
+    "decidedEntry": "Accepted ₹{amount}",
+    "receivedEntry": "Received ₹{amount}",
+    "saved": "Saved {number}",
+    "kinds": {
+      "expiry": "Expired goods",
+      "damage": "Broken goods",
+      "scheme": "Scheme",
+      "other": "Other"
+    },
+    "states": {
+      "claimed": "Waiting for an answer",
+      "accepted": "Accepted",
+      "rejected": "Refused",
+      "settled": "Received"
+    }
   }
 }

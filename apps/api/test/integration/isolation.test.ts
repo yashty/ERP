@@ -169,6 +169,8 @@ const BODIES: Record<string, object> = {
   [`post ${C}/supplier-credits/{creditId}/cancel`]: CANCEL,
   [`post ${C}/self-invoices/{selfInvoiceId}/irn`]: { irn: null, date: null },
   [`put ${C}/small-suppliers/{partyId}`]: { size: 'micro', udyamNumber: null, agreedDays: null },
+  [`post ${C}/claims`]: { partyId: NIL, kind: 'other', date: TODAY, amount: '1', details: 'Taken over' },
+  [`post ${C}/claims/{claimId}/entries`]: { kind: 'received', date: TODAY, amount: '1', reference: null },
   [`post ${C}/gst-credit-back`]: { documentId: NIL, date: TODAY },
   [`post ${C}/freight-charges`]: { date: TODAY, sourceLineId: NIL, receiptId: NIL, billId: null, amount: '1', notes: null },
   [`post ${C}/freight-charges/{chargeId}/cancel`]: { date: TODAY, reason: 'Undo it' },
@@ -412,6 +414,8 @@ const TABLES = [
   'freight_charge',
   'freight_charge_line',
   'itc_reversal',
+  'claim',
+  'claim_entry',
   'document_file',
   'document_file_content',
   'self_invoice',
@@ -602,6 +606,8 @@ beforeAll(async () => {
   const payment = await b.send<{ id: string }>('post', 'tax-payments', {
     date: TODAY, moneyAccountId: accounts.bank, reference: 'Secret', gst: '1', reverseCharge: '0', tds: '0', interest: '0',
   });
+  const claim = await b.send<{ id: string }>('post', 'claims', { partyId: supplierId, kind: 'damage', date: TODAY, amount: '5', details: 'Secret' });
+  await b.send('post', `claims/${claim.id}/entries`, { kind: 'received', date: TODAY, amount: '1', reference: 'Secret' });
   // A bill nobody paid for more than 180 days, so that credit was given back.
   const long = new Date(Date.parse(TODAY) - 200 * 86_400_000).toISOString().slice(0, 10);
   const stale = await b.send<{ id: string }>('post', 'bills', {
@@ -681,6 +687,7 @@ beforeAll(async () => {
     chequeId: cheque?.id ?? '',
     registrationId: registration.id,
     photoId: await pick('SELECT id FROM bill_photo'),
+    claimId: claim.id,
     recordType: 'supplier_bill',
     recordId: await pick('SELECT record_id AS id FROM document_file'),
     fileId: await pick('SELECT id FROM document_file'),

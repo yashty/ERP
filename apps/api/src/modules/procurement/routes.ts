@@ -1,5 +1,10 @@
 import {
   billPhotoListSchema,
+  claimDetailSchema,
+  claimEntrySchema,
+  claimListSchema,
+  claimQuerySchema,
+  createClaimSchema,
   billPhotoQuerySchema,
   billPhotoSchema,
   billReaderSchema,
@@ -91,6 +96,7 @@ import { printedPurchase } from './print.ts';
 import { cancelSelfInvoice, createSelfInvoice, getSelfInvoice, listSelfInvoices, selfInvoicesDue, selfInvoicesWaiting, setSelfInvoiceIrn } from './self-invoices.ts';
 import { cancelFreightCharge, createFreightCharge, freightChoices, getFreightCharge, listFreightCharges } from './freight.ts';
 import { setSmallSupplier, smallSuppliers } from './small-suppliers.ts';
+import { addClaimEntry, createClaim, getClaim, listClaims } from './claims.ts';
 import { addPhoto, dropPhoto, getBillReader, getPhoto, listPhotos, MAX_PHOTO_BYTES, nameItem, photoFile, updateBillReader } from './photos.ts';
 
 const C = '/companies/{companyId}';
@@ -760,5 +766,43 @@ export const procurementRoutes: RouteInfo[] = [
     body: smallSupplierSchema,
     response: done,
     handler: async ({ params, body, ...ctx }) => { await setSmallSupplier(ctx, params.partyId, body); return OK; },
+  }),
+  companyRoute(loadPermissions, {
+    method: 'get',
+    path: `${C}/claims`,
+    summary: 'Claims on suppliers, and what is still to come from them',
+    permission: 'bills.view',
+    query: claimQuerySchema,
+    response: claimListSchema,
+    handler: ({ query, ...ctx }) => listClaims(ctx, query),
+  }),
+  companyRoute(loadPermissions, {
+    method: 'get',
+    path: `${C}/claims/{claimId}`,
+    summary: 'One claim with what happened to it',
+    permission: 'bills.view',
+    params: z.object({ claimId: z.uuid() }),
+    response: claimDetailSchema,
+    handler: ({ params, ...ctx }) => getClaim(ctx, params.claimId),
+  }),
+  companyRoute(loadPermissions, {
+    method: 'post',
+    path: `${C}/claims`,
+    summary: 'Claim from a supplier or manufacturer',
+    permission: 'bills.post',
+    body: createClaimSchema,
+    response: createdSchema,
+    status: 201,
+    handler: ({ body, ...ctx }) => createClaim(ctx, body),
+  }),
+  companyRoute(loadPermissions, {
+    method: 'post',
+    path: `${C}/claims/{claimId}/entries`,
+    summary: 'Record what they agreed to, or what came',
+    permission: 'bills.post',
+    params: z.object({ claimId: z.uuid() }),
+    body: claimEntrySchema,
+    response: z.object({ ok: z.literal(true) }),
+    handler: async ({ params, body, ...ctx }) => { await addClaimEntry(ctx, params.claimId, body); return OK; },
   }),
 ];

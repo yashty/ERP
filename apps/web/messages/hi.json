@@ -296,7 +296,8 @@
     "supplierCredits": "सप्लायर से क्रेडिट",
     "selfInvoices": "स्वयं के इनवॉइस",
     "freightCharges": "माल पर भाड़ा",
-    "smallSuppliers": "छोटे सप्लायर"
+    "smallSuppliers": "छोटे सप्लायर",
+    "claims": "क्लेम"
   },
   "roles": {
     "owner": "मालिक",
@@ -375,7 +376,8 @@
       "rfq": "कोटेशन अनुरोध",
       "supplier_credit": "सप्लायर से क्रेडिट",
       "self_invoice": "स्वयं का इनवॉइस",
-      "freight_charge": "माल पर भाड़ा"
+      "freight_charge": "माल पर भाड़ा",
+      "claim": "क्लेम"
     }
   },
   "audit": {
@@ -860,7 +862,9 @@
     "freightGoods": "कौन सा माल आया",
     "msmeSize": "आकार",
     "udyamNumber": "Udyam नंबर",
-    "agreedDays": "लिखित में तय दिन"
+    "agreedDays": "लिखित में तय दिन",
+    "claimKind": "किसका क्लेम",
+    "claimDetails": "क्या माँगा है"
   },
   "hints": {
     "name": "2 से 200 अक्षर का नाम लिखें।",
@@ -1060,7 +1064,9 @@
     "freightGoods": "माल चुनें।",
     "msmeSize": "आकार चुनें।",
     "udyamNumber": "जैसे UDYAM-MH-12-0001234.",
-    "agreedDays": "1 से 45, या समझौता न हो तो खाली।"
+    "agreedDays": "1 से 45, या समझौता न हो तो खाली।",
+    "claimKind": "क्या गड़बड़ हुई, या कौन सी स्कीम।",
+    "claimDetails": "जैसे माल और बैच, या स्कीम का नाम।"
   },
   "masters": {
     "search": "खोजें",
@@ -3184,5 +3190,35 @@
     "openFile": "{name} खोलें",
     "removeFile": "{name} हटाएँ",
     "by": "{name}, {date}"
+  },
+  "claims": {
+    "help": "खराब या एक्सपायर माल और स्कीम के लिए सप्लायर और निर्माता से जो लेना है। यहाँ लिखने से खाते नहीं बदलते: क्रेडिट या भुगतान आने पर उसे अलग से दर्ज करें।",
+    "add": "नया क्लेम",
+    "empty": "कोई क्लेम बाकी नहीं।",
+    "openTotal": "आना बाकी: ₹{amount}",
+    "showAll": "पूरे हुए क्लेम भी दिखाएँ",
+    "claimed": "माँगा ₹{amount}",
+    "accepted": "माना ₹{amount}",
+    "received": "मिला ₹{amount}",
+    "open": "बाकी ₹{amount}",
+    "decide": "उनका जवाब",
+    "receive": "पैसा या क्रेडिट मिला",
+    "decidedHelp": "मना किया हो तो 0 लिखें।",
+    "receivedHelp": "गलती हटाने के लिए माइनस के साथ लिखें।",
+    "decidedEntry": "माना ₹{amount}",
+    "receivedEntry": "मिला ₹{amount}",
+    "saved": "{number} सेव हुआ",
+    "kinds": {
+      "expiry": "एक्सपायर माल",
+      "damage": "टूटा माल",
+      "scheme": "स्कीम",
+      "other": "अन्य"
+    },
+    "states": {
+      "claimed": "जवाब बाकी",
+      "accepted": "माना गया",
+      "rejected": "मना किया",
+      "settled": "मिल गया"
+    }
   }
 }

@@ -17,6 +17,7 @@ const RECORDS: Record<string, { type: FileRecord; change: Parameters<ReturnType<
   'sales-orders': { type: 'sales_order', change: 'sales_orders.post' },
   deliveries: { type: 'delivery', change: 'deliveries.post' },
   invoices: { type: 'sales_invoice', change: 'invoices.create' },
+  claims: { type: 'claim', change: 'bills.post' },
 };
 
 export function Files({ document }: { document: string }) {
