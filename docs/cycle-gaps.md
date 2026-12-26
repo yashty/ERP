@@ -13,11 +13,11 @@ without goods, and claims. Numbers 1 to 6 would have been met in the first weeks
 
 | Cycle | Main path | Missing beside it |
 |---|---|---|
-| Buying to paying | Complete | 7, 8, 10, 12, 13, 15, 17 |
-| Selling to collecting | Complete | 9, 11, 12, 13, 18, 20 |
-| Stock and warehouse | Complete | 8, 17, 19 |
-| Books and closing | Complete for a trader | 14, 20, 21, 22, 23 |
-| GST | Built. Waits for rules a CA has signed, and a real e-invoice provider | 15, 25 |
+| Buying to paying | Complete | 17, and what is still open below |
+| Selling to collecting | Complete | 18, 20 |
+| Stock and warehouse | Complete | 17, 19 |
+| Books and closing | Complete for a trader | 20, 21, 22, 23 |
+| GST | Built. Waits for rules a CA has signed, and a real e-invoice provider | Interest on credit given back |
 | Making goods, job work | Complete for simple recipes | 17 |
 | Staff and salaries | Attendance to payment. Waits for rates a CA has signed | Hiring, leave requests, claims for expenses |
 
@@ -29,26 +29,28 @@ without goods, and claims. Numbers 1 to 6 would have been met in the first weeks
 | 2 | Receipt for money, payment slip, debit note for goods sent back | The same two buttons on each | |
 | 3 | A supplier's credit without goods | On the bill: *Price or discount changed*. For the whole year: *Credits from suppliers* | The CA's word on P17, P18 and T59 |
 | 4 | Goods returned without one of our invoices | *Return without an invoice*, on *Credit and debit notes* | The CA's word on T60 |
-| 5 | Set-off, and writing back old dues to suppliers | On *Customer dues* and *Supplier dues* | The CA's word on P19 and P20. GST credit after 180 days is number 15 |
-| 6 | Our own invoice and payment voucher under reverse charge | *Self-invoices*, with the last day for each. *Home* reminds of them. The payment slip becomes a payment voucher | Works only once a CA has confirmed T54 to T58. The e-invoice number for it is number 25 |
+| 5 | Set-off, and writing back old dues to suppliers | On *Customer dues* and *Supplier dues* | The CA's word on P19 and P20. GST credit after 180 days: number 15 |
+| 6 | Our own invoice and payment voucher under reverse charge | *Self-invoices*, with the last day for each. *Home* reminds of them. The payment slip becomes a payment voucher | Works only once a CA has confirmed T54 to T58. The e-invoice number for it: number 25 |
 
 **Number 16 is built too** (request to buy, asking several suppliers, comparing their offers, and a link for a supplier to
 answer): see [ADR 34](adr/0034-sourcing.md) and [ADR 35](adr/0035-supplier-quote-link.md). Still open there: splitting one request between suppliers.
 
-## Build next
+## Built next: numbers 7 to 15 and 25
 
-| # | Missing | What happens today | How we know |
+See [ADR 37](adr/0037-beside-the-main-path.md). Tested against the server only: **the new screens have not been tried in a browser.**
+
+| # | Was missing | Now | Still open |
 |---|---|---|---|
-| 25 | **E-invoice number for self-invoices,** needed from 1 January 2027 by businesses above ₹5 crore. First in line if a pilot company is that large | From that date the screen says that the number must come from the portal. An invoice without one does not count | Code. The rule is T58 in [tax rules](tax-rules.md), from secondary sources: a CA must confirm |
-| 7 | **Freight that is billed later** by someone else, added to the cost of goods | Freight goes into the cost only when it is on the supplier's own bill. Otherwise it is an expense, and the profit of an item looks too good. A purchase order has no amount for freight either; it is written in the notes ([ADR 34](adr/0034-sourcing.md)) | Code |
-| 8 | **Claims:** expired and broken goods, and schemes that the manufacturer pays back. What was claimed, accepted, and is still open | Such goods can be returned or written off. Nobody can see what is still owed | Code |
-| 9 | **Sending:** transporter, lorry receipt number, which van takes which invoices, proof that goods arrived, cash collected on the way | Transporter and vehicle exist only for an e-way bill. The salesman's page takes orders but no money | Code |
-| 10 | **Small suppliers** (Udyam) who must be paid within 15 or 45 days, or the expense counts only when paid | No mark on the supplier, no list | Code |
-| 11 | **Warning when selling below cost** | Only a discount off the list price is checked. Without a list price, goods that cost ₹50 were sold at ₹1 without a word | Tried |
-| 12 | **Orders that are late,** from suppliers and to customers, as a list with dates and quantities | Open orders are listed, but no report shows what is late | Code |
-| 13 | **Change an order** after saving | Cancel or close it, and enter it again. A purchase order can be copied; a sales order cannot | Code |
-| 14 | **Files kept with a document,** such as the supplier's bill | Photos are erased after 30 days at the latest | Code |
-| 15 | **GST credit given back** when a supplier is not paid within 180 days | Known, T19 in [tax rules](tax-rules.md) | Code |
+| 7 | Freight billed later | *Freight on goods* adds it to the cost | Freight paid without a bill. A purchase order still has no amount for freight |
+| 8 | Claims | *Claims*: claimed, accepted, received, still open | The item lines of a claim: it is an amount and a description |
+| 9 | Sending | *Trips*: vehicle, driver, transporter, LR number, invoices, arrived or came back, money received | No screen of its own for the driver's phone |
+| 10 | Small suppliers | Mark them; the last day for each unpaid bill | The CA's word on L6 |
+| 11 | Selling below cost | A warning on the invoice, for people who may see costs | Not on orders and quotations. A salesperson sees nothing |
+| 12 | Late orders | Two reports | |
+| 13 | Change an order | *Change*: a new one takes its place, with a new number | |
+| 14 | Files with a document | PDF and photos on orders, receipts, bills, credits, deliveries, invoices, claims and trips | |
+| 15 | GST credit after 180 days | Offered on *GST credit*, and claimed again after payment | The CA's word on T19. Interest |
+| 25 | E-invoice number for self-invoices | Typed in from the portal | Sending it to the portal |
 
 ## Later, or when a customer asks
 
@@ -77,7 +79,7 @@ So that nobody builds it twice.
 
 ## A next step
 
-Ask the pilot companies. Our guess is 9 (what the van brings back) and 8 (claims), because money is lost there without anybody seeing it.
+Try the new screens in a browser, then ask the pilot companies what they still miss.
 
 ## Sources
 
