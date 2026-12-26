@@ -13,11 +13,11 @@ without goods, and claims. Numbers 1 to 6 would have been met in the first weeks
 
 | Cycle | Main path | Missing beside it |
 |---|---|---|
-| Buying to paying | Complete | 7, 8, 10, 12, 15, 17 |
+| Buying to paying | Complete | 7, 8, 10, 12, 13, 15, 17 |
 | Selling to collecting | Complete | 9, 11, 12, 13, 18, 20 |
 | Stock and warehouse | Complete | 8, 17, 19 |
 | Books and closing | Complete for a trader | 14, 20, 21, 22, 23 |
-| GST | Built. Waits for rules a CA has signed, and a real e-invoice provider | 15 |
+| GST | Built. Waits for rules a CA has signed, and a real e-invoice provider | 15, 25 |
 | Making goods, job work | Complete for simple recipes | 17 |
 | Staff and salaries | Attendance to payment. Waits for rates a CA has signed | Hiring, leave requests, claims for expenses |
 
@@ -30,7 +30,7 @@ without goods, and claims. Numbers 1 to 6 would have been met in the first weeks
 | 3 | A supplier's credit without goods | On the bill: *Price or discount changed*. For the whole year: *Credits from suppliers* | The CA's word on P17, P18 and T59 |
 | 4 | Goods returned without one of our invoices | *Return without an invoice*, on *Credit and debit notes* | The CA's word on T60 |
 | 5 | Set-off, and writing back old dues to suppliers | On *Customer dues* and *Supplier dues* | The CA's word on P19 and P20. GST credit after 180 days is number 15 |
-| 6 | Our own invoice and payment voucher under reverse charge | *Self-invoices*, with the last day for each. *Home* reminds of them. The payment slip becomes a payment voucher | Works only once a CA has confirmed T54 to T58. **The e-invoice number that larger companies need from 1 January 2027 is not built** |
+| 6 | Our own invoice and payment voucher under reverse charge | *Self-invoices*, with the last day for each. *Home* reminds of them. The payment slip becomes a payment voucher | Works only once a CA has confirmed T54 to T58. The e-invoice number for it is number 25 |
 
 **Number 16 is built too** (request to buy, asking several suppliers, comparing their offers, and a link for a supplier to
 answer): see [ADR 34](adr/0034-sourcing.md) and [ADR 35](adr/0035-supplier-quote-link.md). Still open there: splitting one request between suppliers.
@@ -39,13 +39,14 @@ answer): see [ADR 34](adr/0034-sourcing.md) and [ADR 35](adr/0035-supplier-quote
 
 | # | Missing | What happens today | How we know |
 |---|---|---|---|
-| 7 | **Freight that is billed later** by someone else, added to the cost of goods | Freight goes into the cost only when it is on the supplier's own bill. Otherwise it is an expense, and the profit of an item looks too good | Code |
+| 25 | **E-invoice number for self-invoices,** needed from 1 January 2027 by businesses above ₹5 crore. First in line if a pilot company is that large | From that date the screen says that the number must come from the portal. An invoice without one does not count | Code. The rule is T58 in [tax rules](tax-rules.md), from secondary sources: a CA must confirm |
+| 7 | **Freight that is billed later** by someone else, added to the cost of goods | Freight goes into the cost only when it is on the supplier's own bill. Otherwise it is an expense, and the profit of an item looks too good. A purchase order has no amount for freight either; it is written in the notes ([ADR 34](adr/0034-sourcing.md)) | Code |
 | 8 | **Claims:** expired and broken goods, and schemes that the manufacturer pays back. What was claimed, accepted, and is still open | Such goods can be returned or written off. Nobody can see what is still owed | Code |
 | 9 | **Sending:** transporter, lorry receipt number, which van takes which invoices, proof that goods arrived, cash collected on the way | Transporter and vehicle exist only for an e-way bill. The salesman's page takes orders but no money | Code |
 | 10 | **Small suppliers** (Udyam) who must be paid within 15 or 45 days, or the expense counts only when paid | No mark on the supplier, no list | Code |
 | 11 | **Warning when selling below cost** | Only a discount off the list price is checked. Without a list price, goods that cost ₹50 were sold at ₹1 without a word | Tried |
 | 12 | **Orders that are late,** from suppliers and to customers, as a list with dates and quantities | Open orders are listed, but no report shows what is late | Code |
-| 13 | **Change an order** after saving | Cancel or close it, and enter it again | Code |
+| 13 | **Change an order** after saving | Cancel or close it, and enter it again. A purchase order can be copied; a sales order cannot | Code |
 | 14 | **Files kept with a document,** such as the supplier's bill | Photos are erased after 30 days at the latest | Code |
 | 15 | **GST credit given back** when a supplier is not paid within 180 days | Known, T19 in [tax rules](tax-rules.md) | Code |
 
