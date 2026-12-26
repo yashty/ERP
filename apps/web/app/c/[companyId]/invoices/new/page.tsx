@@ -379,6 +379,7 @@ function PreviewBox({ preview }: { preview: Preview }) {
       {data.placeOfSupply ? <p className="small muted">{t('sales.place', { state: t(`states.${data.placeOfSupply}`) })}</p> : null}
       {data.overCredit ? <p className="hint-error">{t('sales.overCredit', { amount: rupees(data.overCredit) })}</p> : null}
       {data.overdueDays ? <p className="hint-error">{t('sales.overdueStop', { days: data.overdueDays })}</p> : null}
+      {data.belowCost.length ? <p className="hint-error">{t('sales.belowCost', { items: data.belowCost.join(', ') })}</p> : null}
       {data.fictional ? <p className="hint-error">{t('gst.fictional')}</p> : null}
     </div>
   );

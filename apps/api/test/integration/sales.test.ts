@@ -39,6 +39,15 @@ describe('GST on an invoice', () => {
     local = await seller.registered('Local Shop');
   });
 
+  it('warns when something sells below cost, but not a person who may not see costs', async () => {
+    const preview = (price: string, who = seller.company.owner) =>
+      seller.company.send<InvoicePreview>('post', 'invoices/preview', seller.invoiceBody(local, [line(tea, '1', price)]), who);
+    expect((await preview('49.99')).belowCost).toEqual(['Tea']);
+    expect((await preview('50')).belowCost).toEqual([]);
+    const salesperson = await addMember(seller.company.owner, seller.company.id, ['sales']);
+    expect((await preview('1', salesperson)).belowCost).toEqual([]);
+  });
+
   it('works out tax by state, spreads freight, rounds once, and books everything together', async () => {
     const lines = [line(tea, '10', '100', { discount: '5' })];
     const more = { charges: '47.55' };

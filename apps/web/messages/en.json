@@ -1901,7 +1901,8 @@
     "decline": "Decline",
     "declined": "Declined: {name}. They see it when they open their link.",
     "accept": "Accept: make an order",
-    "cheques": "Cheques in hand: ₹{amount}. They are not counted in the credit."
+    "cheques": "Cheques in hand: ₹{amount}. They are not counted in the credit.",
+    "belowCost": "Below what it cost: {items}"
   },
   "gst": {
     "parts": {

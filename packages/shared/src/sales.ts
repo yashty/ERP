@@ -236,6 +236,8 @@ export const invoicePreviewSchema = z.object({
   /** Why this sale would wait for a second person. */
   overCredit: money.nullable(),
   overdueDays: z.number().int().nullable(),
+  /** Items sold for less than they cost. Empty for people who may not see costs. */
+  belowCost: z.array(z.string()),
   /** GST rules in use are made up for testing. */
   fictional: z.boolean(),
 });
