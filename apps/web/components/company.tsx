@@ -37,6 +37,8 @@ export const NAV = [
       { key: 'goods-receipts', label: 'goodsReceipts', permission: 'goods_receipts.view' },
       { key: 'bills', permission: 'bills.view' },
       { key: 'purchase-returns', label: 'purchaseReturns', permission: 'purchase_returns.view' },
+      { key: 'supplier-credits', label: 'supplierCredits', permission: 'bills.view' },
+      { key: 'self-invoices', label: 'selfInvoices', permission: 'bills.view' },
       { key: 'payments', permission: 'payments.view' },
       { key: 'cheques-issued', label: 'chequesIssued', permission: 'payments.view' },
       { key: 'supplier-dues', label: 'supplierDues', permission: 'payments.view' },

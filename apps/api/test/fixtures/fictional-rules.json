@@ -20,6 +20,7 @@
   "freeGoodsWithSale": true,
   "transfersBetweenGstins": true,
   "jobWork": { "inputMonths": 12 },
+  "selfInvoice": { "withinDays": 20, "eInvoiceFrom": "2099-01-01" },
   "creditNoteUntil": "09-15",
   "eInvoiceFor": ["registered", "sez"],
   "setOff": [

@@ -1,9 +1,17 @@
 import { z } from 'zod';
 import { dateSchema, moneySchema } from './accounting.ts';
-import { documentHead, documentTextSchema, lineHead, percentSchema, priceSchema, quantitySchema } from './documents.ts';
+import {
+  batchInputSchema,
+  documentHead,
+  documentTextSchema,
+  lineHead,
+  percentSchema,
+  priceSchema,
+  quantitySchema,
+} from './documents.ts';
 import { STATE_CODES } from './gst.ts';
 import { SHORT_REASONS } from './picking.ts';
-import { TAX_TREATMENTS } from './tax.ts';
+import { rateSchema, TAX_TREATMENTS } from './tax.ts';
 
 const id = z.uuid();
 const money = z.string();
@@ -330,6 +338,46 @@ export const createSalesNoteSchema = z
     }
   });
 export type SalesNoteInput = z.infer<typeof createSalesNoteSchema>;
+/** Goods that a customer brings back and that no invoice in the app is found for. */
+export const createOldReturnSchema = z
+  .strictObject({
+    date: dateSchema,
+    partyId: id,
+    /** Where the goods came. Its GSTIN gives the credit. */
+    warehouseId: id,
+    /** The invoice from before the app, when it is known. GST can change only with it. */
+    oldInvoiceNumber: documentTextSchema(30),
+    oldInvoiceDate: dateSchema.nullable(),
+    withGst: z.boolean(),
+    /** Place of supply on that invoice. Empty: the state of the customer. */
+    placeOfSupply: z.enum(STATE_CODES).nullable().default(null),
+    notes: documentTextSchema(500),
+    lines: z
+      .array(
+        z.strictObject({
+          itemId: id,
+          unitId: id,
+          quantity: quantitySchema,
+          /** What the customer gets back for one unit, before GST when GST changes too. */
+          price: priceSchema,
+          /** As printed on the old invoice, which may be an old rate. */
+          gstRate: rateSchema.default('0'),
+          cessRate: rateSchema.default('0'),
+          /** False: damaged, not put back into stock. */
+          restock: z.boolean().default(true),
+          batch: batchInputSchema.nullable().default(null),
+          /** What one unit is worth in stock. Empty: the average cost now. */
+          cost: z.preprocess((v) => (v === '' ? null : v), priceSchema.nullable()).default(null),
+        }),
+      )
+      .min(1)
+      .max(200),
+  })
+  .refine((r) => (r.oldInvoiceNumber === null) === (r.oldInvoiceDate === null), { path: ['oldInvoiceDate'], message: 'Number and date' })
+  .refine((r) => !r.withGst || r.oldInvoiceNumber !== null, { path: ['oldInvoiceNumber'], message: 'GST needs the old invoice' })
+  .refine((r) => r.oldInvoiceDate === null || r.oldInvoiceDate <= r.date, { path: ['oldInvoiceDate'], message: 'After the return' });
+export type OldReturnInput = z.infer<typeof createOldReturnSchema>;
+
 export const salesNoteSchema = z.object({
   ...documentHead,
   kind: z.enum(['credit', 'debit']),
@@ -337,9 +385,11 @@ export const salesNoteSchema = z.object({
   withGst: z.boolean(),
   partyId: id,
   party: z.string(),
-  invoiceId: id,
+  /** Empty when the goods came back without one of our invoices. */
+  invoiceId: id.nullable(),
+  /** Then the number is the one that the customer showed, if any. */
   invoice: z.string().nullable(),
-  invoiceDate: dateSchema,
+  invoiceDate: dateSchema.nullable(),
   goodsTotal: money,
   ...taxed,
   roundOff: money,

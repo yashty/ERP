@@ -3,6 +3,7 @@ import { GST_PARTS, type SalesNote } from '@erp/shared';
 import { useTranslations } from 'next-intl';
 import { useCompany } from '../../../../components/company.tsx';
 import { DocumentDialog, DocumentPage, LinesTable, Totals } from '../../../../components/documents.tsx';
+import { OldReturnDialog } from '../../../../components/old-return.tsx';
 import { ShareButtons } from '../../../../components/sales.tsx';
 import { rupees, useFormat } from '../../../../lib/format.ts';
 
@@ -13,6 +14,8 @@ export default function SalesNotesPage() {
       title={t('nav.salesNotes')}
       resource="sales-notes"
       empty={t('sales.notesEmpty')}
+      add={{ label: t('oldReturn.add'), permission: 'credit_notes.create' }}
+      form={(close, done) => <OldReturnDialog onClose={close} onDone={done} />}
       view={(id, close) => <View key={id} id={id} onClose={close} />}
     />
   );
@@ -30,7 +33,7 @@ function View({ id, onClose }: { id: string; onClose: () => void }) {
           <>
             <p>
               <span className="tag">{t(`sales.noteKinds.${note.kind}`)}</span> {t(`sales.reasons.${note.reason}`)}.{' '}
-              {t('sales.noteAgainst', { number: note.invoice ?? '', date: format.date(note.invoiceDate) })}
+              {note.invoice && note.invoiceDate ? t('sales.noteAgainst', { number: note.invoice, date: format.date(note.invoiceDate) }) : t('oldReturn.unknown')}
             </p>
             <LinesTable
               lines={note.lines}

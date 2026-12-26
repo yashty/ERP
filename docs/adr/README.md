@@ -39,3 +39,4 @@
 | [0033](0033-payroll.md) | Payroll |
 | [0034](0034-sourcing.md) | Requisitions, requests for quotation and supplier quotes |
 | [0035](0035-supplier-quote-link.md) | A supplier's link for sending a quote |
+| [0036](0036-credits-returns-and-self-invoices.md) | Credits without goods, returns without an invoice, set-off, self-invoices, and their papers |

@@ -4,6 +4,7 @@ import {
   createdSchema,
   createDeliverySchema,
   createInvoiceSchema,
+  createOldReturnSchema,
   createSalesNoteSchema,
   createSalesOrderSchema,
   customerTermsSchema,
@@ -53,6 +54,8 @@ import { submit } from '../../kernel/approvals.ts';
 import type { Ctx } from '../../kernel/context.ts';
 import { lockDocument } from '../../kernel/documents.ts';
 import { companyRoute, downloadSchema, linkRoute, publicRoute, type RouteInfo } from '../../kernel/http.ts';
+import { printQuerySchema } from '../../kernel/print-words.ts';
+import { createShareLink, openShareLink } from '../../kernel/share-links.ts';
 import { loadPermissions } from '../identity/index.ts';
 import { queueEDocument } from '../tax/index.ts';
 import { cancelInvoice, getInvoice, invoiceCommand, listInvoices, payloadOf, previewInvoice } from './invoices.ts';
@@ -86,8 +89,8 @@ import {
   shopOrder,
   shopPrice,
 } from './ordering.ts';
-import { createShareLink, openShareLink, PRINT_COPIES, printed } from './print.ts';
-import { PRINT_LANGUAGES } from './print-words.ts';
+import { oldReturnCommand } from './old-returns.ts';
+import { PRINT_COPIES, printed } from './print.ts';
 import { printedStatement } from './statement.ts';
 import { customerTerms, getSalesSetting, salePrice, updateSalesSetting } from './terms.ts';
 
@@ -95,7 +98,7 @@ const C = '/companies/{companyId}';
 const PDF = 'application/pdf';
 const done = z.object({ ok: z.literal(true) });
 const OK = { ok: true } as const;
-const printQuery = z.object({ language: z.enum(PRINT_LANGUAGES).default('en') });
+const printQuery = printQuerySchema;
 /** `all`: a tax invoice that is not an e-invoice also gets its copies for the transporter and the supplier. */
 const invoicePrintQuery = printQuery.extend({ copies: z.enum(PRINT_COPIES).default('original') });
 const orderQuery = documentQuerySchema.extend({ kind: z.enum(['quotation', 'order', 'request']) });
@@ -209,7 +212,7 @@ export const salesRoutes: RouteInfo[] = [
     params: z.object({ salesOrderId: z.uuid() }),
     response: shareLinkSchema,
     status: 201,
-    handler: ({ params, ...ctx }) => createShareLink(ctx, { type: 'sales_order', id: params.salesOrderId }),
+    handler: ({ params, ...ctx }) => createShareLink(ctx, 'sales_order', { id: params.salesOrderId }),
   }),
   companyRoute(loadPermissions, {
     method: 'get',
@@ -444,7 +447,7 @@ export const salesRoutes: RouteInfo[] = [
     params: z.object({ invoiceId: z.uuid() }),
     response: shareLinkSchema,
     status: 201,
-    handler: ({ params, ...ctx }) => createShareLink(ctx, { type: 'sales_invoice', id: params.invoiceId }),
+    handler: ({ params, ...ctx }) => createShareLink(ctx, 'sales_invoice', { id: params.invoiceId }),
   }),
   companyRoute(loadPermissions, {
     method: 'post',
@@ -488,6 +491,16 @@ export const salesRoutes: RouteInfo[] = [
     handler: ({ body, ...ctx }) => submit(noteCommand, body, ctx),
   }),
   companyRoute(loadPermissions, {
+    method: 'post',
+    path: `${C}/old-returns`,
+    summary: 'Take back goods without one of our invoices, with a credit note',
+    permission: 'credit_notes.create',
+    body: createOldReturnSchema,
+    response: postResultSchema,
+    status: 201,
+    handler: ({ body, ...ctx }) => submit(oldReturnCommand, body, ctx),
+  }),
+  companyRoute(loadPermissions, {
     method: 'get',
     path: `${C}/sales-notes/{noteId}`,
     summary: 'One note',
@@ -516,7 +529,7 @@ export const salesRoutes: RouteInfo[] = [
     params: z.object({ noteId: z.uuid() }),
     response: shareLinkSchema,
     status: 201,
-    handler: ({ params, ...ctx }) => createShareLink(ctx, { type: 'sales_note', id: params.noteId }),
+    handler: ({ params, ...ctx }) => createShareLink(ctx, 'sales_note', { id: params.noteId }),
   }),
   companyRoute(loadPermissions, {
     method: 'get',
@@ -539,7 +552,7 @@ export const salesRoutes: RouteInfo[] = [
     body: dateRangeSchema,
     response: shareLinkSchema,
     status: 201,
-    handler: ({ params, body, ...ctx }) => createShareLink(ctx, { type: 'customer_statement', id: params.partyId, range: body }),
+    handler: ({ params, body, ...ctx }) => createShareLink(ctx, 'customer_statement', { id: params.partyId, range: body }),
   }),
   companyRoute(loadPermissions, {
     method: 'get',

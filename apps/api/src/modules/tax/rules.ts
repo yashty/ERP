@@ -54,24 +54,29 @@ export async function sellerOn(
   }
 }
 
-/** The rate of each item on a date. All missing ones are named at once. */
-export async function ratesOn(
-  { tx, tenantId }: Pick<Ctx, 'tx' | 'tenantId'>,
-  rules: TaxRules,
-  items: readonly { id: string; name: string }[],
-  date: CalendarDate,
-): Promise<Map<string, TaxRate>> {
+/** The rate of each item on a date, as far as it has one. */
+export async function ratesOf({ tx, tenantId }: Pick<Ctx, 'tx' | 'tenantId'>, itemIds: readonly string[], date: CalendarDate): Promise<Map<string, TaxRate>> {
   const rows = await tx.itemTaxRate.findMany({
-    where: { tenantId, itemId: { in: items.map((item) => item.id) }, effectiveFrom: { lte: toDate(date) } },
+    where: { tenantId, itemId: { in: [...itemIds] }, effectiveFrom: { lte: toDate(date) } },
     orderBy: { effectiveFrom: 'asc' },
   });
   // Later rows replace earlier ones.
-  const rates = new Map(
+  return new Map(
     rows.map((row) => [
       row.itemId,
       { treatment: row.treatment as TaxTreatment, gstRate: row.gstRate.toFixed(), cessRate: row.cessRate.toFixed() },
     ]),
   );
+}
+
+/** The rate of each item on a date. All missing ones are named at once. */
+export async function ratesOn(
+  ctx: Pick<Ctx, 'tx' | 'tenantId'>,
+  rules: TaxRules,
+  items: readonly { id: string; name: string }[],
+  date: CalendarDate,
+): Promise<Map<string, TaxRate>> {
+  const rates = await ratesOf(ctx, items.map((item) => item.id), date);
   const missing = items.filter((item) => {
     const rate = rates.get(item.id);
     // A rate that these rules no longer know is as good as none.

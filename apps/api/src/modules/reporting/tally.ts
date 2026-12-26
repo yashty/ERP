@@ -31,6 +31,7 @@ const VOUCHER_TYPES: Partial<Record<JournalSource, string>> = {
   debit_note: 'Debit Note',
   supplier_bill: 'Purchase',
   purchase_return: 'Debit Note',
+  supplier_credit: 'Debit Note',
   receipt: 'Receipt',
   payment: 'Payment',
   contra: 'Contra',

@@ -14,6 +14,7 @@ export {
 } from './ledger.ts';
 export { ensureAccounts } from './accounts.ts';
 export { openCheques } from './cheques.ts';
+export { onReverseCharge, type ReversePart } from './voucher-print.ts';
 export { openingStatus } from './journals.ts';
 export { ledger, onRecordCheck } from './reports.ts';
 export { remindCustomers, sendReminderMessage } from './reminders.ts';

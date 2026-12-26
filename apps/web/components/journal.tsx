@@ -1,7 +1,7 @@
 'use client';
 import { type Account, createJournalSchema, type Journal, Money, type PostResult, reverseSchema, todayInIndia } from '@erp/shared';
 import { useTranslations } from 'next-intl';
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, type ReactNode, useState } from 'react';
 import { moneyOf, rupees, useFormat } from '../lib/format.ts';
 import { useChange, useLoad } from '../lib/hooks.ts';
 import { useCompany } from './company.tsx';
@@ -51,7 +51,7 @@ export function JournalNotes({ journal }: { journal: Journal }) {
 }
 
 /** One entry with its accounts, and a way to cancel it. */
-export function JournalDialog(props: { id: string; onClose: () => void; onChanged: () => void }) {
+export function JournalDialog(props: { id: string; onClose: () => void; onChanged: () => void; children?: ReactNode }) {
   const t = useTranslations();
   const format = useFormat();
   const { path, can } = useCompany();
@@ -66,6 +66,7 @@ export function JournalDialog(props: { id: string; onClose: () => void; onChange
     opening: can('journals.post'),
     allocation: can('journals.post'),
     write_off: can('journals.post'),
+    set_off: can('journals.post'),
   };
   const title = data ? `${t(`journals.sources.${data.source}`)} ${data.number ?? ''}` : t('app.loading');
   return (
@@ -76,6 +77,7 @@ export function JournalDialog(props: { id: string; onClose: () => void; onChange
           <p>{format.date(data.date)}</p>
           <JournalLines journal={data} />
           <JournalNotes journal={data} />
+          {props.children ? <div className="row">{props.children}</div> : null}
           {cancelling ? (
             <CancelForm journal={data} onDone={props.onChanged} />
           ) : right[data.source] && !data.reverses && !data.reversedBy ? (

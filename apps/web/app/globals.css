@@ -148,8 +148,10 @@ input[type="radio"] { width: 20px; height: 20px; min-height: 0; padding: 0; flex
 .cells { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
 .cells label { display: grid; gap: 2px; flex: 1 1 96px; max-width: 200px; min-width: 0; }
 .cells label:has([type="date"]) { flex-basis: 150px; }
+.cells label.check { display: flex; flex: 0 1 auto; max-width: none; }
 .cells label.wide { flex-basis: 220px; max-width: none; }
 .cells input, .cells select { width: 100%; min-width: 0; }
+.cells label.check input { width: auto; }
 .cells .amount { margin-left: auto; padding: 10px 0; font-weight: 600; }
 .totals { margin: 0; justify-self: end; min-width: min(320px, 100%); display: grid; gap: 4px; }
 .totals > div { display: flex; justify-content: space-between; gap: 24px; }

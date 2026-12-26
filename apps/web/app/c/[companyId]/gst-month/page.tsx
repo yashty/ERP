@@ -139,7 +139,7 @@ function Month({ data, registration, title, onChanged }: { data: GstMonth; regis
       <Table
         heads={['', t('fields.from'), t('fields.to'), t('gst.count'), t('gst.cancelledCount')]}
         text={3}
-        rows={data.numbers.map((row) => [t(`journals.sources.${row.kind as 'sales_invoice'}`), row.from, row.to, String(row.count), String(row.cancelled)])}
+        rows={data.numbers.map((row) => [t(row.kind === 'self_invoice' ? 'series.types.self_invoice' : `journals.sources.${row.kind as 'sales_invoice'}`), row.from, row.to, String(row.count), String(row.cancelled)])}
       />
     </>
   );

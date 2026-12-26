@@ -138,6 +138,10 @@ model Tenant {
   rfqSupplier             RfqSupplier[]
   supplierQuote           SupplierQuote[]
   supplierQuoteLine       SupplierQuoteLine[]
+  supplierCredit          SupplierCredit[]
+  supplierCreditLine      SupplierCreditLine[]
+  selfInvoice             SelfInvoice[]
+  selfInvoiceLine         SelfInvoiceLine[]
 
   @@map("tenant")
 }
@@ -382,6 +386,9 @@ model GstRegistration {
   supplierBill_gstRegistration   SupplierBill[]   @relation("supplier_bill_gst_registration_fkey")
   importJob_gstRegistration      ImportJob[]      @relation("import_job_gst_registration_fkey")
   jobWorkChallan_gstRegistration JobWorkChallan[] @relation("job_work_challan_gst_registration_id")
+  supplierCredit_gstRegistration SupplierCredit[] @relation("supplier_credit_gst_registration_id")
+  salesNote_gstRegistration      SalesNote[]      @relation("sales_note_gst_registration_fkey")
+  selfInvoice_gstRegistration    SelfInvoice[]    @relation("self_invoice_gst_registration_id")
 
   @@unique([tenantId, id])
   @@map("gst_registration")
@@ -714,6 +721,8 @@ model Party {
   jobWorkReturn_party    JobWorkReturn[]    @relation("job_work_return_party_id")
   rfqSupplier_party      RfqSupplier[]      @relation("rfq_supplier_party_id")
   supplierQuote_party    SupplierQuote[]    @relation("supplier_quote_party_id")
+  supplierCredit_party   SupplierCredit[]   @relation("supplier_credit_party_id")
+  selfInvoice_party      SelfInvoice[]      @relation("self_invoice_party_id")
 
   @@unique([tenantId, id])
   @@index([tenantId, salespersonId], map: "party_salesperson_idx")
@@ -1564,6 +1573,8 @@ model SupplierBill {
   supplierBillLine_bill SupplierBillLine[] @relation("supplier_bill_line_bill_id")
   purchaseReturn_bill   PurchaseReturn[]   @relation("purchase_return_bill_id")
   gstRegistration       GstRegistration?   @relation("supplier_bill_gst_registration_fkey", fields: [tenantId, gstRegistrationId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict, map: "supplier_bill_gst_registration_fkey")
+  supplierCredit_bill   SupplierCredit[]   @relation("supplier_credit_bill_id")
+  selfInvoice_bill      SelfInvoice[]      @relation("self_invoice_bill_id")
 
   @@unique([tenantId, id])
   @@index([tenantId, postingDate], map: "supplier_bill_date_idx")
@@ -1599,6 +1610,8 @@ model SupplierBillLine {
   unit                        Unit?                @relation("supplier_bill_line_unit_id", fields: [tenantId, unitId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
   purchaseReturnLine_billLine PurchaseReturnLine[] @relation("purchase_return_line_bill_line_id")
   productionEntry             ProductionEntry?     @relation("supplier_bill_line_production_entry_id", fields: [tenantId, productionEntryId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  supplierCreditLine_billLine SupplierCreditLine[] @relation("supplier_credit_line_bill_line_id")
+  selfInvoiceLine_billLine    SelfInvoiceLine[]    @relation("self_invoice_line_bill_line_id")
 
   @@unique([tenantId, id])
   @@unique([tenantId, billId, lineNo])
@@ -1919,32 +1932,42 @@ model SalesInvoiceLine {
 }
 
 model SalesNote {
-  id          String   @id @default(uuid(7)) @db.Uuid
-  tenantId    String   @map("tenant_id") @db.Uuid
-  kind        String
-  reason      String
-  withGst     Boolean  @map("with_gst")
-  partyId     String   @map("party_id") @db.Uuid
-  invoiceId   String   @map("invoice_id") @db.Uuid
-  warehouseId String?  @map("warehouse_id") @db.Uuid
-  noteDate    DateTime @map("note_date") @db.Date
-  notes       String?
-  goodsTotal  Decimal  @map("goods_total") @db.Decimal(18, 2)
-  cgst        Decimal  @default(0) @db.Decimal(18, 2)
-  sgst        Decimal  @default(0) @db.Decimal(18, 2)
-  igst        Decimal  @default(0) @db.Decimal(18, 2)
-  cess        Decimal  @default(0) @db.Decimal(18, 2)
-  roundOff    Decimal  @default(0) @map("round_off") @db.Decimal(18, 2)
-  total       Decimal  @db.Decimal(18, 2)
-  isCancelled Boolean  @default(false) @map("is_cancelled")
-  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  createdBy   String   @map("created_by") @db.Uuid
+  id                String    @id @default(uuid(7)) @db.Uuid
+  tenantId          String    @map("tenant_id") @db.Uuid
+  kind              String
+  reason            String
+  withGst           Boolean   @map("with_gst")
+  partyId           String    @map("party_id") @db.Uuid
+  invoiceId         String?   @map("invoice_id") @db.Uuid
+  warehouseId       String?   @map("warehouse_id") @db.Uuid
+  noteDate          DateTime  @map("note_date") @db.Date
+  notes             String?
+  goodsTotal        Decimal   @map("goods_total") @db.Decimal(18, 2)
+  cgst              Decimal   @default(0) @db.Decimal(18, 2)
+  sgst              Decimal   @default(0) @db.Decimal(18, 2)
+  igst              Decimal   @default(0) @db.Decimal(18, 2)
+  cess              Decimal   @default(0) @db.Decimal(18, 2)
+  roundOff          Decimal   @default(0) @map("round_off") @db.Decimal(18, 2)
+  total             Decimal   @db.Decimal(18, 2)
+  isCancelled       Boolean   @default(false) @map("is_cancelled")
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy         String    @map("created_by") @db.Uuid
+  /// From here on only for goods that came back without one of our invoices.
+  gstRegistrationId String?   @map("gst_registration_id") @db.Uuid
+  oldInvoiceNumber  String?   @map("old_invoice_number")
+  oldInvoiceDate    DateTime? @map("old_invoice_date") @db.Date
+  ruleSet           String?   @map("rule_set")
+  seller            Json?
+  billTo            Json?     @map("bill_to")
+  placeOfSupply     String?   @map("place_of_supply")
+  interState        Boolean?  @map("inter_state")
 
-  tenant             Tenant          @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  party              Party           @relation("sales_note_party_id", fields: [tenantId, partyId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
-  invoice            SalesInvoice    @relation("sales_note_invoice_id", fields: [tenantId, invoiceId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
-  warehouse          Warehouse?      @relation("sales_note_warehouse_id", fields: [tenantId, warehouseId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
-  salesNoteLine_note SalesNoteLine[] @relation("sales_note_line_note_id")
+  tenant             Tenant           @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  party              Party            @relation("sales_note_party_id", fields: [tenantId, partyId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  invoice            SalesInvoice?    @relation("sales_note_invoice_id", fields: [tenantId, invoiceId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  warehouse          Warehouse?       @relation("sales_note_warehouse_id", fields: [tenantId, warehouseId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  gstRegistration    GstRegistration? @relation("sales_note_gst_registration_fkey", fields: [tenantId, gstRegistrationId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict, map: "sales_note_gst_registration_fkey")
+  salesNoteLine_note SalesNoteLine[]  @relation("sales_note_line_note_id")
 
   @@unique([tenantId, id])
   @@index([tenantId, invoiceId], map: "sales_note_invoice_idx")
@@ -1957,7 +1980,7 @@ model SalesNoteLine {
   tenantId      String   @map("tenant_id") @db.Uuid
   noteId        String   @map("note_id") @db.Uuid
   lineNo        Int      @map("line_no")
-  invoiceLineId String   @map("invoice_line_id") @db.Uuid
+  invoiceLineId String?  @map("invoice_line_id") @db.Uuid
   itemId        String   @map("item_id") @db.Uuid
   unitId        String?  @map("unit_id") @db.Uuid
   unitQuantity  Decimal? @map("unit_quantity") @db.Decimal(18, 3)
@@ -1969,12 +1992,19 @@ model SalesNoteLine {
   igst          Decimal  @default(0) @db.Decimal(18, 2)
   cess          Decimal  @default(0) @db.Decimal(18, 2)
   cost          Decimal  @default(0) @db.Decimal(18, 2)
+  /// What a line without an invoice line says itself.
+  description   String?
+  hsnCode       String?  @map("hsn_code")
+  price         Decimal? @db.Decimal(18, 4)
+  treatment     String?
+  gstRate       Decimal? @map("gst_rate") @db.Decimal(7, 4)
+  cessRate      Decimal? @map("cess_rate") @db.Decimal(7, 4)
 
-  tenant      Tenant           @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  note        SalesNote        @relation("sales_note_line_note_id", fields: [tenantId, noteId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
-  invoiceLine SalesInvoiceLine @relation("sales_note_line_invoice_line_id", fields: [tenantId, invoiceLineId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
-  item        Item             @relation("sales_note_line_item_id", fields: [tenantId, itemId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
-  unit        Unit?            @relation("sales_note_line_unit_id", fields: [tenantId, unitId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  tenant      Tenant            @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  note        SalesNote         @relation("sales_note_line_note_id", fields: [tenantId, noteId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  invoiceLine SalesInvoiceLine? @relation("sales_note_line_invoice_line_id", fields: [tenantId, invoiceLineId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  item        Item              @relation("sales_note_line_item_id", fields: [tenantId, itemId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  unit        Unit?             @relation("sales_note_line_unit_id", fields: [tenantId, unitId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
 
   @@unique([tenantId, id])
   @@unique([tenantId, noteId, lineNo])
@@ -3385,4 +3415,114 @@ model SupplierQuoteLine {
   @@unique([tenantId, id])
   @@unique([tenantId, quoteId, rfqLineId], map: "supplier_quote_line_once_key")
   @@map("supplier_quote_line")
+}
+
+model SupplierCredit {
+  id                String    @id @default(uuid(7)) @db.Uuid
+  tenantId          String    @map("tenant_id") @db.Uuid
+  partyId           String    @map("party_id") @db.Uuid
+  billId            String?   @map("bill_id") @db.Uuid
+  gstRegistrationId String?   @map("gst_registration_id") @db.Uuid
+  reason            String
+  creditDate        DateTime  @map("credit_date") @db.Date
+  supplierNumber    String?   @map("supplier_number")
+  supplierDate      DateTime? @map("supplier_date") @db.Date
+  notes             String?
+  goodsTotal        Decimal   @map("goods_total") @db.Decimal(18, 2)
+  cgst              Decimal   @default(0) @db.Decimal(18, 2)
+  sgst              Decimal   @default(0) @db.Decimal(18, 2)
+  igst              Decimal   @default(0) @db.Decimal(18, 2)
+  cess              Decimal   @default(0) @db.Decimal(18, 2)
+  creditAllowed     Boolean   @map("credit_allowed")
+  total             Decimal   @db.Decimal(18, 2)
+  isCancelled       Boolean   @default(false) @map("is_cancelled")
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy         String    @map("created_by") @db.Uuid
+
+  tenant                    Tenant               @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  party                     Party                @relation("supplier_credit_party_id", fields: [tenantId, partyId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  bill                      SupplierBill?        @relation("supplier_credit_bill_id", fields: [tenantId, billId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  gstRegistration           GstRegistration?     @relation("supplier_credit_gst_registration_id", fields: [tenantId, gstRegistrationId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  supplierCreditLine_credit SupplierCreditLine[] @relation("supplier_credit_line_credit_id")
+
+  @@unique([tenantId, id])
+  @@index([tenantId, billId], map: "supplier_credit_bill_idx")
+  @@index([tenantId, creditDate], map: "supplier_credit_date_idx")
+  @@map("supplier_credit")
+}
+
+model SupplierCreditLine {
+  id         String  @id @default(uuid(7)) @db.Uuid
+  tenantId   String  @map("tenant_id") @db.Uuid
+  creditId   String  @map("credit_id") @db.Uuid
+  lineNo     Int     @map("line_no")
+  billLineId String  @map("bill_line_id") @db.Uuid
+  amount     Decimal @db.Decimal(18, 2)
+
+  tenant   Tenant           @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  credit   SupplierCredit   @relation("supplier_credit_line_credit_id", fields: [tenantId, creditId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  billLine SupplierBillLine @relation("supplier_credit_line_bill_line_id", fields: [tenantId, billLineId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, creditId, lineNo])
+  @@index([tenantId, billLineId], map: "supplier_credit_line_bill_line_idx")
+  @@map("supplier_credit_line")
+}
+
+model SelfInvoice {
+  id                String   @id @default(uuid(7)) @db.Uuid
+  tenantId          String   @map("tenant_id") @db.Uuid
+  billId            String   @map("bill_id") @db.Uuid
+  partyId           String   @map("party_id") @db.Uuid
+  gstRegistrationId String?  @map("gst_registration_id") @db.Uuid
+  invoiceDate       DateTime @map("invoice_date") @db.Date
+  ruleSet           String   @map("rule_set")
+  supplier          Json
+  recipient         Json
+  placeOfSupply     String   @map("place_of_supply")
+  interState        Boolean  @map("inter_state")
+  taxable           Decimal  @db.Decimal(18, 2)
+  cgst              Decimal  @default(0) @db.Decimal(18, 2)
+  sgst              Decimal  @default(0) @db.Decimal(18, 2)
+  igst              Decimal  @default(0) @db.Decimal(18, 2)
+  cess              Decimal  @default(0) @db.Decimal(18, 2)
+  isCancelled       Boolean  @default(false) @map("is_cancelled")
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy         String   @map("created_by") @db.Uuid
+
+  tenant                      Tenant            @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  bill                        SupplierBill      @relation("self_invoice_bill_id", fields: [tenantId, billId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  party                       Party             @relation("self_invoice_party_id", fields: [tenantId, partyId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  gstRegistration             GstRegistration?  @relation("self_invoice_gst_registration_id", fields: [tenantId, gstRegistrationId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  selfInvoiceLine_selfInvoice SelfInvoiceLine[] @relation("self_invoice_line_self_invoice_id")
+
+  @@unique([tenantId, id])
+  @@map("self_invoice")
+}
+
+model SelfInvoiceLine {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  tenantId      String   @map("tenant_id") @db.Uuid
+  selfInvoiceId String   @map("self_invoice_id") @db.Uuid
+  lineNo        Int      @map("line_no")
+  billLineId    String   @map("bill_line_id") @db.Uuid
+  description   String
+  hsnCode       String   @map("hsn_code")
+  unitCode      String?  @map("unit_code")
+  quantity      Decimal? @db.Decimal(18, 3)
+  taxable       Decimal  @db.Decimal(18, 2)
+  gstRate       Decimal  @map("gst_rate") @db.Decimal(7, 4)
+  cessRate      Decimal  @default(0) @map("cess_rate") @db.Decimal(7, 4)
+  cgst          Decimal  @default(0) @db.Decimal(18, 2)
+  sgst          Decimal  @default(0) @db.Decimal(18, 2)
+  igst          Decimal  @default(0) @db.Decimal(18, 2)
+  cess          Decimal  @default(0) @db.Decimal(18, 2)
+
+  tenant      Tenant           @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  selfInvoice SelfInvoice      @relation("self_invoice_line_self_invoice_id", fields: [tenantId, selfInvoiceId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  billLine    SupplierBillLine @relation("self_invoice_line_bill_line_id", fields: [tenantId, billLineId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, selfInvoiceId, lineNo])
+  @@map("self_invoice_line")
 }

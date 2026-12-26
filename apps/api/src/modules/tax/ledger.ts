@@ -69,7 +69,7 @@ export async function cancelOutput({ tx, tenantId, actor }: Ctx, sourceId: strin
 }
 
 export interface InputDocument {
-  type: 'supplier_bill' | 'purchase_return' | 'stock_transfer';
+  type: 'supplier_bill' | 'purchase_return' | 'supplier_credit' | 'stock_transfer';
   id: string;
   /** The GSTIN that takes the credit. Empty: the main one. */
   gstRegistrationId: string | null;

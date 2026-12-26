@@ -4,8 +4,8 @@ import { AppError, notFound } from '../../kernel/errors.ts';
 import { barcodeSvg, labelFile } from '../../kernel/labels.ts';
 import { pdfOf } from '../../kernel/pdf.ts';
 import { getPickList } from './picking.ts';
-import { escape, printDay } from './print-html.ts';
-import { type PrintLanguage, WORDS } from './print-words.ts';
+import { escapeHtml as escape, printDay } from '../../kernel/show.ts';
+import { type PrintLanguage, WORDS } from '../../kernel/print-words.ts';
 
 /** Paper for the warehouse: the pick list itself, a slip for each customer, and a label for each box. No prices. */
 

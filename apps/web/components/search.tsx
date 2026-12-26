@@ -200,6 +200,8 @@ const PAGE: Record<Result['kind'], string> = {
   goods_receipt: 'goods-receipts',
   supplier_bill: 'bills',
   purchase_return: 'purchase-returns',
+  supplier_credit: 'supplier-credits',
+  self_invoice: 'self-invoices',
   pick_list: 'picking',
   production_order: 'production-orders',
   production_entry: 'make',

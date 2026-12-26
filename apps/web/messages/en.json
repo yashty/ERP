@@ -156,7 +156,12 @@
     "sign_up_closed": "New companies are not open to everyone yet. Ask the owner of your company for an invitation.",
     "quote_expired": "This quote is no longer valid. Ask the supplier for a new one.",
     "sent_today": "This was already sent to the supplier today.",
-    "no_supplier_email": "This supplier has no email. Add it in the supplier’s form."
+    "no_supplier_email": "This supplier has no email. Add it in the supplier’s form.",
+    "duplicate_credit": "This credit note of this supplier is already entered.",
+    "invoice_is_here": "This invoice is in the app. Open it and make the return from there.",
+    "invoice_not_found": "Your books had started by that date, so the invoice should be in the app. Check the number and date, or make the return without GST.",
+    "self_invoice_unconfirmed": "The GST rules in use do not cover self-invoices yet. Your CA must confirm them first.",
+    "self_invoice_not_needed": "This bill does not need a self-invoice, or already has one."
   },
   "auth": {
     "password": "Password",
@@ -285,7 +290,9 @@
     "payroll": "Pay runs",
     "payrollDues": "PF, ESI and tax dues",
     "requisitions": "Requisitions",
-    "rfqs": "Quote requests"
+    "rfqs": "Quote requests",
+    "supplierCredits": "Credits from suppliers",
+    "selfInvoices": "Self-invoices"
   },
   "roles": {
     "owner": "Owner",
@@ -361,7 +368,9 @@
       "pay_run": "Pay run",
       "staff_payment": "Payment for staff",
       "purchase_requisition": "Requisition",
-      "rfq": "Quote request"
+      "rfq": "Quote request",
+      "supplier_credit": "Credit from supplier",
+      "self_invoice": "Self-invoice"
     }
   },
   "audit": {
@@ -522,7 +531,11 @@
       "joined_on": "Joined on",
       "left_on": "Last working day",
       "from_month": "From the month",
-      "hidden_changes": "Also changed (not shown here)"
+      "hidden_changes": "Also changed (not shown here)",
+      "credit_date": "Date",
+      "supplier_date": "Date of the supplier's note",
+      "old_invoice_number": "Old invoice number",
+      "old_invoice_date": "Old invoice date"
     },
     "values": {
       "yes": "Yes",
@@ -637,7 +650,9 @@
       "purchase_requisition": "Requisition",
       "rfq": "Quote request",
       "rfq_supplier": "Supplier asked for a quote",
-      "supplier_quote": "Supplier quote"
+      "supplier_quote": "Supplier quote",
+      "supplier_credit": "credit from a supplier",
+      "self_invoice": "self-invoice"
     },
     "system": "The system"
   },
@@ -828,7 +843,11 @@
     "paymentTerms": "Payment terms",
     "freight": "Freight (₹)",
     "quoteNumber": "Their quote number",
-    "yourQuoteNumber": "Your quote number"
+    "yourQuoteNumber": "Your quote number",
+    "creditNoteNumber": "Their credit note number",
+    "creditNoteDate": "Date on it",
+    "oldInvoiceNumber": "Old invoice number",
+    "oldInvoiceDate": "Old invoice date"
   },
   "hints": {
     "name": "Enter a name of 2 to 200 letters.",
@@ -1017,7 +1036,11 @@
     "paymentTerms": "At most 200 characters.",
     "freight": "An amount, such as 250.00.",
     "quoteNumber": "At most 50 characters.",
-    "yourQuoteNumber": "At most 50 characters."
+    "yourQuoteNumber": "At most 50 characters.",
+    "creditNoteNumber": "Enter the number of the supplier's credit note. GST can change only with it.",
+    "creditNoteDate": "Enter the date on the credit note, not after this entry.",
+    "oldInvoiceNumber": "Enter the number of the old invoice, or untick GST.",
+    "oldInvoiceDate": "Enter the date on the old invoice, with its number."
   },
   "masters": {
     "search": "Search",
@@ -1247,7 +1270,15 @@
     "writeOffHelp": "Use this when a customer will not pay. The amount becomes an expense.",
     "unpaid": "Unpaid bills and advances",
     "left": "Left",
-    "done": "Done."
+    "done": "Done.",
+    "writeBack": "Write back",
+    "writeBackHelp": "Use this for old dues that the supplier will never ask for. The amount becomes income. If you took GST credit on the bill, ask your CA first: credit on a bill not paid within 180 days may have to go back.",
+    "setOff": "Set off dues",
+    "setOffHelp": "They owe you and you owe them. This clears one with the other. No money moves, and GST does not change. Agree on it with them in writing.",
+    "theyOwe": "They owe you",
+    "weOwe": "You owe them",
+    "setOffAmount": "₹{amount} is cleared on both sides.",
+    "setOffDiffers": "Both sides must be equal. Now it is ₹{theirs} and ₹{ours}."
   },
   "bank": {
     "account": "Bank account",
@@ -1304,7 +1335,9 @@
       "stock_transfer": "Goods to own branch",
       "production": "Production",
       "pay_run": "Salaries",
-      "staff_payment": "Payment for staff"
+      "staff_payment": "Payment for staff",
+      "set_off": "Dues set off",
+      "supplier_credit": "Credit from supplier"
     }
   },
   "reports": {
@@ -1423,7 +1456,9 @@
       "production_entry": "Production order with a loss",
       "pay_run": "Pay run",
       "staff_payment": "Payment for staff",
-      "purchase_requisition": "Requisition"
+      "purchase_requisition": "Requisition",
+      "old_return": "Return without an invoice",
+      "set_off": "Dues set off"
     },
     "reasons": {
       "payment_amount": "Large payment",
@@ -1436,7 +1471,8 @@
       "stock_adjustment": "Large stock correction",
       "credit_limit": "Over the credit limit, or old bills unpaid",
       "discount": "Large discount",
-      "credit_note": "Large credit note"
+      "credit_note": "Large credit note",
+      "return_without_invoice": "No invoice in the app"
     }
   },
   "limits": {
@@ -1457,7 +1493,8 @@
       "stock_adjustment": "Stock corrections",
       "credit_limit": "Sales over a customer's credit",
       "discount": "Discounts in % of the usual price",
-      "credit_note": "Credit notes"
+      "credit_note": "Credit notes",
+      "return_without_invoice": "Returns without an invoice"
     },
     "abovePercent": "Above {percent}%"
   },
@@ -1618,7 +1655,8 @@
       "credit_note": "Returned by customer",
       "production": "Production",
       "job_work_challan": "Sent for job work",
-      "job_work_return": "Back from job work"
+      "job_work_return": "Back from job work",
+      "supplier_credit": "Price lowered by supplier"
     },
     "cancelled": "cancelled",
     "days": "Expiring within",
@@ -1982,7 +2020,8 @@
     "lowStock": "{count, plural, one {# item to order} other {# items to order}}",
     "chequesToDeposit": "{count, plural, one {# cheque to deposit} other {# cheques to deposit}}",
     "chequesFalling": "{count, plural, one {# cheque you gave can reach your bank within a week} other {# cheques you gave can reach your bank within a week}}",
-    "jobWorkFalling": "{count, plural, one {Goods with a job worker: # line is late or due back soon} other {Goods with job workers: # lines are late or due back soon}}"
+    "jobWorkFalling": "{count, plural, one {Goods with a job worker: # line is late or due back soon} other {Goods with job workers: # lines are late or due back soon}}",
+    "selfInvoicesDue": "{count, plural, one {# purchase needs a self-invoice} other {# purchases need a self-invoice}}"
   },
   "start": {
     "title": "Get started",
@@ -3018,5 +3057,51 @@
     "again": "You sent a quote before. Sending again replaces it.",
     "badLink": "This link does not take quotes any more. Please ask the buyer for a new one.",
     "help": "Leave the price empty for an item you cannot supply."
+  },
+  "oldReturn": {
+    "add": "Return without an invoice",
+    "help": "Use this for goods you sold before you started with this app, or when nobody knows the invoice. If the invoice is in the app, open it and make the return there. The customer gets a credit note, and the amount becomes an advance.",
+    "oldInvoice": "The old invoice, if known",
+    "oldInvoiceHelp": "Without its number and date the GST cannot be lowered.",
+    "withGst": "Lower the GST too",
+    "stateHelp": "The place of supply on the old invoice. Leave it empty for the customer’s own state. Copy the GST rates from that invoice.",
+    "costHelp": "Cost per unit is what the goods are worth to you now. Leave it empty to use the average cost in stock.",
+    "beforeGst": "Total before GST ₹{amount}",
+    "unknown": "No invoice was found for this."
+  },
+  "supplierCredits": {
+    "add": "Price or discount changed",
+    "addGeneral": "Add a discount or scheme",
+    "empty": "When a supplier lowers a price or gives money for a scheme, record it here. For a price difference, open the bill.",
+    "generalHelp": "For money that belongs to no single bill, such as a discount for the year. For one bill, open the bill instead.",
+    "general": "For purchases in general.",
+    "reasons": {
+      "price": "Price was too high",
+      "discount": "Discount after the purchase",
+      "scheme": "Scheme or target money"
+    },
+    "reasonHelp": {
+      "price": "Lowers what the goods cost you. For goods already sold, the profit goes up.",
+      "discount": "Is counted as income. The cost of the goods stays.",
+      "scheme": "Is counted as income. If the supplier pays you for a service, such as display space, make an invoice instead."
+    },
+    "theirNote": "The supplier's credit note",
+    "theirNoteHelp": "Copy the GST from their credit note. Your GST credit goes down by the same amount. Without GST on it, leave these boxes empty.",
+    "creditTaken": "We took GST credit on these purchases",
+    "theirs": "Their credit note {number} of {date}.",
+    "noNote": "No credit note from the supplier yet. Print this and ask for one."
+  },
+  "selfInvoices": {
+    "help": "When you buy from someone without a GSTIN and you pay the GST yourself (reverse charge), you must also make the invoice.",
+    "empty": "No self-invoices yet.",
+    "due": "Still to make",
+    "until": "Make it by {date}",
+    "late": "Was due by {date}",
+    "unconfirmed": "Waits for GST rules confirmed by your CA",
+    "make": "Make the invoice",
+    "makeFor": "Make the invoice for {name}, {bill}",
+    "gst": "GST ₹{amount}",
+    "amounts": "₹{taxable} before GST, and GST of ₹{gst} from the bill.",
+    "needsEInvoice": "If your turnover is over ₹5 crore, this invoice also needs an e-invoice number (IRN). This app does not send it yet. Make it on the e-invoice portal."
   }
 }

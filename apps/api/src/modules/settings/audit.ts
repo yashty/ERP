@@ -104,6 +104,8 @@ export async function listAuditEvents(
       case 'goods_receipt':
       case 'supplier_bill':
       case 'purchase_return':
+      case 'supplier_credit':
+      case 'self_invoice':
       case 'order_link':
       case 'party_bank':
       case 'money_voucher':

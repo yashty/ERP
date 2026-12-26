@@ -3,6 +3,7 @@ import {
   Money,
   type OpenItem,
   type OpenItemSide,
+  type setOffSchema,
   type Voucher,
   type VoucherInput,
   type VoucherKind,
@@ -11,11 +12,13 @@ import {
 import { v7 as uuidv7 } from 'uuid';
 import type { z } from 'zod';
 import { defineCommand } from '../../kernel/approvals.ts';
-import { notFound } from '../../kernel/errors.ts';
+import { AppError, notFound } from '../../kernel/errors.ts';
 import { issueNumber } from '../../kernel/numbering.ts';
 import { matchLines } from './bank.ts';
 import { readCheque, useCheque } from './cheques.ts';
+import type { PaperReader } from '../../kernel/share-links.ts';
 import { type Ctx, invalid, need, toDate } from '../../kernel/context.ts';
+import { ensureAccounts } from './accounts.ts';
 import { outstanding, type Outstanding, type PostLine, postJournal, ROLE_OF_SIDE } from './ledger.ts';
 
 const PAGE = 50;
@@ -180,15 +183,16 @@ export const voucherCommands = {
 };
 
 export async function listVouchers(
-  ctx: Ctx,
-  query: { kind: VoucherKind; q: string; after?: string | undefined },
+  ctx: PaperReader,
+  query: { kind: VoucherKind; q: string; after?: string | undefined; id?: string },
 ): Promise<{ items: Voucher[]; nextAfter: string | null }> {
-  need(ctx, query.kind === 'receipt' ? 'receipts.view' : 'payments.view');
+  if (!ctx.permissions.has(query.kind === 'receipt' ? 'receipts.view' : 'payments.view')) throw new AppError('forbidden', 'Your role does not allow this');
+  const id = query.id ?? null;
   const skip = Number(query.after ?? 0);
   const like = `%${query.q.replaceAll(/[\\%_]/g, String.raw`\$&`)}%`;
   const items = await ctx.tx.$queryRaw<Voucher[]>`
     SELECT v.id, j.id AS "journalId", v.kind, n.formatted AS number, v.voucher_date::text AS date,
-      m.name AS "moneyAccount", coalesce(p.name, o.name) AS name, v.party_id AS "partyId", v.mode, v.reference,
+      m.name AS "moneyAccount", coalesce(p.name, o.name) AS name, v.party_id AS "partyId", p.phone, v.mode, v.reference,
       v.amount::text, v.discount::text, v.tds::text, v.narration,
       EXISTS (SELECT 1 FROM journal r WHERE r.tenant_id = v.tenant_id AND r.reverses_id = j.id) AS cancelled,
       (SELECT coalesce(jsonb_agg(jsonb_build_object('reference', coalesce(i.reference, bn.formatted),
@@ -205,7 +209,7 @@ export async function listVouchers(
     LEFT JOIN account o ON o.tenant_id = v.tenant_id AND o.id = v.other_account_id
     LEFT JOIN party p ON p.tenant_id = v.tenant_id AND p.id = v.party_id
     LEFT JOIN document_number n ON n.tenant_id = v.tenant_id AND n.document_id = v.id
-    WHERE v.tenant_id = ${ctx.tenantId}::uuid AND v.kind = ${query.kind}
+    WHERE v.tenant_id = ${ctx.tenantId}::uuid AND v.kind = ${query.kind} AND (${id}::uuid IS NULL OR v.id = ${id}::uuid)
       AND (${query.q} = '' OR coalesce(p.name, o.name) ILIKE ${like} OR n.formatted ILIKE ${like}
         OR v.reference ILIKE ${like})
     ORDER BY v.voucher_date DESC, v.id DESC LIMIT ${PAGE + 1} OFFSET ${skip}`;
@@ -245,33 +249,67 @@ export async function allocateAdvance(ctx: Ctx, input: z.output<typeof allocateA
 type WriteOff = z.output<typeof writeOffSchema>;
 const totalOf = (input: WriteOff) => Money.sum(input.settlements.map((s) => Money.of(s.amount))).toString();
 
-/** A customer will not pay: the amount becomes an expense. */
+const LIABILITY_SIDES: readonly OpenItemSide[] = ['payable', 'customer_advance'];
+
+const partyName = async ({ tx, tenantId }: Ctx, id: string) => (await tx.party.findFirst({ where: { tenantId, id } }))?.name ?? null;
+
+/**
+ * Dues that nobody will pay. What a party owes us becomes an expense; what we owe them becomes income.
+ * One entry goes one way, so that a loss never hides behind a gain.
+ */
 export const writeOffCommand = defineCommand<WriteOff>({
   type: 'write_off',
   postPermission: () => 'journals.post',
   approvePermission: () => 'journals.approve',
   triggers: (input) => Promise.resolve([{ trigger: 'journal_amount' as const, amount: totalOf(input) }]),
-  summary: async (input, { tx, tenantId }) => ({
-    amount: totalOf(input),
-    date: input.date,
-    name: (await tx.party.findFirst({ where: { tenantId, id: input.partyId } }))?.name ?? null,
-    text: input.reason,
-  }),
+  summary: async (input, ctx) => ({ amount: totalOf(input), date: input.date, name: await partyName(ctx, input.partyId), text: input.reason }),
   post: async (input, ctx) => {
-    const bills = await readSettlements(ctx, input.settlements, {
-      partyId: input.partyId,
-      sides: ['receivable'],
-      date: input.date,
-    });
+    const { partyId, date } = input;
+    const items = await readSettlements(ctx, input.settlements, { partyId, sides: [...ASSET_SIDES, ...LIABILITY_SIDES], date });
+    const loss = items.every(({ item }) => ASSET_SIDES.includes(item.side));
+    if (!loss && items.some(({ item }) => ASSET_SIDES.includes(item.side))) {
+      throw invalid('settlements', 'Write off what they owe and what you owe in two entries');
+    }
+    const total = Money.of(totalOf(input));
+    if (!loss) await ensureAccounts(ctx, [{ role: 'dues_written_back', name: 'Old dues written back', category: 'other_income' }]);
     const id = uuidv7();
     await postJournal(ctx, {
-      date: input.date,
+      date,
       source: { type: 'write_off', id },
       narration: input.reason,
-      lines: [{ account: 'bad_debts', debit: Money.of(totalOf(input)) }, ...bills.map(clearing)],
-      settlements: bills.map(({ item, amount }) => ({ openItemId: item.id, amount })),
+      lines: [loss ? { account: 'bad_debts', debit: total } : { account: 'dues_written_back', credit: total }, ...items.map(clearing)],
+      settlements: items.map(({ item, amount }) => ({ openItemId: item.id, amount })),
     });
-    const { formatted } = await issueNumber(ctx.tx, ctx.tenantId, { type: 'journal', id, date: input.date });
+    const { formatted } = await issueNumber(ctx.tx, ctx.tenantId, { type: 'journal', id, date });
+    return { id, number: formatted };
+  },
+});
+
+type SetOff = z.output<typeof setOffSchema>;
+const sumOfSide = (side: SetOff['weOwe']) => Money.sum(side.map((s) => Money.of(s.amount))).toString();
+
+/** A party that buys from us and sells to us: one due clears the other, and no money moves. */
+export const setOffCommand = defineCommand<SetOff>({
+  type: 'set_off',
+  postPermission: () => 'journals.post',
+  approvePermission: () => 'journals.approve',
+  triggers: (input) => Promise.resolve([{ trigger: 'journal_amount' as const, amount: sumOfSide(input.weOwe) }]),
+  summary: async (input, ctx) => ({ amount: sumOfSide(input.weOwe), date: input.date, name: await partyName(ctx, input.partyId), text: input.reason }),
+  post: async (input, ctx) => {
+    const { partyId, date } = input;
+    const items = [
+      ...(await readSettlements(ctx, input.theyOwe, { partyId, sides: ASSET_SIDES, date })),
+      ...(await readSettlements(ctx, input.weOwe, { partyId, sides: LIABILITY_SIDES, date })),
+    ];
+    const id = uuidv7();
+    await postJournal(ctx, {
+      date,
+      source: { type: 'set_off', id },
+      narration: input.reason,
+      lines: items.map(clearing),
+      settlements: items.map(({ item, amount }) => ({ openItemId: item.id, amount })),
+    });
+    const { formatted } = await issueNumber(ctx.tx, ctx.tenantId, { type: 'journal', id, date });
     return { id, number: formatted };
   },
 });
