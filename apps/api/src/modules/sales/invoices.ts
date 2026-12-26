@@ -1,5 +1,4 @@
 import {
-  type CompanyDetails,
   decimal,
   type DocumentQuery,
   GST_PARTS,
@@ -15,7 +14,6 @@ import {
   type PrintAddress,
   type SalesInvoice,
   type StateCode,
-  stateOfGstin,
   type TaxParts,
   type TaxRate,
   type TaxRules,
@@ -25,13 +23,13 @@ import {
 import { v7 as uuidv7 } from 'uuid';
 import { defineCommand } from '../../kernel/approvals.ts';
 import { type Ctx, fromDate, invalid, toDate } from '../../kernel/context.ts';
-import type { Prisma, Tx } from '../../kernel/db.ts';
+import type { Prisma } from '../../kernel/db.ts';
 import { headOf, inLineUnit, listDocuments, lockDocument, money, plain, shareOf, sql } from '../../kernel/documents.ts';
 import { AppError, notFound } from '../../kernel/errors.ts';
 import { issueNumber } from '../../kernel/numbering.ts';
 import { outstanding, type PostLine, postJournalIfAny } from '../accounting/index.ts';
 import { chooseBatches, planStock, undoPosted } from '../inventory/index.ts';
-import { type ItemLine, readItemLines, readParty, readWarehouse, registrationOf, salePrices, salespersonFor, schemesFor } from '../masters/index.ts';
+import { addressLines, buyerAddress, type ItemLine, readItemLines, readParty, readWarehouse, registrationOf, salePrices, salespersonFor, schemesFor, sellerAddress } from '../masters/index.ts';
 import { assertNoEDocument, cancelOutput, type EDocumentPayload, queueEDocument, ratesOn, recordOutput, sellerOn } from '../tax/index.ts';
 import { batchesOf, checkOrdered, invoicedOfDeliveries } from './orders.ts';
 import { releasePicks } from './picking.ts';
@@ -40,29 +38,11 @@ import { creditProblems, getSalesSetting } from './terms.ts';
 
 type Decimal = ReturnType<typeof decimal>;
 type Party = Awaited<ReturnType<typeof readParty>>;
-type Address = Awaited<ReturnType<Tx['partyAddress']['findMany']>>[number];
 
 export const partsText = (tax: TaxParts) =>
   Object.fromEntries(GST_PARTS.map((part) => [part, tax[part].toString()])) as GstAmounts;
 export const sumParts = (all: readonly TaxParts[]) =>
   Object.fromEntries(GST_PARTS.map((part) => [part, Money.sum(all.map((tax) => tax[part]))])) as TaxParts;
-
-const linesOf = (a: { line1: string | null; line2: string | null; city: string | null; pincode: string | null }) =>
-  [a.line1, a.line2, [a.city, a.pincode].filter(Boolean).join(' ')].filter((line): line is string => !!line);
-export const sellerAddress = (company: CompanyDetails, name: string): PrintAddress => ({
-  name: company.legalName ?? name,
-  gstin: company.gstin,
-  lines: linesOf(company),
-  stateCode: company.stateCode,
-  phone: company.phone,
-});
-const buyerAddress = (party: Party, address: Address | undefined): PrintAddress => ({
-  name: party.name,
-  gstin: party.gstin,
-  lines: address ? linesOf(address) : [],
-  stateCode: (party.gstin ? stateOfGstin(party.gstin) : (address?.stateCode as StateCode | null | undefined)) ?? null,
-  phone: party.phone,
-});
 
 interface ReadLine {
   line: ItemLine;
@@ -113,7 +93,7 @@ async function readInvoice(ctx: Ctx, input: InvoiceInput): Promise<ReadInvoice> 
   const shipTo: PrintAddress | null = target && {
     name: input.sentToAnother ? target.label : party.name,
     gstin: null,
-    lines: linesOf(target),
+    lines: addressLines(target),
     stateCode: target.stateCode as StateCode | null,
     phone: null,
   };

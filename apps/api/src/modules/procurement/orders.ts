@@ -161,6 +161,7 @@ export async function getOrder(ctx: Ctx, id: string): Promise<PurchaseOrder> {
     state,
     partyId: row.partyId,
     party: row.party.name,
+    phone: row.party.phone,
     warehouseId: row.warehouseId,
     warehouse: row.warehouse.name,
     expectedDate: row.expectedDate ? fromDate(row.expectedDate) : null,

@@ -120,4 +120,5 @@ as root. [Backup](docs/backup.md).
 - [Privacy and retention](docs/privacy.md)
 - [Pilot plan](docs/pilot.md), [guide for the companies](docs/pilot/guide.md), [comparison file](docs/pilot/compare.xlsx)
 - [Compared with the market](docs/market-gaps.md)
+- [Business cycles: what is missing](docs/cycle-gaps.md)
 - [Architecture decisions](docs/adr/README.md)

@@ -20,6 +20,7 @@ import { useCompany } from './company.tsx';
 import { SelectField, TextField, useForm } from './form.tsx';
 import { JournalDialog } from './journal.tsx';
 import { AccountField, PartyField, type Picked } from './pickers.tsx';
+import { ShareButtons } from './sales.tsx';
 import { Dialog, Done, ErrorNote, Loading } from './ui.tsx';
 
 const TITLE = { receipt: 'nav.receipts', payment: 'nav.payments', contra: 'nav.transfers' } as const;
@@ -31,7 +32,7 @@ export function VoucherPage({ kind }: { kind: VoucherKind }) {
   const { path, can } = useCompany();
   const [q, setQ] = useState('');
   const [adding, setAdding] = useState(false);
-  const [open, setOpen] = useState<string>();
+  const [open, setOpen] = useState<Voucher>();
   const [message, setMessage] = useState<string>();
   const list = usePages<Voucher>(`${path}/vouchers?${new URLSearchParams({ kind, q })}`);
   const mayAdd = kind === 'receipt' ? can('receipts.create') || can('receipts.post') : can('payments.post');
@@ -66,7 +67,7 @@ export function VoucherPage({ kind }: { kind: VoucherKind }) {
               {list.items.map((row) => (
                 <tr key={row.id}>
                   <td>
-                    <button type="button" className="link" onClick={() => setOpen(row.journalId)}>
+                    <button type="button" className="link" onClick={() => setOpen(row)}>
                       {row.number}
                     </button>
                     {row.cancelled ? <span className="tag">{t('money.cancelled')}</span> : null}
@@ -105,13 +106,15 @@ export function VoucherPage({ kind }: { kind: VoucherKind }) {
       ) : null}
       {open ? (
         <JournalDialog
-          id={open}
+          id={open.journalId}
           onClose={() => setOpen(undefined)}
           onChanged={() => {
             setOpen(undefined);
             list.reload();
           }}
-        />
+        >
+          {kind === 'contra' ? null : <ShareButtons resource="vouchers" mayShare={!open.cancelled && mayAdd} document={open} />}
+        </JournalDialog>
       ) : null}
     </>
   );

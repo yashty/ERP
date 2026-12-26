@@ -4,8 +4,9 @@ import { AppError } from '../../kernel/errors.ts';
 import { issueNumber } from '../../kernel/numbering.ts';
 import { type PostLine, postJournalIfAny, reverseJournal } from '../accounting/index.ts';
 import { onBranchSupply } from '../inventory/index.ts';
+import { sellerAddress } from '../masters/index.ts';
 import { assertNoEDocument, cancelInput, cancelOutput, queueEDocument, ratesOn, recordInput, recordOutput, sellerOn } from '../tax/index.ts';
-import { partsText, sellerAddress, sumParts, unitCodes } from './invoices.ts';
+import { partsText, sumParts, unitCodes } from './invoices.ts';
 import { getSalesSetting } from './terms.ts';
 
 /**

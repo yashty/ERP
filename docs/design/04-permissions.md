@@ -108,3 +108,11 @@ admin console.
 Support access is granted by the tenant's Owner for a set time (24 hours by
 default), is read-only, can be withdrawn at any time, and appears in the tenant's
 own audit log.
+
+## Added with ADR 36
+
+- **Credits from suppliers and self-invoices** follow the rights for supplier bills: seeing needs `bills.view`, making and cancelling `bills.post`.
+- **Set-off and writing back** need `journals.post`, and above the limit for journals a second person with `journals.approve`.
+- **A return without an invoice** needs `credit_notes.create`. It always waits for a second person with `credit_notes.approve`, if there is one.
+- **Sending an order or debit note to a supplier** needs the right to make it, and the right to see costs, because the paper shows prices.
+- **Receipts and payment slips** open with `receipts.view` or `payments.view`, each for its own kind.

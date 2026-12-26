@@ -42,6 +42,8 @@ import {
   supplierBankSchema,
   trialBalanceSchema,
   updateAccountSchema,
+  setOffSchema,
+  shareLinkSchema,
   voucherPageSchema,
   voucherQuerySchema,
   writeOffSchema,
@@ -49,6 +51,8 @@ import {
 import { z } from 'zod';
 import { submit } from '../../kernel/approvals.ts';
 import { companyRoute, downloadSchema, handshakeRoute, type RouteInfo, webhookRoute } from '../../kernel/http.ts';
+import { printQuerySchema } from '../../kernel/print-words.ts';
+import { createShareLink } from '../../kernel/share-links.ts';
 import { loadPermissions } from '../identity/index.ts';
 import { XLSX } from '../masters/index.ts';
 import { createAccount, listAccounts, updateAccount } from './accounts.ts';
@@ -61,7 +65,8 @@ import { dues, exportDues, exportLedger, exportTrialBalance, ledger, trialBalanc
 import { confirmWhatsapp, getReminderSetting, listReminders, receiveWhatsapp, remindNow, saveReminderSetting } from './reminders.ts';
 import { balanceSheet, exportBalanceSheet, exportProfitAndLoss, profitAndLoss } from './statements.ts';
 import { changeSupplierBank, getSupplierBank } from './supplier-bank.ts';
-import { allocateAdvance, listOpenItems, listVouchers, voucherCommands, writeOffCommand } from './vouchers.ts';
+import { needToShare, printedVoucher } from './voucher-print.ts';
+import { allocateAdvance, listOpenItems, listVouchers, setOffCommand, voucherCommands, writeOffCommand } from './vouchers.ts';
 
 const C = '/companies/{companyId}';
 const done = z.object({ ok: z.literal(true) });
@@ -302,6 +307,41 @@ export const accountingRoutes: RouteInfo[] = [
   }),
   companyRoute(loadPermissions, {
     method: 'get',
+    path: `${C}/vouchers/{voucherId}/pdf`,
+    summary: 'Receipt or payment slip as PDF',
+    permission: ['receipts.view', 'payments.view'],
+    params: z.object({ voucherId: z.uuid() }),
+    query: printQuerySchema,
+    response: downloadSchema,
+    download: { contentType: 'application/pdf' },
+    handler: ({ params, query, ...ctx }) => printedVoucher(ctx, params.voucherId, query.language),
+  }),
+  companyRoute(loadPermissions, {
+    method: 'post',
+    path: `${C}/vouchers/{voucherId}/link`,
+    summary: 'A link for the customer or supplier',
+    whenUnpaid: true,
+    permission: ['receipts.create', 'receipts.post', 'payments.post'],
+    params: z.object({ voucherId: z.uuid() }),
+    response: shareLinkSchema,
+    status: 201,
+    handler: async ({ params, ...ctx }) => {
+      await needToShare(ctx, params.voucherId);
+      return createShareLink(ctx, 'money_voucher', { id: params.voucherId });
+    },
+  }),
+  companyRoute(loadPermissions, {
+    method: 'post',
+    path: `${C}/set-offs`,
+    summary: 'Set what a party owes us against what we owe them',
+    permission: 'journals.post',
+    body: setOffSchema,
+    response: postResultSchema,
+    status: 201,
+    handler: ({ body, ...ctx }) => submit(setOffCommand, body, ctx),
+  }),
+  companyRoute(loadPermissions, {
+    method: 'get',
     path: `${C}/cheques`,
     summary: 'Post-dated cheques received or given, by date',
     permission: ['receipts.view', 'payments.view'],
@@ -347,7 +387,7 @@ export const accountingRoutes: RouteInfo[] = [
   companyRoute(loadPermissions, {
     method: 'post',
     path: `${C}/write-offs`,
-    summary: 'Write off what a customer will not pay',
+    summary: 'Write off what a customer will not pay, or write back what we no longer owe',
     permission: 'journals.post',
     body: writeOffSchema,
     response: postResultSchema,

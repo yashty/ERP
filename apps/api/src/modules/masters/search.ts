@@ -18,6 +18,8 @@ const SEES: Record<(typeof FOUND_DOCUMENTS)[number], Permission> = {
   goods_receipt: 'goods_receipts.view',
   supplier_bill: 'bills.view',
   purchase_return: 'purchase_returns.view',
+  supplier_credit: 'bills.view',
+  self_invoice: 'bills.view',
   pick_list: 'picking.view',
   production_order: 'production.view',
   job_work_challan: 'production.view',

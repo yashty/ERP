@@ -6,6 +6,7 @@ import { useCompany } from '../../../../components/company.tsx';
 import { DocumentDialog, DocumentPage, LinesTable, Totals } from '../../../../components/documents.tsx';
 import { type DraftItem, draftsFrom } from '../../../../components/item-lines.tsx';
 import { OrderDialog, ReceiptDialog } from '../../../../components/purchases.tsx';
+import { ShareButtons } from '../../../../components/sales.tsx';
 import { ErrorNote } from '../../../../components/ui.tsx';
 import { type ApiError, toApiError } from '../../../../lib/api.ts';
 import { rupees, useFormat } from '../../../../lib/format.ts';
@@ -96,6 +97,7 @@ function Order({ id, onClose, onDone }: ViewProps) {
                   {t('purchases.receive')}
                 </button>
               ) : null}
+              <ShareButtons resource="purchase-orders" mayShare={order.state !== 'cancelled' && order.total !== null && can('purchase_orders.post')} document={order} />
               {can('purchase_orders.post') ? (
                 <button type="button" onClick={() => void open('copy', order)}>
                   {t('documents.copy')}

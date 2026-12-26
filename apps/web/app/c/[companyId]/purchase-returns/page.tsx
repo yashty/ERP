@@ -3,6 +3,7 @@ import type { PurchaseReturn } from '@erp/shared';
 import { useTranslations } from 'next-intl';
 import { useCompany } from '../../../../components/company.tsx';
 import { CancelDocument, DocumentDialog, DocumentPage, ItemName, LinesTable, Totals } from '../../../../components/documents.tsx';
+import { ShareButtons } from '../../../../components/sales.tsx';
 import { rupees } from '../../../../lib/format.ts';
 
 export default function PurchaseReturnsPage() {
@@ -44,11 +45,12 @@ function Return({ id, onClose, onDone }: { id: string; onClose: () => void; onDo
               ]}
             />
           )}
-          {row.state === 'posted' && can('purchase_returns.post') ? (
-            <div className="row">
+          <div className="row">
+            <ShareButtons resource="purchase-returns" mayShare={row.state === 'posted' && row.total !== null && can('purchase_returns.post')} document={row} />
+            {row.state === 'posted' && can('purchase_returns.post') ? (
               <CancelDocument path={`purchase-returns/${id}`} number={row.number} from={row.date} onDone={onDone} />
-            </div>
-          ) : null}
+            ) : null}
+          </div>
         </>
       )}
     </DocumentDialog>

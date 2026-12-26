@@ -9,6 +9,7 @@ import {
   Money,
   type PurchaseReturn,
   type PurchaseReturnInput,
+  type TaxParts,
   type UnbilledWork,
 } from '@erp/shared';
 import { v7 as uuidv7 } from 'uuid';
@@ -28,7 +29,7 @@ import { usedOfReceipts } from './orders.ts';
 type Decimal = ReturnType<typeof decimal>;
 
 /** Divides an amount over lines by their value. The last line takes the rounding. */
-function spread(amount: Money, weights: readonly Money[]): Money[] {
+export function spread(amount: Money, weights: readonly Money[]): Money[] {
   const total = Money.sum(weights);
   let left = amount;
   return weights.map((weight, index) => {
@@ -437,7 +438,7 @@ export async function cancelBill(ctx: Ctx, id: string, input: { date: string; re
 }
 
 /** What is still to pay on a bill. */
-async function openItemOf(ctx: Ctx, billId: string) {
+export async function openItemOf(ctx: Ctx, billId: string) {
   const { tx, tenantId } = ctx;
   const row = await tx.openItem.findFirst({
     where: { tenantId, side: 'payable', journal: { sourceType: 'supplier_bill', sourceId: billId, reversesId: null } },
@@ -462,7 +463,7 @@ export const listBills = (ctx: Ctx, query: DocumentQuery) =>
   );
 
 /** What earlier returns took of each billed line. */
-async function returnedOfBill({ tx, tenantId }: Ctx, billId: string) {
+export async function returnedOfBill({ tx, tenantId }: Ctx, billId: string) {
   const rows = await tx.purchaseReturnLine.findMany({
     where: { tenantId, return: { billId, isCancelled: false } },
   });
@@ -477,6 +478,28 @@ async function returnedOfBill({ tx, tenantId }: Ctx, billId: string) {
   return map;
 }
 
+/** What the supplier took off each billed line for its price. */
+export async function creditedOfBill({ tx, tenantId }: Ctx, billId: string): Promise<Map<string, Money>> {
+  const rows = await tx.supplierCreditLine.findMany({ where: { tenantId, credit: { billId, isCancelled: false } } });
+  const map = new Map<string, Money>();
+  for (const row of rows) map.set(row.billLineId, (map.get(row.billLineId) ?? Money.ZERO).plus(money(row.amount)));
+  return map;
+}
+
+/** GST and value that returns and credits already took from a bill. */
+export async function gstUsedOfBill({ tx, tenantId }: Ctx, billId: string) {
+  const where = { tenantId, billId, isCancelled: false };
+  const credits = await tx.supplierCredit.findMany({ where });
+  const rows = [...(await tx.purchaseReturn.findMany({ where })), ...credits];
+  return {
+    /** Taken off the bill as a whole, and off the price of its lines. */
+    discounts: Money.sum(credits.filter((row) => row.reason !== 'price').map((row) => money(row.goodsTotal))),
+    prices: Money.sum(credits.filter((row) => row.reason === 'price').map((row) => money(row.goodsTotal))),
+    value: Money.sum(rows.map((row) => money(row.goodsTotal))),
+    tax: Object.fromEntries(GST_PARTS.map((part) => [part, Money.sum(rows.map((row) => money(row[part])))])) as TaxParts,
+  };
+}
+
 export async function getBill(ctx: Ctx, id: string): Promise<Bill> {
   const { tx, tenantId } = ctx;
   const row = await tx.supplierBill.findUnique({
@@ -489,6 +512,7 @@ export async function getBill(ctx: Ctx, id: string): Promise<Bill> {
   if (!row) throw notFound();
   const due = await openItemOf(ctx, id);
   const returned = await returnedOfBill(ctx, id);
+  const credited = await creditedOfBill(ctx, id);
   const toPay = row.isCancelled ? Money.ZERO : (due?.outstanding ?? Money.ZERO);
   return {
     ...(await headOf(ctx, row)),
@@ -528,6 +552,7 @@ export async function getBill(ctx: Ctx, id: string): Promise<Bill> {
               unitQuantity: line.unitQuantity,
             })
           : null,
+      creditable: money(line.amount).minus(returned.get(line.id)?.value ?? Money.ZERO).minus(credited.get(line.id) ?? Money.ZERO).toString(),
       batch: line.batch?.batchNumber ?? null,
       price: line.price ? plain(line.price) : null,
       discount: plain(line.discount),
@@ -550,6 +575,12 @@ interface Returnable {
   quantity: Decimal;
   value: Money;
   used: { quantity: Decimal; value: Money };
+}
+/** The price of a part. A credit after an earlier return can leave less than the usual share. */
+function backValue(source: Returnable, quantity: Decimal): Money {
+  const left = source.value.minus(source.used.value);
+  const share = shareOf(source, source.used, quantity);
+  return share.compare(left) > 0 ? left : share;
 }
 const NOTHING = { quantity: decimal('0'), value: Money.ZERO };
 
@@ -585,6 +616,8 @@ export async function createReturn(ctx: Ctx, input: PurchaseReturnInput): Promis
   }
   let creditAllowed = false;
   let reverseCharge = false;
+  /** What returns may still take from the bill, before GST. */
+  let most: Money | null = null;
   const gst = Money.sum(GST_PARTS.map((part) => Money.of(input[part])));
   if (billId) {
     await lockDocument(ctx, 'supplier_bill', billId);
@@ -597,6 +630,13 @@ export async function createReturn(ctx: Ctx, input: PurchaseReturnInput): Promis
     ({ partyId, creditAllowed, reverseCharge } = bill);
     earliest = fromDate(bill.postingDate);
     const taken = await returnedOfBill(ctx, billId);
+    const credited = await creditedOfBill(ctx, billId);
+    const used = await gstUsedOfBill(ctx, billId);
+    const billed = money(bill.goodsTotal).plus(money(bill.charges));
+    most = billed.minus(used.value);
+    // A discount on the whole bill was given for the goods that come back too.
+    const charged = decimal(billed.minus(used.prices).toString());
+    const share = charged.isZero() ? decimal('0') : charged.minus(used.discounts.toString()).dividedBy(charged);
     for (const line of bill.supplierBillLine_bill) {
       const warehouseId = line.receiptLine?.receipt.warehouseId ?? bill.warehouseId;
       // Work cannot be sent back.
@@ -610,13 +650,13 @@ export async function createReturn(ctx: Ctx, input: PurchaseReturnInput): Promis
         warehouseId,
         unitQuantity: line.unitQuantity,
         quantity: decimal(plain(line.quantity)),
-        value: money(line.amount),
+        // The supplier gives back what is still charged for the goods.
+        value: Money.round(decimal(money(line.amount).minus(credited.get(line.id) ?? Money.ZERO).toString()).times(share)),
         used: taken.get(line.id) ?? NOTHING,
       });
     }
-    const earlier = await tx.purchaseReturn.findMany({ where: { tenantId, billId, isCancelled: false } });
     for (const part of GST_PARTS) {
-      const sofar = Money.sum(earlier.map((row) => money(row[part]))).plus(Money.of(input[part]));
+      const sofar = used.tax[part].plus(Money.of(input[part]));
       if (sofar.compare(money(bill[part])) > 0) throw invalid(part, 'More than the GST on the bill');
     }
   } else if (!gst.isZero()) throw invalid('cgst', 'GST comes with a bill');
@@ -633,9 +673,14 @@ export async function createReturn(ctx: Ctx, input: PurchaseReturnInput): Promis
       const line = { quantity: source.quantity, unitQuantity: source.unitQuantity };
       throw new AppError('quantity_left', 'More than can go back', [{ path: source.name, message: inLineUnit(left, line) }]);
     }
+    let amount = backValue(source, quantity);
+    if (most) {
+      if (amount.compare(most) > 0) amount = most;
+      most = most.minus(amount);
+    }
     return {
       source,
-      amount: shareOf(source, source.used, quantity),
+      amount,
       row: {
         id: uuidv7(),
         tenantId,
@@ -784,6 +829,7 @@ export async function getReturn(ctx: Ctx, id: string): Promise<PurchaseReturn> {
     state: row.isCancelled ? 'cancelled' : 'posted',
     partyId: row.partyId,
     party: row.party.name,
+    phone: row.party.phone,
     against: source?.formatted ?? null,
     cgst: row.cgst.toFixed(2),
     sgst: row.sgst.toFixed(2),

@@ -49,6 +49,13 @@ what remains, and the first period cannot be closed until it is zero.
 | P14 | Advance set against a bill | Trade payables | Advances to suppliers | none |
 | P15 | Income-tax TDS on purchase, where it applies | Trade payables | TDS payable | none |
 | P16 | GSTR-2B line matched and accepted | GST credit available | GST credit awaiting 2B | none |
+| P17 | Supplier lowers a price, no goods go back | Trade payables | Inventory for the share still in stock, Purchase price difference for the rest; GST credit awaiting 2B, if their note has GST | value only |
+| P18 | Discount or scheme money from a supplier | Trade payables, or Advances to suppliers when no bill is open | Discount received; GST credit awaiting 2B, if their note has GST | none |
+| P19 | Old due to a supplier written back | Trade payables or Advances from customers | Old dues written back | none |
+| P20 | Set-off of a party that buys and sells | Trade payables or Advances from customers | Trade receivables or Advances to suppliers | none |
+
+Our own invoice for a purchase under reverse charge posts nothing, because P9 did. **For the CA:** should scheme money
+(P18) lower the cost of the goods instead of being income?
 
 P6 and P7: charges on goods that are already sold go to Purchase price
 difference, as in P4.
@@ -76,6 +83,8 @@ difference, as in P4.
 | S14 | Cheque bounced | Trade receivables (invoice reopens). Bank charges are entered separately | Bank | none |
 | S15 | Bad debt written off | Bad debts | Trade receivables | none |
 | S16 | TDS deducted by customer | TDS receivable | Trade receivables | none |
+| S17 | Return without one of our invoices | Sales returns; Output GST, only with the old invoice | Advances from customers | |
+| | and, for goods put back in stock | Inventory at today's average or a typed cost | Cost of goods sold | + quantity |
 
 S16 is entered with the receipt. A **price cut** (S8) always goes to Sales returns.
 

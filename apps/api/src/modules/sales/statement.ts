@@ -4,8 +4,8 @@ import { AppError, notFound } from '../../kernel/errors.ts';
 import { pdfOf } from '../../kernel/pdf.ts';
 import { ledger } from '../accounting/index.ts';
 import { getCompanyDetails } from '../masters/index.ts';
-import { escape, printDay, showAmount } from './print-html.ts';
-import { type PrintLanguage, type PrintWords, WORDS } from './print-words.ts';
+import { escapeHtml as escape, printDay, showAmount } from '../../kernel/show.ts';
+import { type PrintLanguage, type PrintWords, WORDS } from '../../kernel/print-words.ts';
 
 const MAX_ENTRIES = 2000;
 const NAMES: Partial<Record<JournalSource, keyof PrintWords>> = {

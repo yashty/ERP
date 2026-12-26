@@ -61,6 +61,15 @@ export const taxRulesSchema = z.strictObject({
    * confirmed how this works, so it is refused.
    */
   jobWork: z.strictObject({ inputMonths: z.number().int().min(1).max(60) }).nullable().default(null),
+  /**
+   * The buyer's own invoice for a purchase under reverse charge from someone without a GSTIN: how many days after
+   * the goods or services came, and from when it also needs an e-invoice at businesses that make them. `null`:
+   * nobody has confirmed how this works, so it is refused.
+   */
+  selfInvoice: z
+    .strictObject({ withinDays: z.number().int().min(0).max(365), eInvoiceFrom: dateSchema.nullable() })
+    .nullable()
+    .default(null),
   /** Last day for a credit note with GST, in the year after the sale's financial year. `null`: no limit. */
   creditNoteUntil: z.string().regex(/^\d\d-\d\d$/).nullable(),
   /** Buyers whose invoices go to the e-invoice portal. */
@@ -249,7 +258,7 @@ export const inputMatchSchema = z.object({
   match: z.enum(INPUT_MATCHES),
   /** Ours. */
   documentId: id.nullable(),
-  sourceType: z.enum(['supplier_bill', 'purchase_return', 'stock_transfer']).nullable(),
+  sourceType: z.enum(['supplier_bill', 'purchase_return', 'stock_transfer', 'supplier_credit']).nullable(),
   sourceId: id.nullable(),
   /** The portal's. */
   lineId: id.nullable(),

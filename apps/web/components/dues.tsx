@@ -1,5 +1,5 @@
 'use client';
-import { allocateAdvanceSchema, type Dues, Money, type OpenItem, type PostResult, todayInIndia, writeOffSchema } from '@erp/shared';
+import { allocateAdvanceSchema, type Dues, Money, type OpenItem, type PostResult, setOffSchema, todayInIndia, writeOffSchema } from '@erp/shared';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { type FormEvent, useState } from 'react';
@@ -87,7 +87,7 @@ function PartyDues(props: { side: Side; party: Picked; onClose: () => void; onDo
   const { party, side } = props;
   const customer = side === 'receivable';
   const { data, error, reload } = useLoad<OpenItem[]>(`${path}/parties/${party.id}/open-items`);
-  const [task, setTask] = useState<'pay' | 'advance' | 'writeOff'>();
+  const [task, setTask] = useState<'pay' | 'advance' | 'writeOff' | 'setOff'>();
   if (task === 'pay') {
     return (
       <VoucherDialog
@@ -99,6 +99,11 @@ function PartyDues(props: { side: Side; party: Picked; onClose: () => void; onDo
     );
   }
   const bills = (data ?? []).filter((item) => item.side === side);
+  const theyOwe = (data ?? []).filter((item) => item.side === 'receivable' || item.side === 'supplier_advance');
+  const weOwe = (data ?? []).filter((item) => item.side === 'payable' || item.side === 'customer_advance');
+  // An advance used against a bill of the same side has its own button.
+  const bothWays = theyOwe.some((item) => item.side === 'receivable') && weOwe.some((item) => item.side === 'payable');
+  const saved = (result: PostResult) => props.onDone(result.status === 'posted' ? t('money.saved', { number: result.number ?? '' }) : t('money.sent'));
   const advances = (data ?? []).filter((item) => item.side === (customer ? 'customer_advance' : 'supplier_advance'));
   return (
     <Dialog wide title={party.name} onClose={props.onClose}>
@@ -129,9 +134,14 @@ function PartyDues(props: { side: Side; party: Picked; onClose: () => void; onDo
                   {t('dues.useAdvance')}
                 </button>
               ) : null}
-              {customer && bills.length && can('journals.post') ? (
+              {bothWays && can('journals.post') ? (
+                <button type="button" onClick={() => setTask('setOff')}>
+                  {t('dues.setOff')}
+                </button>
+              ) : null}
+              {bills.length && can('journals.post') ? (
                 <button type="button" onClick={() => setTask('writeOff')}>
-                  {t('dues.writeOff')}
+                  {t(customer ? 'dues.writeOff' : 'dues.writeBack')}
                 </button>
               ) : null}
               <Link className="button" href={`/c/${company.id}/ledger?partyId=${party.id}`}>
@@ -142,13 +152,8 @@ function PartyDues(props: { side: Side; party: Picked; onClose: () => void; onDo
         )}
         {customer && !task && bills.some((bill) => bill.dueDate <= todayInIndia()) ? <RemindPanel partyId={party.id} /> : null}
         {task === 'advance' ? <UseAdvance side={side} bills={bills} advances={advances} onDone={() => props.onDone(t('dues.done'))} /> : null}
-        {task === 'writeOff' ? (
-          <WriteOff
-            partyId={party.id}
-            bills={bills}
-            onDone={(result) => props.onDone(result.status === 'posted' ? t('money.saved', { number: result.number ?? '' }) : t('money.sent'))}
-          />
-        ) : null}
+        {task === 'writeOff' ? <WriteOff partyId={party.id} side={side} bills={bills} onDone={saved} /> : null}
+        {task === 'setOff' ? <SetOff partyId={party.id} theyOwe={theyOwe} weOwe={weOwe} onDone={saved} /> : null}
       </div>
     </Dialog>
   );
@@ -200,10 +205,11 @@ function UseAdvance(props: { side: Side; bills: OpenItem[]; advances: OpenItem[]
   );
 }
 
-function WriteOff(props: { partyId: string; bills: OpenItem[]; onDone: (result: PostResult) => void }) {
+function WriteOff(props: { partyId: string; side: Side; bills: OpenItem[]; onDone: (result: PostResult) => void }) {
   const t = useTranslations();
   const { path } = useCompany();
   const { busy, error, run } = useChange();
+  const back = props.side === 'payable';
   const [shares, setShares] = useState<Record<string, string>>({});
   const { values, set, wrong, check } = useForm({ date: todayInIndia(), reason: '' });
   const submit = async (event: FormEvent) => {
@@ -215,7 +221,7 @@ function WriteOff(props: { partyId: string; bills: OpenItem[]; onDone: (result: 
   };
   return (
     <form className="stack" noValidate onSubmit={(event) => void submit(event)}>
-      <p className="muted">{t('dues.writeOffHelp')}</p>
+      <p className="muted">{t(back ? 'dues.writeBackHelp' : 'dues.writeOffHelp')}</p>
       <BillAmounts items={props.bills} shares={shares} onType={(id, amount) => setShares({ ...shares, [id]: amount })} />
       {wrong.has('settlements') ? <p className="hint-error">{t('hints.amount')}</p> : null}
       <div className="grid2">
@@ -224,7 +230,58 @@ function WriteOff(props: { partyId: string; bills: OpenItem[]; onDone: (result: 
       </div>
       <ErrorNote error={error} />
       <button type="submit" className="danger" disabled={busy}>
-        {t('dues.writeOff')}
+        {t(back ? 'dues.writeBack' : 'dues.writeOff')}
+      </button>
+    </form>
+  );
+}
+
+const sumOf = (shares: Record<string, string>) => Money.sum(Object.values(shares).map(moneyOf));
+
+/** A party that both buys and sells: one due pays the other, oldest first. */
+function SetOff(props: { partyId: string; theyOwe: OpenItem[]; weOwe: OpenItem[]; onDone: (result: PostResult) => void }) {
+  const t = useTranslations();
+  const { path } = useCompany();
+  const { busy, error, run } = useChange();
+  const { values, set, wrong, check } = useForm({ date: todayInIndia(), reason: '' });
+  const due = (items: OpenItem[], side: OpenItem['side']) => Money.sum(items.filter((item) => item.side === side).map((item) => Money.of(item.outstanding)));
+  const [theirs, ours] = [due(props.theyOwe, 'receivable'), due(props.weOwe, 'payable')];
+  const most = theirs.compare(ours) < 0 ? theirs : ours;
+  const [they, setThey] = useState(() => shareOut(props.theyOwe, most, {}, 'receivable'));
+  const [we, setWe] = useState(() => shareOut(props.weOwe, most, {}, 'payable'));
+  const equal = sumOf(they).equals(sumOf(we)) && !sumOf(they).isZero();
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    const input = { ...values, partyId: props.partyId, theyOwe: chosen(they), weOwe: chosen(we) };
+    if (!check(setOffSchema, input)) return;
+    const result = await run<PostResult>('POST', `${path}/set-offs`, input);
+    if (result) props.onDone(result);
+  };
+  return (
+    <form className="stack" noValidate onSubmit={(event) => void submit(event)}>
+      <p className="muted">{t('dues.setOffHelp')}</p>
+      <fieldset className="stack tight">
+        <legend>{t('dues.theyOwe')}</legend>
+        <BillAmounts items={props.theyOwe} shares={they} onType={(id, amount) => setThey({ ...they, [id]: amount })} />
+      </fieldset>
+      <fieldset className="stack tight">
+        <legend>{t('dues.weOwe')}</legend>
+        <BillAmounts items={props.weOwe} shares={we} onType={(id, amount) => setWe({ ...we, [id]: amount })} />
+      </fieldset>
+      {equal ? (
+        <p>{t('dues.setOffAmount', { amount: rupees(sumOf(they).toString()) })}</p>
+      ) : (
+        <p className="hint-error" role="alert">
+          {t('dues.setOffDiffers', { theirs: rupees(sumOf(they).toString()), ours: rupees(sumOf(we).toString()) })}
+        </p>
+      )}
+      <div className="grid2">
+        <TextField name="date" type="date" max={todayInIndia()} value={values.date} wrong={wrong.has('date')} onText={(date) => set({ date })} />
+        <TextField name="narration" value={values.reason} wrong={wrong.has('reason')} onText={(reason) => set({ reason })} />
+      </div>
+      <ErrorNote error={error} />
+      <button type="submit" className="primary" disabled={busy || !equal}>
+        {t('dues.setOff')}
       </button>
     </form>
   );
