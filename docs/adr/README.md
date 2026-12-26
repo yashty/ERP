@@ -38,3 +38,4 @@
 | [0032](0032-job-work.md) | Job work: goods made by someone outside |
 | [0033](0033-payroll.md) | Payroll |
 | [0034](0034-sourcing.md) | Requisitions, requests for quotation and supplier quotes |
+| [0035](0035-supplier-quote-link.md) | A supplier's link for sending a quote |

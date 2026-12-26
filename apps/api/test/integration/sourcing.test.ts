@@ -1,10 +1,12 @@
 import { todayInIndia } from '@erp/shared';
 import { beforeAll, describe, expect, it } from 'vitest';
+import supertest from 'supertest';
+import { config } from '../../src/kernel/config.ts';
 import { addDays } from '../../src/kernel/context.ts';
 import { withTenant } from '../../src/kernel/db.ts';
 import { sendRfqMessage } from '../../src/modules/procurement/index.ts';
 import { MailServer } from '../mail-server.ts';
-import { addMember, Company, errorCode, type Person } from '../helpers.ts';
+import { addMember, app, Company, errorCode, type Person } from '../helpers.ts';
 
 const today = todayInIndia();
 
@@ -220,5 +222,85 @@ describe('sending a request to a supplier', () => {
     const { id } = await company.send<{ id: string }>('post', 'rfqs', rfqBody());
     const res = await company.owner.get(`/companies/${company.id}/rfqs/${id}/pdf?partyId=${cheap}&language=hi`).buffer(true).expect(200);
     expect(res.headers['content-type']).toBe('application/pdf');
+  });
+});
+
+describe("the supplier's own link", () => {
+  interface Page {
+    buyer: { name: string };
+    closesOn: string;
+    lines: { id: string; item: string }[];
+    quote: { freight: string; lines: { price: string }[] } | null;
+  }
+  const call = (path: 'open' | 'send', body: object, origin = config.WEB_ORIGIN) =>
+    supertest(app).post(`/api/v1/quote/${path}`).set('Origin', origin).send(body);
+  const tokenOf = (url: string) => url.split('#')[1] ?? '';
+  const linked = async (more: object = {}) => {
+    const { id } = await company.send<{ id: string }>('post', 'rfqs', rfqBody(more));
+    const { url } = await company.send<{ url: string }>('post', `rfqs/${id}/link`, { partyId: cheap });
+    return { id, url, token: tokenOf(url) };
+  };
+  const reply = (page: Page, token: string, price: string) => ({
+    token, reference: 'Q-7', validUntil: null, deliveryDays: 2, paymentTerms: null, freight: '25', notes: null,
+    lines: page.lines.map((line) => ({ rfqLineId: line.id, price, gstRate: '5' })),
+  });
+
+  it('shows what is asked, and takes an answer that lands in the comparison', async () => {
+    const { id, url, token } = await linked({ replyBy: addDays(today, 3) });
+    expect(url).toContain('/quote#');
+    // Asking again gives the same link.
+    expect(await company.send('post', `rfqs/${id}/link`, { partyId: cheap })).toEqual({ url });
+    // What the company typed for them stays with the company.
+    await quote(id, quoteBody(await rfqOf(id), cheap, ['99', '99'], { notes: 'Haggle hard' }));
+    const page = (await call('open', { token }).expect(200)).body as Page;
+    expect(page).toMatchObject({ closesOn: addDays(today, 3), quote: null, lines: [{ item: 'Tea' }, { item: 'Sugar' }] });
+    expect(JSON.stringify(page)).not.toMatch(/Haggle|Dear Mills|"99/);
+    const saved = (await call('send', reply(page, token, '70')).expect(200)).body as Page;
+    expect(saved.quote).toMatchObject({ freight: '25.00', lines: [{ price: '70' }, { price: '70' }] });
+    expect(quoteOf(await rfqOf(id), cheap)).toMatchObject({ bySupplier: true, goods: '840.00', lowest: true });
+    const told = await company.get<{ items: { type: string }[] }>('notifications', buyer);
+    expect(told.items.map((item) => item.type)).toContain('supplier_quote');
+  });
+
+  it('works only as it was given, from our own page, until it is switched off', async () => {
+    const { id, token } = await linked();
+    expect((await call('open', { token }, 'https://elsewhere.example')).status).toBe(403);
+    expect(errorCode(await call('open', { token: `${token}x` }))).toBe('link_invalid');
+    await company.send('post', `rfqs/${id}/link/off`, { partyId: cheap });
+    expect(errorCode(await call('open', { token }))).toBe('link_invalid');
+    const next = await company.send<{ url: string }>('post', `rfqs/${id}/link`, { partyId: cheap });
+    expect(tokenOf(next.url)).not.toBe(token);
+    await call('open', { token: tokenOf(next.url) }).expect(200);
+  });
+
+  it('closes after the reply-by date, when the request is cancelled and when it is ordered', async () => {
+    const late = await linked({ date: addDays(today, -3), replyBy: addDays(today, -1) });
+    expect(errorCode(await call('open', { token: late.token }))).toBe('link_invalid');
+    const cancelled = await linked();
+    await company.send('post', `rfqs/${cancelled.id}/cancel`, {});
+    expect(errorCode(await call('open', { token: cancelled.token }))).toBe('link_invalid');
+    const ordered = await linked();
+    const page = (await call('open', { token: ordered.token }).expect(200)).body as Page;
+    await call('send', reply(page, ordered.token, '50')).expect(200);
+    const chosen = quoteOf(await rfqOf(ordered.id), cheap);
+    await company.send('post', `rfqs/${ordered.id}/order`, { quoteId: chosen.id, date: today, reason: null });
+    expect(errorCode(await call('send', reply(page, ordered.token, '1')))).toBe('link_invalid');
+    expect(await company.try('post', `rfqs/${ordered.id}/link`, { partyId: cheap })).toBe('has_later_documents');
+  });
+
+  it('is in the email', async () => {
+    const mail = new MailServer();
+    await mail.start();
+    try {
+      const { id } = await company.send<{ id: string }>('post', 'rfqs', rfqBody());
+      await company.send('post', `rfqs/${id}/send`, { partyId: cheap });
+      await withTenant(company.id, { userId: company.owner.userId }, async (tx) => {
+        const row = await tx.rfqSupplier.findFirstOrThrow({ where: { rfqId: id, partyId: cheap } });
+        await sendRfqMessage(tx, company.id, { rfqSupplierId: row.id, language: 'en' });
+      });
+      expect(mail.inbox[0]).toContain('/quote#');
+    } finally {
+      await mail.stop();
+    }
   });
 });

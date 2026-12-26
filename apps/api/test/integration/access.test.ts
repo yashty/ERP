@@ -35,6 +35,9 @@ describe('signing in', () => {
       // Signed by Meta, and its question about the address; see reminders.test.ts.
       '/webhooks/whatsapp',
       '/webhooks/whatsapp',
+      // A supplier's link for one request; see sourcing.test.ts.
+      '/quote/open',
+      '/quote/send',
       // A customer's link for ordering; see ordering.test.ts.
       '/shop/open',
       '/shop/items',

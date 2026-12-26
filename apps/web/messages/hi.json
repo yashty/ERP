@@ -827,7 +827,8 @@
     "deliveryDays": "डिलीवरी (दिन)",
     "paymentTerms": "भुगतान की शर्तें",
     "freight": "भाड़ा (₹)",
-    "quoteNumber": "उनका कोटेशन नंबर"
+    "quoteNumber": "उनका कोटेशन नंबर",
+    "yourQuoteNumber": "आपका कोटेशन नंबर"
   },
   "hints": {
     "name": "2 से 200 अक्षर का नाम लिखें।",
@@ -1015,7 +1016,8 @@
     "deliveryDays": "0 से 365 तक दिनों की संख्या।",
     "paymentTerms": "अधिकतम 200 अक्षर।",
     "freight": "रकम, जैसे 250.00।",
-    "quoteNumber": "अधिकतम 100 अक्षर।"
+    "quoteNumber": "अधिकतम 50 अक्षर।",
+    "yourQuoteNumber": "अधिकतम 50 अक्षर।"
   },
   "masters": {
     "search": "खोजें",
@@ -1539,7 +1541,8 @@
     "order_request": "ग्राहक ने ऑर्डर भेजा: {what}",
     "pay_run_waiting": "वेतन आपकी मंज़ूरी के इंतज़ार में है: {what}",
     "pay_run_approved": "वेतन मंज़ूर हुआ: {what}",
-    "pay_run_rejected": "वेतन वापस भेजा गया: {what}"
+    "pay_run_rejected": "वेतन वापस भेजा गया: {what}",
+    "supplier_quote": "सप्लायर ने कोटेशन भेजा: {what}"
   },
   "errorDetails": {
     "not_enough_stock": "{name}: सिर्फ़ {left} है",
@@ -2997,6 +3000,23 @@
     "partOnly": "ऑर्डर में सिर्फ़ वही सामान जाएगा जिसका भाव मिला है।",
     "reasonNeeded": "यह सबसे सस्ता पूरा कोटेशन नहीं है। चुनने का कारण लिखें।",
     "makeOrder": "खरीद ऑर्डर बनाएँ",
-    "ordered": "ऑर्डर हुआ: {number}"
+    "ordered": "ऑर्डर हुआ: {number}",
+    "answeredOnline": "सप्लायर ने भेजा",
+    "makeLink": "ऑनलाइन उत्तर का लिंक",
+    "linkOf": "{name} का लिंक",
+    "linkMessage": "{company} आपसे कोटेशन माँग रहे हैं ({number})। यहाँ उत्तर दें: {url}",
+    "copyLink": "लिंक कॉपी करें",
+    "copied": "कॉपी हो गया।",
+    "linkOff": "लिंक बंद करें"
+  },
+  "supplierPage": {
+    "for": "{name} के लिए। अनुरोध {number}",
+    "deliverTo": "यहाँ भेजें: {place}",
+    "closes": "आप {date} तक कोटेशन भेज या बदल सकते हैं।",
+    "send": "कोटेशन भेजें",
+    "sent": "{name} को भेज दिया गया।",
+    "again": "आप पहले कोटेशन भेज चुके हैं। दोबारा भेजने पर वह बदल जाएगा।",
+    "badLink": "इस लिंक से अब कोटेशन नहीं भेजा जा सकता। खरीदार से नया लिंक माँगें।",
+    "help": "जो सामान आप नहीं दे सकते, उसका भाव खाली छोड़ें।"
   }
 }

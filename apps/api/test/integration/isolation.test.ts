@@ -221,6 +221,8 @@ const BODIES: Record<string, object> = {
   [`post ${C}/requisitions/{requisitionId}/cancel`]: {},
   [`post ${C}/rfqs`]: { date: TODAY, requisitionId: null, warehouseId: NIL, replyBy: null, notes: null, supplierIds: [NIL], lines: [GOODS] },
   [`post ${C}/rfqs/{rfqId}/cancel`]: {},
+  [`post ${C}/rfqs/{rfqId}/link`]: { partyId: NIL },
+  [`post ${C}/rfqs/{rfqId}/link/off`]: { partyId: NIL },
   [`post ${C}/rfqs/{rfqId}/quotes`]: {
     partyId: NIL, date: TODAY, reference: null, validUntil: null, deliveryDays: null, paymentTerms: null, notes: null, lines: [{ rfqLineId: NIL, price: '1' }],
   },

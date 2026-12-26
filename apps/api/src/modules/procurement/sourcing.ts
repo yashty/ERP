@@ -16,7 +16,9 @@ import { AppError, notFound } from '../../kernel/errors.ts';
 import { ensureSeries, issueNumber } from '../../kernel/numbering.ts';
 import { readItemLines, readParty, readWarehouse } from '../masters/index.ts';
 import { orderCommand } from './orders.ts';
+import { writeQuote } from './quote-entry.ts';
 import { orderOfRfq, quotesOf } from './quotes.ts';
+import { quoteUrl } from './supplier-link.ts';
 
 /** Asking before buying. Nothing here moves stock or money. */
 
@@ -231,9 +233,12 @@ export async function getRfq(ctx: Ctx, id: string): Promise<Rfq> {
       partyId: supplier.partyId,
       name: supplier.party.name,
       email: supplier.party.email,
+      phone: supplier.party.phone,
       emailState: supplier.emailState as Rfq['suppliers'][number]['emailState'],
       emailedAt: supplier.emailedAt?.toISOString() ?? null,
       quote: quotes.get(supplier.partyId) ?? null,
+      // Whoever has the link can answer for the supplier, so only those who run requests see it.
+      link: permissions.has('rfqs.manage') && !row.isCancelled && !order && supplier.linkId ? quoteUrl(tenantId, supplier.linkId) : null,
     })),
   };
 }
@@ -245,35 +250,13 @@ export async function cancelRfq(ctx: Ctx, id: string): Promise<void> {
 }
 
 export async function saveQuote(ctx: Ctx, rfqId: string, input: SupplierQuoteInput): Promise<Rfq> {
-  const { tx, tenantId, actor } = ctx;
+  const { tx, tenantId } = ctx;
   await lockDocument(ctx, 'rfq', rfqId);
   if (await orderOfRfq(ctx, rfqId)) throw new AppError('has_later_documents', 'An order was made from this');
   if (!(await tx.rfqSupplier.findFirst({ where: { tenantId, rfqId, partyId: input.partyId } }))) {
     throw invalid('partyId', 'Choose a supplier that was asked');
   }
-  const asked = new Set((await tx.rfqLine.findMany({ where: { tenantId, rfqId } })).map((line) => line.id));
-  input.lines.forEach((line, index) => {
-    if (!asked.has(line.rfqLineId)) throw invalid(`lines.${index}.rfqLineId`, 'Not asked for');
-  });
-  await tx.supplierQuote.updateMany({ where: { tenantId, rfqId, partyId: input.partyId, isCancelled: false }, data: { isCancelled: true } });
-  const id = uuidv7();
-  await tx.supplierQuote.create({
-    data: {
-      id,
-      tenantId,
-      rfqId,
-      partyId: input.partyId,
-      quoteDate: toDate(input.date),
-      reference: input.reference,
-      validUntil: input.validUntil ? toDate(input.validUntil) : null,
-      deliveryDays: input.deliveryDays,
-      paymentTerms: input.paymentTerms,
-      freight: input.freight,
-      notes: input.notes,
-      createdBy: actor.userId,
-    },
-  });
-  await tx.supplierQuoteLine.createMany({ data: input.lines.map((line) => ({ ...line, tenantId, quoteId: id })) });
+  await writeQuote(ctx, rfqId, input, false);
   return getRfq(ctx, rfqId);
 }
 

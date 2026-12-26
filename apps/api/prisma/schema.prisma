@@ -3320,6 +3320,7 @@ model RfqLine {
 }
 
 model RfqSupplier {
+  linkId     String?   @map("link_id") @db.Uuid
   id         String    @id @default(uuid(7)) @db.Uuid
   tenantId   String    @map("tenant_id") @db.Uuid
   rfqId      String    @map("rfq_id") @db.Uuid
@@ -3341,6 +3342,7 @@ model RfqSupplier {
 }
 
 model SupplierQuote {
+  bySupplier   Boolean   @default(false) @map("by_supplier")
   id           String    @id @default(uuid(7)) @db.Uuid
   tenantId     String    @map("tenant_id") @db.Uuid
   rfqId        String    @map("rfq_id") @db.Uuid

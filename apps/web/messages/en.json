@@ -827,7 +827,8 @@
     "deliveryDays": "Delivery in (days)",
     "paymentTerms": "Payment terms",
     "freight": "Freight (₹)",
-    "quoteNumber": "Their quote number"
+    "quoteNumber": "Their quote number",
+    "yourQuoteNumber": "Your quote number"
   },
   "hints": {
     "name": "Enter a name of 2 to 200 letters.",
@@ -1015,7 +1016,8 @@
     "deliveryDays": "A number of days, from 0 to 365.",
     "paymentTerms": "At most 200 characters.",
     "freight": "An amount, such as 250.00.",
-    "quoteNumber": "At most 100 characters."
+    "quoteNumber": "At most 50 characters.",
+    "yourQuoteNumber": "At most 50 characters."
   },
   "masters": {
     "search": "Search",
@@ -1539,7 +1541,8 @@
     "order_request": "A customer sent an order: {what}",
     "pay_run_waiting": "Salaries are waiting for your approval: {what}",
     "pay_run_approved": "Salaries approved: {what}",
-    "pay_run_rejected": "Salaries sent back: {what}"
+    "pay_run_rejected": "Salaries sent back: {what}",
+    "supplier_quote": "A supplier sent a quote: {what}"
   },
   "errorDetails": {
     "not_enough_stock": "{name}: only {left} there",
@@ -2997,6 +3000,23 @@
     "partOnly": "Only the quoted items go on the order.",
     "reasonNeeded": "This is not the cheapest complete quote. Say why you choose it.",
     "makeOrder": "Make the purchase order",
-    "ordered": "Ordered: {number}"
+    "ordered": "Ordered: {number}",
+    "answeredOnline": "Sent by the supplier",
+    "makeLink": "Link to reply online",
+    "linkOf": "Link for {name}",
+    "linkMessage": "{company} asks for your quote ({number}). Reply here: {url}",
+    "copyLink": "Copy link",
+    "copied": "Copied.",
+    "linkOff": "Switch link off"
+  },
+  "supplierPage": {
+    "for": "For {name}. Request {number}",
+    "deliverTo": "Deliver to: {place}",
+    "closes": "You can send or change your quote up to {date}.",
+    "send": "Send quote",
+    "sent": "Sent to {name}.",
+    "again": "You sent a quote before. Sending again replaces it.",
+    "badLink": "This link does not take quotes any more. Please ask the buyer for a new one.",
+    "help": "Leave the price empty for an item you cannot supply."
   }
 }

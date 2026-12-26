@@ -1,19 +1,19 @@
-import { STATE_NAMES, type StateCode, todayInIndia } from '@erp/shared';
+import { todayInIndia } from '@erp/shared';
 import type { Ctx } from '../../kernel/context.ts';
 import { fromDate } from '../../kernel/context.ts';
-import { lockDocument, plain } from '../../kernel/documents.ts';
+import { lockDocument } from '../../kernel/documents.ts';
 import type { Tx } from '../../kernel/db.ts';
 import { AppError, notFound } from '../../kernel/errors.ts';
 import { sendMail } from '../../kernel/mail.ts';
 import { emit } from '../../kernel/outbox.ts';
 import { pdfOf } from '../../kernel/pdf.ts';
 import { escapeHtml as escape, printDay } from '../../kernel/show.ts';
-import { getCompanyDetails } from '../masters/index.ts';
+import { contentOf } from './rfq-content.ts';
+import { closesOn, linkFor, quoteUrl } from './supplier-link.ts';
 
 /** A request for quotation as the supplier sees it: what is wanted, and never a price of ours. */
 
 type Language = 'en' | 'hi';
-type Inside = Pick<Ctx, 'tx' | 'tenantId'>;
 
 /** Stops a company's mail from being used to flood addresses. */
 const EMAILS_A_DAY = 100;
@@ -22,40 +22,14 @@ const WORDS = {
   en: {
     title: 'Request for quotation', to: 'To', item: 'Item', quantity: 'Quantity', price: 'Your rate', gst: 'GST %',
     deliver: 'Deliver to', replyBy: 'Please reply by', hello: 'Dear',
-    ask: 'Please send us your rate, GST, freight, delivery time and payment terms for:', thanks: 'Thank you,',
+    online: 'Reply online, no sign-in needed. The link is only for you, up to', ask: 'Please send us your rate, GST, freight, delivery time and payment terms for:', thanks: 'Thank you,',
   },
   hi: {
     title: 'कोटेशन का अनुरोध', to: 'प्रति', item: 'सामान', quantity: 'मात्रा', price: 'आपका भाव', gst: 'GST %',
     deliver: 'यहाँ भेजें', replyBy: 'कृपया इस तारीख तक उत्तर दें', hello: 'प्रिय',
-    ask: 'कृपया इन सामानों के लिए भाव, GST, भाड़ा, डिलीवरी का समय और भुगतान की शर्तें भेजें:', thanks: 'धन्यवाद,',
+    online: 'ऑनलाइन उत्तर दें, साइन इन ज़रूरी नहीं। यह लिंक सिर्फ़ आपके लिए है, इस तारीख तक', ask: 'कृपया इन सामानों के लिए भाव, GST, भाड़ा, डिलीवरी का समय और भुगतान की शर्तें भेजें:', thanks: 'धन्यवाद,',
   },
 } as const;
-
-async function contentOf({ tx, tenantId }: Inside, rfqId: string, partyId: string) {
-  const rfq = await tx.rfq.findUnique({
-    where: { tenantId_id: { tenantId, id: rfqId } },
-    include: { warehouse: true, rfqLine_rfq: { include: { item: true, unit: true }, orderBy: { lineNo: 'asc' } } },
-  });
-  const supplier = await tx.rfqSupplier.findFirst({ where: { tenantId, rfqId, partyId }, include: { party: true } });
-  if (!rfq || !supplier) throw notFound();
-  const number = (await tx.documentNumber.findFirst({ where: { tenantId, documentId: rfqId } }))?.formatted ?? '';
-  const company = await getCompanyDetails(tx, tenantId);
-  const from = company.legalName ?? (await tx.tenant.findUniqueOrThrow({ where: { id: tenantId } })).name;
-  const place = rfq.warehouse;
-  const address = [place.name, place.line1, [place.city, place.pincode].filter(Boolean).join(' '), place.stateCode ? STATE_NAMES[place.stateCode as StateCode] : null]
-    .filter(Boolean)
-    .join(', ');
-  return {
-    rfq,
-    supplier,
-    number,
-    from,
-    address,
-    contact: [company.phone, company.email].filter(Boolean).join(', '),
-    email: company.email,
-    lines: rfq.rfqLine_rfq.map((line) => ({ item: line.item.name, quantity: `${plain(line.unitQuantity)} ${line.unit.code}` })),
-  };
-}
 
 export async function printedRfq(ctx: Ctx, rfqId: string, partyId: string, language: Language) {
   const c = await contentOf(ctx, rfqId, partyId);
@@ -93,6 +67,8 @@ export async function sendRfq(ctx: Ctx, rfqId: string, partyId: string, language
     where: { tenantId, OR: [{ emailState: 'waiting' }, { emailedAt: { gte: new Date(`${today}T00:00:00+05:30`) } }] },
   });
   if (sent >= EMAILS_A_DAY) throw new AppError('rate_limited', 'No more messages can be sent today');
+  // The email carries the supplier's link.
+  await linkFor(ctx, rfqId, partyId);
   await tx.rfqSupplier.update({ where: { tenantId_id: { tenantId, id: supplier.id } }, data: { emailState: 'waiting', sentTo: supplier.party.email } });
   await emit(tx, { tenantId, actorId: actor.userId }, 'rfq.send', { rfqSupplierId: supplier.id, language });
 }
@@ -116,6 +92,7 @@ export async function sendRfqMessage(tx: Tx, tenantId: string, { rfqSupplierId, 
     `${w.deliver}: ${c.address}`,
     c.rfq.replyBy ? `${w.replyBy}: ${printDay(fromDate(c.rfq.replyBy))}` : null,
     c.rfq.notes,
+    row.linkId && closesOn(c.rfq) >= todayInIndia() ? `${w.online} ${printDay(closesOn(c.rfq))}:\n${quoteUrl(tenantId, row.linkId)}` : null,
     `${w.thanks}\n${c.from}\n${c.contact}`,
   ]
     .filter(Boolean)

@@ -13,6 +13,11 @@ import {
   createRequisitionSchema,
   createRfqSchema,
   requisitionSchema,
+  quoteOpenSchema,
+  quotePageSchema,
+  quoteSendSchema,
+  supplierLinkSchema,
+  supplierPartySchema,
   RFQ_LANGUAGES,
   rfqOrderSchema,
   rfqSchema,
@@ -35,7 +40,7 @@ import {
 } from '@erp/shared';
 import { z } from 'zod';
 import { submit } from '../../kernel/approvals.ts';
-import { companyRoute, downloadSchema, type RouteInfo } from '../../kernel/http.ts';
+import { companyRoute, publicRoute, downloadSchema, type RouteInfo } from '../../kernel/http.ts';
 import { loadPermissions } from '../identity/index.ts';
 import { billCommand, cancelBill, cancelReturn, createReturn, getBill, getReturn, listBills, listReturns, listUnbilledWork } from './bills.ts';
 import {
@@ -65,6 +70,7 @@ import {
   requisitionCommand,
   saveQuote,
 } from './sourcing.ts';
+import { linkFor, openQuotePage, sendQuote, switchLinkOff } from './supplier-link.ts';
 import { addPhoto, dropPhoto, getBillReader, getPhoto, listPhotos, MAX_PHOTO_BYTES, nameItem, photoFile, updateBillReader } from './photos.ts';
 
 const C = '/companies/{companyId}';
@@ -72,6 +78,42 @@ const done = z.object({ ok: z.literal(true) });
 const OK = { ok: true } as const;
 
 export const procurementRoutes: RouteInfo[] = [
+  publicRoute({
+    method: 'post',
+    path: '/quote/open',
+    summary: 'A supplier opens their link for a request',
+    body: quoteOpenSchema,
+    response: quotePageSchema,
+    handler: ({ body }) => openQuotePage(body.token),
+  }),
+  publicRoute({
+    method: 'post',
+    path: '/quote/send',
+    summary: 'A supplier sends their quote',
+    body: quoteSendSchema,
+    response: quotePageSchema,
+    handler: ({ body: { token, ...reply } }) => sendQuote(token, reply),
+  }),
+  companyRoute(loadPermissions, {
+    method: 'post',
+    path: `${C}/rfqs/{rfqId}/link`,
+    summary: "The supplier's own link for a request",
+    permission: 'rfqs.manage',
+    params: z.object({ rfqId: z.uuid() }),
+    body: supplierPartySchema,
+    response: supplierLinkSchema,
+    handler: ({ params, body, ...ctx }) => linkFor(ctx, params.rfqId, body.partyId),
+  }),
+  companyRoute(loadPermissions, {
+    method: 'post',
+    path: `${C}/rfqs/{rfqId}/link/off`,
+    summary: "Switch a supplier's link off",
+    permission: 'rfqs.manage',
+    params: z.object({ rfqId: z.uuid() }),
+    body: supplierPartySchema,
+    response: supplierLinkSchema,
+    handler: ({ params, body, ...ctx }) => switchLinkOff(ctx, params.rfqId, body.partyId),
+  }),
   companyRoute(loadPermissions, {
     method: 'get',
     path: `${C}/requisitions`,

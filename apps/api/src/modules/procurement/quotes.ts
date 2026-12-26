@@ -46,6 +46,7 @@ export async function quotesOf({ tx, tenantId }: Pick<Ctx, 'tx' | 'tenantId'>, r
       reference: row.reference,
       validUntil: row.validUntil ? fromDate(row.validUntil) : null,
       expired: row.validUntil !== null && fromDate(row.validUntil) < today,
+      bySupplier: row.bySupplier,
       deliveryDays: row.deliveryDays,
       paymentTerms: row.paymentTerms,
       notes: row.notes,

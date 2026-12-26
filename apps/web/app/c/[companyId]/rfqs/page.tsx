@@ -6,7 +6,8 @@ import { type ReactNode, useState } from 'react';
 import { useCompany } from '../../../../components/company.tsx';
 import { DocumentDialog, DocumentPage } from '../../../../components/documents.tsx';
 import { ChooseQuoteDialog, QuoteDialog, RfqDialog, useSupplierTask } from '../../../../components/sourcing.tsx';
-import { ErrorNote } from '../../../../components/ui.tsx';
+import { whatsappUrl } from '../../../../components/sales.tsx';
+import { Done, ErrorNote } from '../../../../components/ui.tsx';
 import { type ApiError, download, toApiError } from '../../../../lib/api.ts';
 import { rupees, useFormat } from '../../../../lib/format.ts';
 import { useChange } from '../../../../lib/hooks.ts';
@@ -56,6 +57,9 @@ function Body({ rfq, reload, onDone }: { rfq: Rfq; reload: () => void; onDone: (
   const send = async (partyId: string) => {
     if (await run('POST', `${path}/rfqs/${rfq.id}/send`, { partyId, language })) reload();
   };
+  const link = async (partyId: string, action: '' | '/off') => {
+    if (await run('POST', `${path}/rfqs/${rfq.id}/link${action}`, { partyId })) reload();
+  };
   const print = (partyId: string) => {
     setFailed(undefined);
     download(`${path}/rfqs/${rfq.id}/pdf?partyId=${partyId}&language=${language}`).catch((e: unknown) => setFailed(toApiError(e)));
@@ -103,7 +107,7 @@ function Body({ rfq, reload, onDone }: { rfq: Rfq; reload: () => void; onDone: (
             <div className="row between">
               <strong>{supplier.name}</strong>
               <span className="tag">
-                {supplier.quote ? t('sourcing.answered') : supplier.emailState === 'none' ? t('sourcing.notSent') : t(`sourcing.email.${supplier.emailState}`)}
+                {supplier.quote ? t(supplier.quote.bySupplier ? 'sourcing.answeredOnline' : 'sourcing.answered') : supplier.emailState === 'none' ? t('sourcing.notSent') : t(`sourcing.email.${supplier.emailState}`)}
               </span>
             </div>
             <div className="row">
@@ -120,7 +124,15 @@ function Body({ rfq, reload, onDone }: { rfq: Rfq; reload: () => void; onDone: (
                   {supplier.quote ? t('sourcing.changeQuote') : t('sourcing.enterQuote')}
                 </button>
               ) : null}
+              {open && can('rfqs.manage') && !supplier.link ? (
+                <button type="button" disabled={busy} onClick={() => void link(supplier.partyId, '')}>
+                  {t('sourcing.makeLink')}
+                </button>
+              ) : null}
             </div>
+            {supplier.link ? (
+              <SupplierLinkRow supplier={supplier} url={supplier.link} number={rfq.number ?? ''} busy={busy} onOff={() => void link(supplier.partyId, '/off')} />
+            ) : null}
           </li>
         ))}
       </ul>
@@ -212,6 +224,31 @@ function Body({ rfq, reload, onDone }: { rfq: Rfq; reload: () => void; onDone: (
       {task?.kind === 'order' && chosen?.quote ? (
         <ChooseQuoteDialog rfq={rfq} supplier={{ ...chosen, quote: chosen.quote }} onClose={end} onDone={onDone} />
       ) : null}
+    </>
+  );
+}
+
+/** The supplier's own page: to copy, send on WhatsApp or switch off. */
+function SupplierLinkRow(props: { supplier: Rfq['suppliers'][number]; url: string; number: string; busy: boolean; onOff: () => void }) {
+  const t = useTranslations('sourcing');
+  const { company } = useCompany();
+  const [copied, setCopied] = useState(false);
+  const { supplier, url } = props;
+  return (
+    <>
+      <input readOnly aria-label={t('linkOf', { name: supplier.name })} value={url} onFocus={(event) => event.target.select()} />
+      <div className="row">
+        <a className="button" target="_blank" rel="noreferrer" href={whatsappUrl(supplier.phone, t('linkMessage', { company: company.name, number: props.number, url }))}>
+          WhatsApp
+        </a>
+        <button type="button" onClick={() => void navigator.clipboard.writeText(url).then(() => setCopied(true))}>
+          {t('copyLink')}
+        </button>
+        <button type="button" className="danger" disabled={props.busy} onClick={props.onOff}>
+          {t('linkOff')}
+        </button>
+      </div>
+      <Done>{copied ? t('copied') : undefined}</Done>
     </>
   );
 }

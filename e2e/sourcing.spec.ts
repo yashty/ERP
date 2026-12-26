@@ -52,12 +52,25 @@ test('ask for goods, compare two suppliers and order from one', async ({ page: s
 
   await go(page, 'Purchases', 'Quote requests');
   await page.getByRole('button', { name: /^RFQ\// }).click();
-  for (const [index, rate] of ['80', '90'].entries()) {
-    await page.getByRole('button', { name: 'Enter their quote' }).first().click();
-    await page.getByLabel('Price (₹), Basmati rice').fill(rate);
-    await page.getByRole('button', { name: 'Save' }).click();
-    await expect(page.getByRole('button', { name: 'Change their quote' })).toHaveCount(index + 1);
-  }
+  // One quote typed in by us, the other sent by the supplier from their link.
+  await page.getByRole('button', { name: 'Enter their quote' }).first().click();
+  await page.getByLabel('Price (₹), Basmati rice').fill('80');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByRole('button', { name: 'Change their quote' })).toBeVisible();
+  await page.getByRole('button', { name: 'Link to reply online' }).nth(1).click();
+  const url = await page.getByLabel('Link for Bharat Mills').inputValue();
+  const stranger = await start.context().browser()!.newContext({ viewport: { width: 390, height: 844 } });
+  const phone = await stranger.newPage();
+  const theirs = failOnBrowserErrors(phone);
+  await phone.goto(url);
+  await expect(phone.getByRole('heading', { name: 'Gupta Stores' })).toBeVisible();
+  await phone.getByLabel('Price (₹), Basmati rice').fill('90');
+  await phone.getByRole('button', { name: 'Send quote' }).click();
+  await expect(phone.getByText('Sent to Gupta Stores.')).toBeVisible();
+  expect(theirs).toEqual([]);
+  await stranger.close();
+  await page.reload();
+  await expect(page.getByText('Sent by the supplier')).toBeVisible();
   await expect(page.getByRole('row', { name: /^Total/ })).toContainText('₹800.00Lowest');
   await page.getByRole('button', { name: 'Order from Bharat Mills' }).click();
   await expect(page.getByRole('button', { name: 'Make the purchase order' })).toBeDisabled();

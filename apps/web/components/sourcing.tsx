@@ -7,7 +7,6 @@ import {
   type Rfq,
   rfqOrderSchema,
   type RfqQuote,
-  supplierQuoteSchema,
   todayInIndia,
 } from '@erp/shared';
 import { useTranslations } from 'next-intl';
@@ -15,6 +14,7 @@ import { type FormEvent, useState } from 'react';
 import { useChange } from '../lib/hooks.ts';
 import { useCompany } from './company.tsx';
 import { TextField, useForm } from './form.tsx';
+import { QuoteForm } from './quote-form.tsx';
 import { type DraftItem, ItemLines, useWarehouses, WarehouseField } from './item-lines.tsx';
 import { PartyField, type Picked } from './pickers.tsx';
 import { useSavedMessage } from './purchases.tsx';
@@ -149,91 +149,26 @@ export function RfqDialog({ start, onClose, onDone }: FormProps & { start?: RfqS
   );
 }
 
-/** What one supplier answered. A line left without a rate was not quoted. */
+/** What one supplier answered, as typed in by the company. */
 export function QuoteDialog(props: { rfq: Rfq; supplier: Rfq['suppliers'][number]; onClose: () => void; onSaved: () => void }) {
   const t = useTranslations();
   const { path } = useCompany();
   const { busy, error, run } = useChange();
   const { rfq, supplier } = props;
   const old = supplier.quote;
-  const { values, set, wrong, check } = useForm({
-    date: old?.date ?? todayInIndia(),
-    reference: old?.reference ?? '',
-    validUntil: old?.validUntil ?? '',
-    deliveryDays: old?.deliveryDays?.toString() ?? '',
-    paymentTerms: old?.paymentTerms ?? '',
-    freight: old && Number(old.freight) > 0 ? old.freight : '',
-    notes: old?.notes ?? '',
-    lines: rfq.lines.map((line) => {
-      const quoted = old?.lines.find(({ rfqLineId }) => rfqLineId === line.id);
-      return { rfqLineId: line.id, price: quoted?.price ?? '', discount: quoted?.discount ?? '', gstRate: quoted?.gstRate ?? '' };
-    }),
-  });
-  const quoted = values.lines.filter((line) => line.price.trim() !== '');
-  const submit = async (event: FormEvent) => {
-    event.preventDefault();
-    const input = {
-      partyId: supplier.partyId,
-      date: values.date,
-      reference: values.reference,
-      validUntil: values.validUntil || null,
-      deliveryDays: values.deliveryDays.trim() === '' ? null : Number(values.deliveryDays),
-      paymentTerms: values.paymentTerms,
-      freight: values.freight || '0',
-      notes: values.notes,
-      lines: quoted.map((line) => ({ ...line, discount: line.discount || '0', gstRate: line.gstRate || '0' })),
-    };
-    if (!check(supplierQuoteSchema, input)) return;
-    if (await run('POST', `${path}/rfqs/${rfq.id}/quotes`, input)) props.onSaved();
-  };
-  const change = (at: number, field: 'price' | 'discount' | 'gstRate', value: string) =>
-    set({ lines: values.lines.map((line, index) => (index === at ? { ...line, [field]: value } : line)) });
   return (
     <Dialog wide title={t('sourcing.quoteOf', { name: supplier.name })} onClose={props.onClose}>
-      <form className="stack" noValidate onSubmit={(event) => void submit(event)}>
-        {rfq.lines.map((line, index) => (
-          <div key={line.id} className="goods">
-            <strong>
-              {line.item}, {line.quantity} {line.unit}
-            </strong>
-            <div className="cells">
-              {(['price', 'discount', 'gstRate'] as const).map((field) => {
-                const label = t(`fields.${field === 'discount' ? 'discountPercent' : field}`);
-                return (
-                  <label key={field}>
-                    <span className="small muted">{label}</span>
-                    <input
-                      className="num"
-                      inputMode="decimal"
-                      autoComplete="off"
-                      aria-label={t('documents.of', { field: label, name: line.item })}
-                      // The marks are numbered as the lines were sent, without the empty ones.
-                      aria-invalid={wrong.has(`lines.${quoted.indexOf(values.lines[index]!)}.${field}`)}
-                      value={values.lines[index]?.[field] ?? ''}
-                      onChange={(event) => change(index, field, event.target.value)}
-                    />
-                  </label>
-                );
-              })}
-            </div>
-          </div>
-        ))}
-        {wrong.has('lines') ? <p className="hint-error">{t('sourcing.noRates')}</p> : null}
-        <p className="small muted">{t('sourcing.quoteHelp')}</p>
-        <div className="grid2">
-          <TextField name="date" type="date" value={values.date} wrong={wrong.has('date')} onText={(date) => set({ date })} />
-          <TextField name="quoteNumber" value={values.reference} wrong={wrong.has('reference')} onText={(reference) => set({ reference })} />
-          <TextField name="validUntil" type="date" min={values.date} value={values.validUntil} wrong={wrong.has('validUntil')} onText={(validUntil) => set({ validUntil })} />
-          <TextField name="deliveryDays" inputMode="numeric" value={values.deliveryDays} wrong={wrong.has('deliveryDays')} onText={(deliveryDays) => set({ deliveryDays })} />
-          <TextField name="freight" inputMode="decimal" value={values.freight} wrong={wrong.has('freight')} onText={(freight) => set({ freight })} />
-          <TextField name="paymentTerms" value={values.paymentTerms} wrong={wrong.has('paymentTerms')} onText={(paymentTerms) => set({ paymentTerms })} />
-          <TextField name="narration" value={values.notes} wrong={wrong.has('notes')} onText={(notes) => set({ notes })} />
-        </div>
-        <ErrorNote error={error} />
-        <button type="submit" className="primary" disabled={busy}>
-          {t('app.save')}
-        </button>
-      </form>
+      <QuoteForm
+        lines={rfq.lines}
+        old={old}
+        day={old?.date ?? todayInIndia()}
+        busy={busy}
+        error={error}
+        sendLabel={t('app.save')}
+        onSend={async ({ date, ...reply }) => {
+          if (await run('POST', `${path}/rfqs/${rfq.id}/quotes`, { ...reply, date, partyId: supplier.partyId })) props.onSaved();
+        }}
+      />
     </Dialog>
   );
 }
