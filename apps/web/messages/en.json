@@ -1356,7 +1356,8 @@
       "staff_payment": "Payment for staff",
       "set_off": "Dues set off",
       "supplier_credit": "Credit from supplier",
-      "freight_charge": "Freight added to goods"
+      "freight_charge": "Freight added to goods",
+      "gst_credit_back": "GST credit given back"
     }
   },
   "reports": {
@@ -1477,7 +1478,8 @@
       "staff_payment": "Payment for staff",
       "purchase_requisition": "Requisition",
       "old_return": "Return without an invoice",
-      "set_off": "Dues set off"
+      "set_off": "Dues set off",
+      "gst_credit_back": "GST credit given back"
     },
     "reasons": {
       "payment_amount": "Large payment",
@@ -1998,7 +2000,14 @@
       "tds": "TDS held back",
       "interest": "Interest and late fees"
     },
-    "duesHelp": "GST appears here after you use the credit of a month."
+    "duesHelp": "GST appears here after you use the credit of a month.",
+    "givenBack": "Credit given back, suppliers not paid",
+    "backTitle": "Suppliers not paid in time",
+    "backHelp": "Credit on a bill that is not paid within 180 days of its date must be given back, for the unpaid share. Once you pay, claim it again. Interest may also be due: ask your CA.",
+    "backGive": "Give back ₹{amount}",
+    "backClaim": "Claim ₹{amount} again",
+    "backPost": "Post",
+    "backFor": "Post for {name}, bill {bill}"
   },
   "eDocuments": {
     "kinds": {

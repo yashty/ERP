@@ -128,6 +128,11 @@ export async function gstMonth(ctx: Ctx, query: MonthQuery): Promise<GstMonth> {
   const accepted = await inputs(true);
   const waiting = await inputs(false);
   if (!outward || !accepted || !waiting) throw new Error('No totals');
+  const [givenBack] = await tx.$queryRaw<Sums[]>`
+    SELECT '0.00' AS taxable, coalesce(sum(cgst), 0)::numeric(18,2)::text AS cgst, coalesce(sum(sgst), 0)::numeric(18,2)::text AS sgst,
+      coalesce(sum(igst), 0)::numeric(18,2)::text AS igst, coalesce(sum(cess), 0)::numeric(18,2)::text AS cess
+    FROM itc_reversal WHERE tenant_id = ${tenantId}::uuid AND entry_date BETWEEN ${from}::date AND ${to}::date AND ${mine}`;
+  if (!givenBack) throw new Error('No totals');
   const plan = await planSetoff(ctx, to, registration);
   const done = await tx.gstSetoff.findFirst({ where: { tenantId, gstRegistrationId: registration, month: toDate(from), isCancelled: false } });
   const reverse = (await balances(ctx, ['reverse_charge_payable'], to, mine)).get('reverse_charge_payable') ?? Money.ZERO;
@@ -142,6 +147,7 @@ export async function gstMonth(ctx: Ctx, query: MonthQuery): Promise<GstMonth> {
     accepted,
     waiting,
     reverseCharge: reverse.negate().toString(),
+    givenBack,
     setoff: {
       done: done && { id: done.id, journalId: done.journalId },
       owed: textOf(plan.owed),
@@ -186,6 +192,7 @@ export async function exportGstMonth(ctx: Ctx, query: MonthQuery) {
           ['Sales', ...amounts(data.outward)],
           ['Credit accepted this month', ...amounts(data.accepted)],
           ['Purchases waiting for supplier data', ...amounts(data.waiting)],
+          ['Credit given back, suppliers not paid', ...amounts(data.givenBack)],
         ],
       },
     ]),

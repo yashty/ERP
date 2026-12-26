@@ -21,6 +21,7 @@
   "transfersBetweenGstins": true,
   "jobWork": { "inputMonths": 12 },
   "selfInvoice": { "withinDays": 20, "eInvoiceFrom": "2020-01-01" },
+  "creditBack": { "afterDays": 180 },
   "creditNoteUntil": "09-15",
   "eInvoiceFor": ["registered", "sez"],
   "setOff": [

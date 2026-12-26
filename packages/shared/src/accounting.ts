@@ -201,6 +201,7 @@ export const JOURNAL_SOURCES = [
   'allocation',
   'write_off',
   'set_off',
+  'gst_credit_back',
   'freight_charge',
   'year_close',
   'goods_receipt',

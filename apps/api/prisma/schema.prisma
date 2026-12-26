@@ -146,6 +146,7 @@ model Tenant {
   @@map("tenant")
   freightCharges FreightCharge[]
   freightChargeLines FreightChargeLine[]
+  itcReversals ItcReversal[]
 }
 
 model AppUser {
@@ -391,6 +392,7 @@ model GstRegistration {
   supplierCredit_gstRegistration SupplierCredit[] @relation("supplier_credit_gst_registration_id")
   salesNote_gstRegistration      SalesNote[]      @relation("sales_note_gst_registration_fkey")
   selfInvoice_gstRegistration    SelfInvoice[]    @relation("self_invoice_gst_registration_id")
+  itcReversal_gstRegistration ItcReversal[] @relation("itc_reversal_gst_registration_id")
 
   @@unique([tenantId, id])
   @@map("gst_registration")
@@ -947,6 +949,7 @@ model Journal {
   stockMovement_journal StockMovement[]  @relation("stock_movement_journal_id")
   inputDocument_journal InputDocument[]  @relation("input_document_journal_id")
   gstSetoff_journal     GstSetoff[]      @relation("gst_setoff_journal_id")
+  itcReversal_journal ItcReversal[] @relation("itc_reversal_journal_id")
 
   @@unique([tenantId, id])
   @@unique([tenantId, reversesId])
@@ -2193,6 +2196,7 @@ model InputDocument {
   line            Gstr2bLine?      @relation("input_document_line_id", fields: [tenantId, lineId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
   journal         Journal?         @relation("input_document_journal_id", fields: [tenantId, journalId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
   gstRegistration GstRegistration? @relation("input_document_gst_registration_fkey", fields: [tenantId, gstRegistrationId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict, map: "input_document_gst_registration_fkey")
+  itcReversal_document ItcReversal[] @relation("itc_reversal_document_id")
 
   @@unique([tenantId, id])
   @@unique([tenantId, sourceId])
@@ -3579,4 +3583,29 @@ model FreightChargeLine {
   @@unique([tenantId, id])
   @@unique([tenantId, chargeId, lineNo])
   @@map("freight_charge_line")
+}
+
+model ItcReversal {
+  id                String   @id @default(uuid(7)) @db.Uuid
+  tenantId          String   @map("tenant_id") @db.Uuid
+  inputDocumentId   String   @map("input_document_id") @db.Uuid
+  gstRegistrationId String?  @map("gst_registration_id") @db.Uuid
+  entryDate         DateTime @map("entry_date") @db.Date
+  cgst              Decimal  @default(0) @db.Decimal(18, 2)
+  sgst              Decimal  @default(0) @db.Decimal(18, 2)
+  igst              Decimal  @default(0) @db.Decimal(18, 2)
+  cess              Decimal  @default(0) @db.Decimal(18, 2)
+  journalId         String   @map("journal_id") @db.Uuid
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy         String   @map("created_by") @db.Uuid
+
+  tenant          Tenant           @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  inputDocument   InputDocument    @relation("itc_reversal_document_id", fields: [tenantId, inputDocumentId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  gstRegistration GstRegistration? @relation("itc_reversal_gst_registration_id", fields: [tenantId, gstRegistrationId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  journal         Journal          @relation("itc_reversal_journal_id", fields: [tenantId, journalId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, id])
+  @@index([tenantId, inputDocumentId], map: "itc_reversal_document_idx")
+  @@index([tenantId, entryDate], map: "itc_reversal_date_idx")
+  @@map("itc_reversal")
 }

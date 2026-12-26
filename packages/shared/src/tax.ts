@@ -70,6 +70,11 @@ export const taxRulesSchema = z.strictObject({
     .strictObject({ withinDays: z.number().int().min(0).max(365), eInvoiceFrom: dateSchema.nullable() })
     .nullable()
     .default(null),
+  /**
+   * Credit on a bill that is not paid within so many days of its date goes back until it is paid. `null`:
+   * nobody has confirmed how this works, so it is not offered.
+   */
+  creditBack: z.strictObject({ afterDays: z.number().int().min(1).max(730) }).nullable().default(null),
   /** Last day for a credit note with GST, in the year after the sale's financial year. `null`: no limit. */
   creditNoteUntil: z.string().regex(/^\d\d-\d\d$/).nullable(),
   /** Buyers whose invoices go to the e-invoice portal. */
@@ -210,6 +215,8 @@ export const gstMonthSchema = z.object({
   accepted: z.object(amounts),
   waiting: z.object(amounts),
   reverseCharge: z.string(),
+  /** Credit given back this month because suppliers are not paid, less what was claimed again. */
+  givenBack: z.object(amounts),
   setoff: z.object({
     done: z.object({ id, journalId: id }).nullable(),
     owed: z.object({ cgst: z.string(), sgst: z.string(), igst: z.string(), cess: z.string() }),
@@ -331,3 +338,26 @@ export const eWayBillSchema = z
   })
   .refine((e) => e.vehicleNumber !== null || e.transporterId !== null, { path: ['vehicleNumber'], message: 'Give a vehicle or a transporter' });
 export type EWayBillInput = z.infer<typeof eWayBillSchema>;
+
+// Credit given back ----------------------------------------------------------------------
+
+export const creditBackSchema = z.object({
+  /** `false`: no confirmed rule says when credit goes back. */
+  confirmed: z.boolean(),
+  rows: z.array(
+    z.object({
+      documentId: z.uuid(),
+      party: z.string(),
+      supplierNumber: z.string(),
+      billDate: dateSchema,
+      unpaid: z.string(),
+      /** Above zero: to give back. Below zero: to claim again. */
+      cgst: z.string(),
+      sgst: z.string(),
+      igst: z.string(),
+      cess: z.string(),
+    }),
+  ),
+});
+export type CreditBack = z.infer<typeof creditBackSchema>;
+export const postCreditBackSchema = z.strictObject({ documentId: z.uuid(), date: dateSchema });

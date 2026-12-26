@@ -29,8 +29,8 @@ export const PRODUCTION_ROLES = ['work_in_progress', 'production_loss', 'product
 export const PAYROLL_ROLES = [
   'salaries', 'employer_contributions', 'salaries_payable', 'pf_payable', 'esi_payable', 'professional_tax_payable', 'salary_tax_payable', 'staff_advances',
 ] as const;
-/** Added when somebody first writes back what is not owed any more. */
-export const LATER_ROLES = ['dues_written_back'] as const;
+/** Added when first needed: writing back an old due, or giving GST credit back. */
+export const LATER_ROLES = ['dues_written_back', 'gst_credit_back'] as const;
 export type AccountRole = (typeof ACCOUNT_ROLES)[number] | (typeof LATER_ROLES)[number] | (typeof PRODUCTION_ROLES)[number] | (typeof PAYROLL_ROLES)[number];
 
 /** The control account that holds each kind of open item. */

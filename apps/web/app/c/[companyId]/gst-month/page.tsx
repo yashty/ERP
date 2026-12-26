@@ -66,6 +66,7 @@ function Month({ data, registration, title, onChanged }: { data: GstMonth; regis
           [t('gst.outward'), ...amounts(data.outward)],
           [t('gst.accepted'), ...amounts(data.accepted)],
           [t('gst.waiting'), ...amounts(data.waiting)],
+          [t('gst.givenBack'), '', ...GST_PARTS.map((part) => rupees(data.givenBack[part]))],
         ]}
       />
       {data.reverseCharge === '0.00' ? null : <p>{t('gst.reverseCharge', { amount: rupees(data.reverseCharge) })}</p>}

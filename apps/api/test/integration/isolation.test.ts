@@ -169,6 +169,7 @@ const BODIES: Record<string, object> = {
   [`post ${C}/supplier-credits/{creditId}/cancel`]: CANCEL,
   [`post ${C}/self-invoices/{selfInvoiceId}/irn`]: { irn: null, date: null },
   [`put ${C}/small-suppliers/{partyId}`]: { size: 'micro', udyamNumber: null, agreedDays: null },
+  [`post ${C}/gst-credit-back`]: { documentId: NIL, date: TODAY },
   [`post ${C}/freight-charges`]: { date: TODAY, sourceLineId: NIL, receiptId: NIL, billId: null, amount: '1', notes: null },
   [`post ${C}/freight-charges/{chargeId}/cancel`]: { date: TODAY, reason: 'Undo it' },
   [`post ${C}/self-invoices`]: { date: TODAY, billId: NIL, lines: [{ lineId: NIL, hsnCode: '9965', gstRate: '10' }] },
@@ -410,6 +411,7 @@ const TABLES = [
   'supplier_credit_line',
   'freight_charge',
   'freight_charge_line',
+  'itc_reversal',
   'self_invoice',
   'self_invoice_line',
   'item_tax_rate',
@@ -598,6 +600,16 @@ beforeAll(async () => {
   const payment = await b.send<{ id: string }>('post', 'tax-payments', {
     date: TODAY, moneyAccountId: accounts.bank, reference: 'Secret', gst: '1', reverseCharge: '0', tds: '0', interest: '0',
   });
+  // A bill nobody paid for more than 180 days, so that credit was given back.
+  const long = new Date(Date.parse(TODAY) - 200 * 86_400_000).toISOString().slice(0, 10);
+  const stale = await b.send<{ id: string }>('post', 'bills', {
+    date: long, partyId: supplierId, supplierNumber: 'Secret 3', billDate: long, dueDate: long, warehouseId: null, notes: null,
+    lines: [{ kind: 'expense', accountId: accounts.Rent, description: 'Secret', amount: '100' }], cgst: '5', sgst: '5', total: '110',
+  });
+  const unaccepted = (await b.get<{ items: { documentId: string; sourceId: string }[] }>('gst-credit?show=open')).items;
+  const documentId = unaccepted.find((row) => row.sourceId === stale.id)?.documentId;
+  await b.send('post', 'gst-credit/accept', { date: TODAY, documents: [{ documentId, lineId: null, note: 'Secret' }] });
+  await b.send('post', 'gst-credit-back', { documentId, date: TODAY });
   await asTenant(companyB, bob.userId, `INSERT INTO gstr2b_line (id, tenant_id, supplier_gstin, supplier_name, document_kind, document_number, document_date, taxable, created_by)
     VALUES (gen_random_uuid(), $1, '27SECRT1234K1Z9', 'Secret', 'invoice', 'Secret', current_date, 1, $2)`, [companyB, bob.userId]);
   await asTenant(companyB, bob.userId, `INSERT INTO billing_event (id, tenant_id, provider_event_id, type, provider_id, occurred_at, created_by)
