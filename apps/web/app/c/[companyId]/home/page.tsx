@@ -29,6 +29,7 @@ export default function HomePage() {
     { key: 'jobWorkFalling', page: 'job-work', count: data.jobWorkFalling ?? 0 },
     { key: 'selfInvoicesDue', page: 'self-invoices', count: data.selfInvoicesDue ?? 0 },
     { key: 'selfInvoiceNumbers', page: 'self-invoices', count: data.selfInvoiceNumbers ?? 0 },
+    { key: 'smallSuppliersFalling', page: 'small-suppliers', count: data.smallSuppliersFalling ?? 0 },
     { key: 'lowStock', page: 'reorder', count: data.lowStock ?? 0 },
   ] as const;
   const open = tasks.filter((task) => task.count > 0);

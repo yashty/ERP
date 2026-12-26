@@ -1,4 +1,4 @@
-import { todayInIndia } from '@erp/shared';
+import { type SmallSuppliers, todayInIndia } from '@erp/shared';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { asTenant, type Company, Seller } from '../helpers.ts';
 
@@ -71,5 +71,35 @@ describe('freight billed later', () => {
     expect(await company.try('post', 'freight-charges', body('1', { sourceLineId: lines[0]?.id }))).toBe('validation_failed');
     expect(await company.try('post', 'freight-charges', body('1', { billId: freightBill.id }))).toBe('validation_failed');
     expect(await company.try('post', 'freight-charges', body('1', { receiptId: goods.id }))).toBe('validation_failed');
+  });
+});
+
+describe('small suppliers', () => {
+  it('lists their unpaid bills with the last day to pay', async () => {
+    const { company } = await Seller.create();
+    const accounts = await company.accounts();
+    const small = await company.party('Small Works', 'supplier', {});
+    const big = await company.party('Big Works', 'supplier', {});
+    const long = new Date(Date.parse(TODAY) - 20 * 86_400_000).toISOString().slice(0, 10);
+    const bill = (partyId: string, supplierNumber: string, billDate: string) =>
+      company.send('post', 'bills', {
+        date: TODAY, partyId, supplierNumber, billDate, dueDate: TODAY, warehouseId: null, notes: null, total: '100',
+        lines: [{ kind: 'expense', accountId: accounts.Rent, description: 'Work', amount: '100' }],
+      });
+    await bill(small, 'S1', long);
+    await bill(small, 'S2', TODAY);
+    await bill(big, 'B1', long);
+    const mark = (more: object) => company.try('put', `small-suppliers/${small}`, { size: 'micro', udyamNumber: null, agreedDays: null, ...more });
+    expect(await mark({ udyamNumber: 'UDYAM-1' })).toBe('validation_failed');
+    expect(await mark({ agreedDays: 60 })).toBe('validation_failed');
+    expect(await mark({ udyamNumber: 'udyam-mh-12-0001234' })).toBe('ok');
+    const read = () => company.get<SmallSuppliers>('small-suppliers');
+    expect((await read()).dues).toMatchObject([{ supplierNumber: 'S1', late: true, outstanding: '100.00' }, { supplierNumber: 'S2', late: false }]);
+    expect((await company.get<{ smallSuppliersFalling: number }>('home')).smallSuppliersFalling).toBe(1);
+    // With 45 days agreed in writing, neither is late.
+    await mark({ agreedDays: 45 });
+    expect((await read()).dues.map((row) => row.late)).toEqual([false, false]);
+    await mark({ size: null });
+    expect(await read()).toEqual({ suppliers: [], dues: [] });
   });
 });

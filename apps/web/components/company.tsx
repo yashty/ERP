@@ -43,6 +43,7 @@ export const NAV = [
       { key: 'payments', permission: 'payments.view' },
       { key: 'cheques-issued', label: 'chequesIssued', permission: 'payments.view' },
       { key: 'supplier-dues', label: 'supplierDues', permission: 'payments.view' },
+      { key: 'small-suppliers', label: 'smallSuppliers', permission: 'payments.view' },
     ],
   },
   {

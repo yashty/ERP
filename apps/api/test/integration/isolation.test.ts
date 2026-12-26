@@ -168,6 +168,7 @@ const BODIES: Record<string, object> = {
   },
   [`post ${C}/supplier-credits/{creditId}/cancel`]: CANCEL,
   [`post ${C}/self-invoices/{selfInvoiceId}/irn`]: { irn: null, date: null },
+  [`put ${C}/small-suppliers/{partyId}`]: { size: 'micro', udyamNumber: null, agreedDays: null },
   [`post ${C}/freight-charges`]: { date: TODAY, sourceLineId: NIL, receiptId: NIL, billId: null, amount: '1', notes: null },
   [`post ${C}/freight-charges/{chargeId}/cancel`]: { date: TODAY, reason: 'Undo it' },
   [`post ${C}/self-invoices`]: { date: TODAY, billId: NIL, lines: [{ lineId: NIL, hsnCode: '9965', gstRate: '10' }] },
@@ -562,6 +563,9 @@ beforeAll(async () => {
   const setting = await b.get<{ rowVersion: number }>('sales-settings');
   await b.send('put', 'sales-settings', { roundTotal: true, overdueDays: null, terms: 'Secret', bankDetails: null, eInvoice: true, rowVersion: setting.rowVersion });
   const salesOrder = await b.send<{ id: string }>('post', 'sales-orders', { ...sale, kind: 'order', dueDate: null, notes: null });
+  // Orders whose day has passed, so the reports of late orders have something to show.
+  await b.send('post', 'sales-orders', { ...sale, kind: 'order', date: LAST, dueDate: LAST, notes: null });
+  await b.send('post', 'purchase-orders', { date: LAST, partyId: supplierId, warehouseId, expectedDate: LAST, notes: 'Secret', lines: [{ ...line, price: '5' }] });
   const delivery = await b.send<{ id: string }>('post', 'deliveries', { ...sale, orderId: null, reason: 'Secret reason' });
   const rent = await b.item('Secret work', { kind: 'service' });
   await s.rate(rent.itemId);

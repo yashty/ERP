@@ -432,3 +432,32 @@ export const freightChargeSchema = z.object({
   lines: z.array(z.object({ id, name: z.string(), quantity: z.string(), unit: z.string(), amount: z.string() })),
 });
 export type FreightCharge = z.infer<typeof freightChargeSchema>;
+
+/** Days to pay a micro or small supplier: section 15 of the MSMED Act. */
+export const MSME_DAYS = { withoutAgreement: 15, most: 45 } as const;
+export const smallSupplierSchema = z
+  .strictObject({
+    size: z.enum(['micro', 'small']).nullable(),
+    udyamNumber: z.string().trim().toUpperCase().regex(/^UDYAM-[A-Z]{2}-\d{2}-\d{7}$/).nullable(),
+    agreedDays: z.number().int().min(1).max(MSME_DAYS.most).nullable(),
+  })
+  .refine((s) => s.size !== null || (s.udyamNumber === null && s.agreedDays === null), { path: ['size'], message: 'Choose the size' });
+export type SmallSupplierInput = z.infer<typeof smallSupplierSchema>;
+export const smallSuppliersSchema = z.object({
+  suppliers: z.array(
+    z.object({ partyId: id, name: z.string(), size: z.enum(['micro', 'small']), udyamNumber: z.string().nullable(), agreedDays: z.number().int().nullable() }),
+  ),
+  dues: z.array(
+    z.object({
+      billId: id,
+      party: z.string(),
+      supplierNumber: z.string(),
+      number: z.string().nullable(),
+      receivedOn: dateSchema,
+      lastDay: dateSchema,
+      late: z.boolean(),
+      outstanding: z.string(),
+    }),
+  ),
+});
+export type SmallSuppliers = z.infer<typeof smallSuppliersSchema>;

@@ -38,6 +38,8 @@ import {
   purchaseReturnSchema,
   selfInvoiceIrnSchema,
   selfInvoiceSchema,
+  smallSupplierSchema,
+  smallSuppliersSchema,
   selfInvoicesDueSchema,
   selfInvoicesWaitingSchema,
   shareLinkSchema,
@@ -88,6 +90,7 @@ import { cancelCredit, createCredit, getCredit, listCredits } from './credits.ts
 import { printedPurchase } from './print.ts';
 import { cancelSelfInvoice, createSelfInvoice, getSelfInvoice, listSelfInvoices, selfInvoicesDue, selfInvoicesWaiting, setSelfInvoiceIrn } from './self-invoices.ts';
 import { cancelFreightCharge, createFreightCharge, freightChoices, getFreightCharge, listFreightCharges } from './freight.ts';
+import { setSmallSupplier, smallSuppliers } from './small-suppliers.ts';
 import { addPhoto, dropPhoto, getBillReader, getPhoto, listPhotos, MAX_PHOTO_BYTES, nameItem, photoFile, updateBillReader } from './photos.ts';
 
 const C = '/companies/{companyId}';
@@ -739,5 +742,23 @@ export const procurementRoutes: RouteInfo[] = [
     body: cancelSchema,
     response: done,
     handler: async ({ params, body, ...ctx }) => { await cancelFreightCharge(ctx, params.chargeId, body); return OK; },
+  }),
+  companyRoute(loadPermissions, {
+    method: 'get',
+    path: `${C}/small-suppliers`,
+    summary: 'Micro and small suppliers, and what is to pay them by which day',
+    permission: 'payments.view',
+    response: smallSuppliersSchema,
+    handler: (ctx) => smallSuppliers(ctx),
+  }),
+  companyRoute(loadPermissions, {
+    method: 'put',
+    path: `${C}/small-suppliers/{partyId}`,
+    summary: 'Mark a supplier as micro or small, or take the mark off',
+    permission: 'suppliers.manage',
+    params: z.object({ partyId: z.uuid() }),
+    body: smallSupplierSchema,
+    response: done,
+    handler: async ({ params, body, ...ctx }) => { await setSmallSupplier(ctx, params.partyId, body); return OK; },
   }),
 ];

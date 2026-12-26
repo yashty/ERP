@@ -127,6 +127,8 @@ export const homeSchema = z.object({
   /** Purchases under reverse charge that still need our own invoice. */
   selfInvoicesDue: z.number().int().nullable(),
   selfInvoiceNumbers: z.number().int().nullable(),
+  /** Bills of micro and small suppliers that are late, or due within a week. */
+  smallSuppliersFalling: z.number().int().nullable(),
   setup: setupSchema.nullable(),
 });
 export type Home = z.infer<typeof homeSchema>;

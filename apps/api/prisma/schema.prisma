@@ -691,6 +691,9 @@ model Party {
   salespersonId String?  @map("salesperson_id") @db.Uuid
   routeId       String?  @map("route_id") @db.Uuid
   reminders     Boolean  @default(true)
+  msmeSize       String? @map("msme_size")
+  udyamNumber    String? @map("udyam_number")
+  msmeAgreedDays Int?    @map("msme_agreed_days")
   isActive      Boolean  @default(true) @map("is_active")
   rowVersion    Int      @default(1) @map("row_version")
   createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)

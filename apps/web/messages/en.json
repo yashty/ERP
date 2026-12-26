@@ -293,7 +293,8 @@
     "rfqs": "Quote requests",
     "supplierCredits": "Credits from suppliers",
     "selfInvoices": "Self-invoices",
-    "freightCharges": "Freight on goods"
+    "freightCharges": "Freight on goods",
+    "smallSuppliers": "Small suppliers"
   },
   "roles": {
     "owner": "Owner",
@@ -854,7 +855,10 @@
     "irn": "E-invoice number (IRN)",
     "irnDate": "Date on the portal",
     "freightSource": "Freight expense",
-    "freightGoods": "Goods it brought"
+    "freightGoods": "Goods it brought",
+    "msmeSize": "Size",
+    "udyamNumber": "Udyam number",
+    "agreedDays": "Days agreed in writing"
   },
   "hints": {
     "name": "Enter a name of 2 to 200 letters.",
@@ -1051,7 +1055,10 @@
     "irn": "The 64 letters and digits that the portal shows.",
     "irnDate": "Not before the invoice, and not in the future.",
     "freightSource": "Choose the expense.",
-    "freightGoods": "Choose the goods."
+    "freightGoods": "Choose the goods.",
+    "msmeSize": "Choose the size.",
+    "udyamNumber": "Like UDYAM-MH-12-0001234.",
+    "agreedDays": "1 to 45, or empty for no agreement."
   },
   "masters": {
     "search": "Search",
@@ -2036,7 +2043,8 @@
     "chequesFalling": "{count, plural, one {# cheque you gave can reach your bank within a week} other {# cheques you gave can reach your bank within a week}}",
     "jobWorkFalling": "{count, plural, one {Goods with a job worker: # line is late or due back soon} other {Goods with job workers: # lines are late or due back soon}}",
     "selfInvoicesDue": "{count, plural, one {# purchase needs a self-invoice} other {# purchases need a self-invoice}}",
-    "selfInvoiceNumbers": "{count, plural, one {# self-invoice needs an e-invoice number} other {# self-invoices need an e-invoice number}}"
+    "selfInvoiceNumbers": "{count, plural, one {# self-invoice needs an e-invoice number} other {# self-invoices need an e-invoice number}}",
+    "smallSuppliersFalling": "{count, plural, one {# bill of a small supplier is late or due within a week} other {# bills of small suppliers are late or due within a week}}"
   },
   "start": {
     "title": "Get started",
@@ -3141,5 +3149,18 @@
     "receipt": "Goods received {number}",
     "bill": "Bill {number}",
     "against": "Goods {number}"
+  },
+  "smallSuppliers": {
+    "help": "A micro or small supplier with a Udyam number must be paid within 15 days of the goods coming, or within the days agreed in writing, 45 at most. Paid later, the expense counts for income tax only in the year you pay. Ask your CA.",
+    "empty": "No bills to pay to marked suppliers.",
+    "dues": "To pay",
+    "marked": "Marked suppliers",
+    "mark": "Mark a supplier",
+    "by": "Pay by {date}",
+    "late": "Late since {date}",
+    "micro": "Micro",
+    "small": "Small",
+    "none": "Not micro or small",
+    "change": "Change {name}"
   }
 }
