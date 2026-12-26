@@ -2105,7 +2105,9 @@
       "stock_summary": "Stock in and out",
       "slow_items": "Slow items",
       "sales_by_salesperson": "Sales by salesperson",
-      "sales_by_route": "Sales by route"
+      "sales_by_route": "Sales by route",
+      "late_from_suppliers": "Late from suppliers",
+      "late_to_customers": "Late to customers"
     },
     "about": {
       "sales_register": "Every invoice, credit note and debit note.",
@@ -2120,7 +2122,9 @@
       "stock_summary": "Opening stock, what came in, what went out, and what is left.",
       "slow_items": "Items in stock that have not sold for the longest time.",
       "sales_by_salesperson": "What each person sold less returns, the money that came in for their invoices, and their commission.",
-      "sales_by_route": "Sales less returns, by the route each customer is on now."
+      "sales_by_route": "Sales less returns, by the route each customer is on now.",
+      "late_from_suppliers": "Purchase orders whose goods have not all come by the date they were expected.",
+      "late_to_customers": "Sales orders not all sent by the date the customer wanted."
     },
     "columns": {
       "date": "Date",
@@ -2155,7 +2159,9 @@
       "route": "Route",
       "customers": "Customers",
       "collected": "Money received",
-      "commission": "Commission"
+      "commission": "Commission",
+      "expected": "Was due",
+      "daysLate": "Days late"
     }
   },
   "exports": {

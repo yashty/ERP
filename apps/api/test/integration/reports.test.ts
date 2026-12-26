@@ -141,7 +141,7 @@ describe('report library', () => {
 
   it('hides costs, and reports of other work, from a salesperson', async () => {
     const list = await company.get<ReportList>('reports', salesperson);
-    expect(list.map((r) => r.key)).toEqual(['sales_register', 'sales_by_customer', 'sales_by_item', 'sales_by_month', 'sales_by_salesperson', 'sales_by_route', 'stock_summary', 'slow_items']);
+    expect(list.map((r) => r.key)).toEqual(['sales_register', 'sales_by_customer', 'sales_by_item', 'sales_by_month', 'sales_by_salesperson', 'sales_by_route', 'stock_summary', 'slow_items', 'late_to_customers']);
     const result = await run('sales_by_item', RANGE, salesperson);
     expect(result.columns.map((column) => column.key)).toEqual(['item', 'quantity', 'unit', 'taxable']);
     expect(await company.try('get', `reports/stock_value?to=${TODAY}`, undefined, salesperson)).toBe('forbidden');

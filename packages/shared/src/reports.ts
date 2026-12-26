@@ -54,6 +54,8 @@ export const REPORTS = [
   'stock_value',
   'stock_summary',
   'slow_items',
+  'late_from_suppliers',
+  'late_to_customers',
 ] as const;
 export type ReportKey = (typeof REPORTS)[number];
 
@@ -61,6 +63,7 @@ export const REPORT_COLUMNS = [
   'date', 'month', 'number', 'supplierNumber', 'party', 'gstin', 'item', 'unit', 'mode', 'reference', 'invoices',
   'quantity', 'taxable', 'gst', 'total', 'cost', 'profit', 'margin', 'rate', 'value', 'received', 'paid',
   'salesperson', 'route', 'customers', 'collected', 'commission', 'opening', 'in', 'out', 'closing', 'lastSold', 'days',
+  'expected', 'daysLate',
 ] as const;
 export type ReportColumn = (typeof REPORT_COLUMNS)[number];
 export const COLUMN_KINDS = ['text', 'date', 'month', 'money', 'quantity', 'count', 'percent'] as const;
