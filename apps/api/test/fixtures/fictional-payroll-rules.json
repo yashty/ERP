@@ -1,0 +1,26 @@
+{
+  "code": "TEST-PAYROLL",
+  "fictional": true,
+  "effectiveFrom": "2020-04-01",
+  "confirmedBy": "Nobody: made up for testing",
+  "confirmedOn": "2020-04-01",
+  "sources": [{ "rule": "All", "reference": "Made up. Not the law of any place." }],
+  "otherPayLimit": "40",
+  "deductionLimit": "60",
+  "pf": { "employee": "10", "employer": "10", "pension": "8", "wageLimit": "18000", "insurance": "0.4", "admin": "0.6", "adminMinimum": "300" },
+  "esi": { "employee": "1", "employer": "4", "wageLimit": "16000", "periodStarts": [4, 10] },
+  "professionalTax": [
+    {
+      "state": "27",
+      "kind": "monthly",
+      "groups": [
+        { "gender": "female", "slabs": [{ "above": "22000", "amount": "150" }] },
+        { "months": [2], "slabs": [{ "above": "9000", "amount": "110" }, { "above": "12000", "amount": "250" }] },
+        { "slabs": [{ "above": "9000", "amount": "110" }, { "above": "12000", "amount": "150" }] }
+      ]
+    },
+    { "state": "07", "kind": "none" },
+    { "state": "33", "kind": "by_hand" }
+  ],
+  "gratuity": { "daysPerYear": 15, "daysInMonth": 26, "minYears": 5, "limit": "1500000" }
+}

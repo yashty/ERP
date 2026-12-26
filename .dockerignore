@@ -1,0 +1,12 @@
+.git
+**/node_modules
+**/dist
+**/.next
+**/generated
+**/.env*
+!**/.env.example
+test-results
+playwright-report
+infra/staging/offsite_*
+infra/staging/.offsite*
+infra/staging/watch.log

@@ -1,0 +1,183 @@
+# The whole program on one server, for staging or for the pilot. Start it with staging.sh, which fills in the settings.
+# Only Caddy is open to the internet. See docs/staging.md.
+name: erp-staging
+
+x-program: &program
+  restart: unless-stopped
+  logging: &logging { driver: json-file, options: { max-size: 20m, max-file: "5" } }
+
+x-api: &api
+  <<: *program
+  image: erp-staging-api
+  build: { context: ../.., target: api }
+  depends_on:
+    postgres: { condition: service_healthy }
+    redis: { condition: service_healthy }
+
+x-settings: &settings
+  NODE_ENV: production
+  SENTRY_ENVIRONMENT: ${KIND:-staging}
+  SENTRY_DSN: ${SENTRY_DSN:-}
+  # Only Caddy: the web app hands its header on unchanged. With one proxy more in front, this is 2.
+  TRUST_PROXY_HOPS: "1"
+  DATABASE_URL: postgresql://erp_app:${DB_APP_PASSWORD}@postgres:5432/erp
+  DISPATCHER_DATABASE_URL: postgresql://erp_dispatcher:${DB_DISPATCHER_PASSWORD}@postgres:5432/erp
+  REDIS_URL: redis://redis:6379
+  WEB_ORIGIN: https://${DOMAIN}
+  APP_SECRET: ${APP_SECRET}
+  DATA_KEY: ${DATA_KEY}
+  SMTP_URL: ${SMTP_URL:-smtp://mailpit:1025}
+  MAIL_FROM: ${MAIL_FROM:-ERP staging <no-reply@${DOMAIN}>}
+  SIGN_UP_EMAILS: ${SIGN_UP_EMAILS:-}
+  E_DOCUMENT_PROVIDER: none
+  LEAKED_PASSWORD_CHECK: "on"
+  BILLING_PROVIDER: ${BILLING_PROVIDER:-none}
+  RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:-}
+  RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET:-}
+  RAZORPAY_WEBHOOK_SECRET: ${RAZORPAY_WEBHOOK_SECRET:-}
+  WHATSAPP_PROVIDER: ${WHATSAPP_PROVIDER:-none}
+  WHATSAPP_PHONE_ID: ${WHATSAPP_PHONE_ID:-}
+  WHATSAPP_TOKEN: ${WHATSAPP_TOKEN:-}
+  WHATSAPP_APP_SECRET: ${WHATSAPP_APP_SECRET:-}
+  WHATSAPP_VERIFY_TOKEN: ${WHATSAPP_VERIFY_TOKEN:-}
+  BILL_READER: ${BILL_READER:-none}
+  BILL_READER_KEY: ${BILL_READER_KEY:-}
+  BILL_READER_MODEL: ${BILL_READER_MODEL:-}
+
+x-postgres: &postgres
+  <<: *program
+  image: postgres:16-bookworm
+
+services:
+  caddy:
+    <<: *program
+    image: caddy:2-alpine
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment: { DOMAIN: "${DOMAIN}" }
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy:/data
+    depends_on: [web]
+
+  web:
+    <<: *program
+    image: erp-staging-web
+    build: { context: ../.., target: web }
+    environment: { PRIVACY_CONTACT: "${PRIVACY_CONTACT:-}" }
+    depends_on: [api]
+
+  api:
+    <<: *api
+    environment: *settings
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/health/ready').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+
+  worker:
+    <<: *api
+    command: ["node", "--enable-source-maps", "apps/api/dist/worker.js"]
+    environment: *settings
+
+  # The staff console. Reach it through SSH only.
+  admin:
+    <<: *api
+    command: ["node", "--enable-source-maps", "apps/api/dist/admin.js"]
+    environment:
+      <<: *settings
+      ADMIN_DATABASE_URL: postgresql://erp_admin:${DB_ADMIN_PASSWORD}@postgres:5432/erp
+      ADMIN_ORIGIN: http://localhost:4100
+    ports: ["127.0.0.1:4100:4100"]
+
+  # These two run once, when staging.sh asks. Nothing else knows the owner's password.
+  migrate:
+    image: erp-staging-migrate
+    build: { context: ../.., target: migrate }
+    profiles: [tools]
+    environment: &owner
+      MIGRATION_DATABASE_URL: postgresql://erp_owner:${DB_OWNER_PASSWORD}@postgres:5432/erp
+    depends_on:
+      postgres: { condition: service_healthy }
+  tools:
+    image: erp-staging-api
+    profiles: [tools]
+    environment:
+      <<: [*settings, *owner]
+    volumes:
+      - "../../apps/api/test/fixtures/fictional-rules.json:/rules/made-up.json:ro"
+      - "../../apps/api/test/fixtures/fictional-payroll-rules.json:/rules/made-up-payroll.json:ro"
+
+  postgres:
+    <<: *postgres
+    # The empty volume belongs to root, and PostgreSQL does not run as root.
+    entrypoint: ["bash", "-c", "install -d -o postgres -g postgres /backup /backup/wal /backup/base && exec docker-entrypoint.sh \"$$@\"", "--"]
+    command:
+      - postgres
+      - -c
+      - archive_mode=on
+      - -c
+      - archive_timeout=300
+      - -c
+      - archive_command=BACKUP_DIR=/backup bash /erp/backup/archive-wal.sh %p %f
+    environment:
+      POSTGRES_PASSWORD: ${DB_SUPERUSER_PASSWORD}
+      DB_OWNER_PASSWORD: ${DB_OWNER_PASSWORD}
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD}
+      DB_DISPATCHER_PASSWORD: ${DB_DISPATCHER_PASSWORD}
+      DB_ADMIN_PASSWORD: ${DB_ADMIN_PASSWORD}
+    volumes:
+      - postgres:/var/lib/postgresql/data
+      - backup:/backup
+      - socket:/var/run/postgresql
+      - ../postgres/roles.sql:/erp/roles.sql:ro
+      - ../backup:/erp/backup:ro
+      - ./init-db.sh:/docker-entrypoint-initdb.d/init-db.sh:ro
+    healthcheck:
+      # Over TCP: the temporary server used during first set-up does not listen there.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
+      interval: 3s
+      retries: 40
+
+  # A full copy every night at about 2 in India, kept for a week. offsite.sh takes them to another machine.
+  backup:
+    <<: *postgres
+    user: postgres
+    command: ["bash", "/erp/staging/backup-nightly.sh"]
+    environment: { BACKUP_DIR: /backup, KEEP_DAYS: "7", PGUSER: postgres }
+    volumes:
+      - backup:/backup
+      - socket:/var/run/postgresql
+      - ../backup:/erp/backup:ro
+      - ./backup-nightly.sh:/erp/staging/backup-nightly.sh:ro
+      - ./restore-test.sh:/erp/staging/restore-test.sh:ro
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  redis:
+    <<: *program
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes: ["redis:/data"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      retries: 40
+
+  # Only on staging: catches every email, so that nobody outside gets one by mistake. Reach it through SSH only.
+  mailpit:
+    <<: *program
+    profiles: [staging]
+    image: axllent/mailpit:v1.27
+    environment: { MP_DATABASE: /data/mail.db, MP_MAX_MESSAGES: "2000" }
+    ports: ["127.0.0.1:8025:8025"]
+    volumes: ["mail:/data"]
+
+volumes:
+  postgres:
+  backup:
+  socket:
+  redis:
+  caddy:
+  mail:

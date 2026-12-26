@@ -1,0 +1,33 @@
+{
+  "fictional": true,
+  "plans": [
+    {
+      "code": "test-basic",
+      "name": "Basic (test)",
+      "nameHi": "बेसिक (टेस्ट)",
+      "pricePerUser": "100.00",
+      "minUsers": 1,
+      "maxUsers": 5,
+      "features": [],
+      "razorpayPlanId": "plan_test_basic",
+      "isActive": true
+    },
+    {
+      "code": "test-full",
+      "name": "Full (test)",
+      "nameHi": "पूरा (टेस्ट)",
+      "pricePerUser": "250.00",
+      "minUsers": 3,
+      "maxUsers": 50,
+      "features": [
+        "approvals",
+        "bank_matching",
+        "gst_matching",
+        "production",
+        "payroll"
+      ],
+      "razorpayPlanId": "plan_test_full",
+      "isActive": true
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "code": "FICTIONAL-1",
+  "fictional": true,
+  "effectiveFrom": "2017-07-01",
+  "confirmedBy": "Nobody. Made up for tests",
+  "confirmedOn": "2026-12-24",
+  "sources": [{ "rule": "all", "reference": "None. These rules are made up and must never be used for real invoices." }],
+  "rates": ["10", "20"],
+  "sameState": [{ "part": "cgst", "share": "0.5" }, { "part": "sgst", "share": "0.5" }],
+  "otherState": [{ "part": "igst", "share": "1" }],
+  "alwaysOtherState": ["sez"],
+  "placeOfSupply": {
+    "registered": "ship_to",
+    "unregistered": "ship_to",
+    "sentToAnother": { "registered": "bill_to", "unregistered": "ship_to" },
+    "noAddress": "seller"
+  },
+  "buyerAddressFrom": "40000",
+  "chargesTaxedWithGoods": true,
+  "freeGoodsWithSale": true,
+  "transfersBetweenGstins": true,
+  "jobWork": { "inputMonths": 12 },
+  "creditNoteUntil": "09-15",
+  "eInvoiceFor": ["registered", "sez"],
+  "setOff": [
+    { "credit": "igst", "against": "igst" },
+    { "credit": "igst", "against": "cgst" },
+    { "credit": "igst", "against": "sgst" },
+    { "credit": "cgst", "against": "cgst" },
+    { "credit": "cgst", "against": "igst" },
+    { "credit": "sgst", "against": "sgst" },
+    { "credit": "sgst", "against": "igst" },
+    { "credit": "cess", "against": "cess" }
+  ]
+}

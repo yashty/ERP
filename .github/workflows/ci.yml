@@ -1,0 +1,177 @@
+name: CI
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version-file: .nvmrc, cache: npm }
+      - run: npm ci
+      - run: npm run generate
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run test:unit
+      - run: npm audit --audit-level=high
+
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version-file: .nvmrc, cache: npm }
+      - run: npm ci
+      - run: npm run generate
+      - run: docker compose up -d --wait postgres redis
+      # Invoices are printed with Chromium.
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:integration
+      - name: Prisma schema matches the migrations
+        working-directory: apps/api
+        env:
+          SHADOW_DATABASE_URL: postgresql://erp_owner:dev-only-owner@localhost:5432/shadow
+        run: |
+          docker compose exec -T postgres createdb -U postgres -O erp_owner shadow
+          npx prisma migrate diff --from-migrations prisma/migrations --to-schema prisma/schema.prisma --exit-code
+
+  restore-drill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version-file: .nvmrc, cache: npm }
+      - run: npm ci
+      - run: npm run generate
+      - run: docker compose up -d --wait redis
+      # Uses the PostgreSQL programs that the runner brings.
+      - run: infra/backup/drill.sh
+
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version-file: .nvmrc, cache: npm }
+      - run: npm ci
+      - run: npm run generate
+      # The browser tests receive email themselves, on Mailpit's port.
+      - run: docker compose up -d --wait postgres redis
+      - run: npm run db:migrate
+      - run: npm run tax:load -- apps/api/test/fixtures/fictional-rules.json
+      - run: npm run payroll:load -- apps/api/test/fixtures/fictional-payroll-rules.json
+      - run: npm run plans:load -- apps/api/test/fixtures/fictional-plans.json
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - if: failure()
+        run: docker compose logs --tail 100
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with: { name: playwright-report, path: playwright-report }
+
+  images:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      matrix: { target: [api, migrate, web] }
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build --target ${{ matrix.target }} -t erp-${{ matrix.target }} .
+      - if: matrix.target == 'web'
+        name: The web image serves its first page
+        run: |
+          docker run -d --name web -p 3000:3000 erp-web
+          curl --retry 20 --retry-all-errors --retry-delay 1 -fsS http://localhost:3000/ | grep -q 'Create an account' || { docker logs web; exit 1; }
+      - if: matrix.target == 'migrate'
+        name: Migrations run from the image
+        run: |
+          docker compose up -d --wait postgres
+          docker run --rm --network host erp-migrate
+
+  # The same script and images that make the staging server, from nothing.
+  staging:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - run: infra/staging/staging.sh setup localhost
+      - uses: actions/setup-node@v4
+        with: { node-version-file: .nvmrc, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Emails go to the browser tests, on the address of this machine
+        run: |
+          echo 'SMTP_URL=smtp://172.17.0.1:1025' >> infra/staging/.env
+          BUILD=no infra/staging/staging.sh update
+      - name: Sign up, make an invoice, print it, take orders without internet
+        run: npx playwright test -c e2e/staging.config.ts sales.spec ordering.spec -g "GST invoice in under|orders from the shop"
+      - run: infra/staging/staging.sh restore-test
+      - if: failure()
+        run: infra/staging/staging.sh logs
+
+  # The server for real companies: the same programs, but no made-up rates, real mail, and copies on another machine.
+  pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@v4
+      - name: It does not start half configured
+        run: |
+          if infra/staging/staging.sh pilot localhost; then exit 1; fi
+          if infra/staging/staging.sh setup localhost 2> /tmp/refused; then exit 1; fi
+          grep -q 'Use another server' /tmp/refused
+      - name: A second user of this machine plays the other machine
+        run: |
+          sudo useradd -m copies && sudo usermod -p '*' copies
+          sudo systemctl start ssh
+          python3 -m http.server 8099 --directory "$(mktemp -d)" > /tmp/heartbeat.log 2>&1 &
+          cd infra/staging
+          sed -i \
+            -e 's#^SMTP_URL=.*#SMTP_URL=smtp://172.17.0.1:1025#' -e 's#^MAIL_FROM=.*#MAIL_FROM=ERP <no-reply@example.test>#' \
+            -e 's#^PRIVACY_CONTACT=.*#PRIVACY_CONTACT=privacy@example.test#' -e 's#^SIGN_UP_EMAILS=.*#SIGN_UP_EMAILS=owner@example.test#' \
+            -e 's#^OFFSITE_TO=.*#OFFSITE_TO=copies@127.0.0.1:/home/copies/erp#' -e 's#^HEARTBEAT_URL=.*#HEARTBEAT_URL=http://127.0.0.1:8099/#' .env
+          if ./staging.sh update; then exit 1; fi
+          sudo install -d -m 700 -o copies -g copies /home/copies/.ssh
+          sudo install -m 600 -o copies -g copies offsite_key.pub /home/copies/.ssh/authorized_keys
+      - name: It runs, but is not well without rules that a CA signed
+        run: |
+          if infra/staging/staging.sh update 2>&1 | tee /tmp/update.log; then exit 1; fi
+          grep -q 'WRONG  GST rules signed' /tmp/update.log
+          [ "$(grep -c WRONG /tmp/update.log)" = 1 ]
+          if infra/staging/staging.sh rules "$PWD/apps/api/test/fixtures/fictional-rules.json"; then exit 1; fi
+      - name: With rules it is well, and says so outside
+        run: |
+          # Only here: the made-up file, passed off as a signed one.
+          sed 's/"fictional": true/"fictional": false/' apps/api/test/fixtures/fictional-rules.json > /tmp/rules.json
+          infra/staging/staging.sh rules /tmp/rules.json
+          infra/staging/staging.sh watch
+          grep -q '"GET / HTTP' /tmp/heartbeat.log
+          crontab -l | grep -q 'staging.sh watch'
+      - run: infra/staging/staging.sh offsite-test
+      - name: The server is lost, and comes back from the other machine
+        run: |
+          cd infra/staging
+          rules() { docker compose --env-file .env -f compose.yml exec -T postgres psql -U postgres -At erp -c 'SELECT code FROM tax_rule_set'; }
+          before=$(rules)
+          if ./staging.sh recover; then exit 1; fi
+          docker compose --env-file .env -f compose.yml down -v
+          ./staging.sh recover
+          BUILD=no ./staging.sh update
+          [ -n "$before" ] && [ "$before" = "$(rules)" ]
+      - if: failure()
+        run: infra/staging/staging.sh logs

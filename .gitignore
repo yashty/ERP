@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.next/
+.env
+apps/api/src/generated/
+next-env.d.ts
+*.tsbuildinfo
+test-results/
+playwright-report/
+apps/web/public/zxing_reader.wasm
+infra/staging/offsite_*
+infra/staging/.offsite*
+infra/staging/.watch.lock
+infra/staging/watch.log

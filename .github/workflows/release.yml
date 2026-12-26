@@ -1,0 +1,32 @@
+# Builds the images of a version when its tag is pushed:  git tag v1.0.0 && git push origin v1.0.0
+# It only stores them. Putting them on staging and then in production is in docs/runbook.md.
+name: Release
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  actions: read
+  contents: read
+  packages: write
+
+jobs:
+  images:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      matrix: { target: [api, migrate, web] }
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: The tag must be on a commit that passed CI
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          passed=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&status=success" --jq .total_count)
+          [ "$passed" -gt 0 ] || { echo "CI has not passed for $GITHUB_SHA"; exit 1; }
+      - run: echo '${{ github.token }}' | docker login ghcr.io -u '${{ github.actor }}' --password-stdin
+      - name: Build and store
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}/${{ matrix.target }}:$GITHUB_REF_NAME"
+          docker build --target ${{ matrix.target }} --label "org.opencontainers.image.revision=$GITHUB_SHA" -t "$image" .
+          docker push "$image"

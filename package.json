@@ -1,0 +1,62 @@
+{
+  "name": "erp",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "services": "docker compose up -d --wait postgres redis mailpit",
+    "db:migrate": "npm run db:migrate -w @erp/api",
+    "tax:load": "tsx apps/api/src/load-tax-rules.ts",
+    "payroll:load": "tsx apps/api/src/load-payroll-rules.ts",
+    "plans:load": "tsx apps/api/src/load-plans.ts",
+    "operator": "tsx apps/api/src/operator.ts",
+    "generate": "npm run generate -w @erp/api",
+    "dev": "concurrently -k -n api,worker,web \"npm run dev -w @erp/api\" \"npm run dev:worker -w @erp/api\" \"npm run dev -w @erp/web\"",
+    "build": "npm run build -w @erp/api && npm run build -w @erp/web",
+    "lint": "eslint . && depcruise apps/api/src --config .dependency-cruiser.cjs",
+    "typecheck": "tsc -p packages/shared && tsc -p apps/api && tsc -p apps/web && tsc -p e2e",
+    "test": "npm run test:unit && npm run test:integration",
+    "test:unit": "vitest run --project unit",
+    "test:integration": "vitest run --project integration",
+    "test:load": "npm run build -w @erp/api && tsx apps/api/test/load/prepare.ts && tsx apps/api/test/load/run.ts",
+    "test:e2e": "playwright test -c e2e/playwright.config.ts"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@playwright/test": "1.63.0",
+    "@types/express": "5.0.6",
+    "@types/node": "22.20.8",
+    "@types/nodemailer": "8.0.2",
+    "@types/pg": "8.23.1",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@types/smtp-server": "3.5.13",
+    "@types/supertest": "7.2.1",
+    "concurrently": "10.1.0",
+    "dependency-cruiser": "18.9.1",
+    "esbuild": "0.28.2",
+    "eslint": "10.17.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "fast-check": "5.0.1",
+    "smtp-server": "3.23.1",
+    "supertest": "7.3.2",
+    "tsx": "4.23.16",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.77.0",
+    "vitest": "5.1.2"
+  },
+  "overrides": {
+    "mysql2": "3.27.0",
+    "effect": "3.22.6",
+    "unzipper": "0.12.5",
+    "exceljs": {
+      "uuid": "11.1.1"
+    }
+  }
+}
