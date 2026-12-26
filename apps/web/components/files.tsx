@@ -53,7 +53,7 @@ function List({ record, id }: { record: (typeof RECORDS)[string]; id: string }) 
         {(data ?? []).map((file) => (
           <li key={file.id} className="row between">
             <span>
-              {file.name} <span className="small muted">{t('files.by', { name: file.createdBy, date: format.date(file.createdAt.slice(0, 10)) })}</span>
+              {file.name} <span className="small muted">{t('files.by', { name: file.createdBy, date: format.day(file.createdAt) })}</span>
             </span>
             <span className="row">
               <button type="button" aria-label={t('files.openFile', { name: file.name })} onClick={() => void download(`${path}/file-contents/${file.id}`).catch((e: unknown) => setRefused(toApiError(e)))}>

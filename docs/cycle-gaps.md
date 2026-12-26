@@ -37,7 +37,7 @@ answer): see [ADR 34](adr/0034-sourcing.md) and [ADR 35](adr/0035-supplier-quote
 
 ## Built next: numbers 7 to 15 and 25
 
-See [ADR 37](adr/0037-beside-the-main-path.md). Tested against the server only: **the new screens have not been tried in a browser.**
+See [ADR 37](adr/0037-beside-the-main-path.md). Server tests cover all of them. Trips, claims, files, changing a purchase order and marking a small supplier were also tried once in a browser. **The screens for freight, GST credit after 180 days, claims on money received and changing a sales order were not.** No browser test was added.
 
 | # | Was missing | Now | Still open |
 |---|---|---|---|
@@ -79,7 +79,7 @@ So that nobody builds it twice.
 
 ## A next step
 
-Try the new screens in a browser, then ask the pilot companies what they still miss.
+Try the remaining screens in a browser, add browser tests, then ask the pilot companies what they still miss.
 
 ## Sources
 
