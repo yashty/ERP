@@ -12,3 +12,6 @@ infra/staging/offsite_*
 infra/staging/.offsite*
 infra/staging/.watch.lock
 infra/staging/watch.log
+
+# Written by a local Redis started in this folder.
+dump.rdb
