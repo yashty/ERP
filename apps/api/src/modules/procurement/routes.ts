@@ -23,7 +23,10 @@ import {
   rfqSchema,
   rfqSendSchema,
   supplierQuoteSchema,
+  createFreightChargeSchema,
   createSelfInvoiceSchema,
+  freightChargeSchema,
+  freightChoicesSchema,
   createSupplierCreditSchema,
   documentPageSchema,
   documentQuerySchema,
@@ -84,6 +87,7 @@ import { linkFor, openQuotePage, sendQuote, switchLinkOff } from './supplier-lin
 import { cancelCredit, createCredit, getCredit, listCredits } from './credits.ts';
 import { printedPurchase } from './print.ts';
 import { cancelSelfInvoice, createSelfInvoice, getSelfInvoice, listSelfInvoices, selfInvoicesDue, selfInvoicesWaiting, setSelfInvoiceIrn } from './self-invoices.ts';
+import { cancelFreightCharge, createFreightCharge, freightChoices, getFreightCharge, listFreightCharges } from './freight.ts';
 import { addPhoto, dropPhoto, getBillReader, getPhoto, listPhotos, MAX_PHOTO_BYTES, nameItem, photoFile, updateBillReader } from './photos.ts';
 
 const C = '/companies/{companyId}';
@@ -689,5 +693,51 @@ export const procurementRoutes: RouteInfo[] = [
     response: downloadSchema,
     download: { contentType: 'application/pdf' },
     handler: ({ params, query, ...ctx }) => printedPurchase(ctx, 'self_invoice', params.selfInvoiceId, query.language),
+  }),
+  companyRoute(loadPermissions, {
+    method: 'get',
+    path: `${C}/freight-choices`,
+    summary: 'Freight expenses left to add to goods, and the goods',
+    permission: 'bills.post',
+    response: freightChoicesSchema,
+    handler: (ctx) => freightChoices(ctx),
+  }),
+  companyRoute(loadPermissions, {
+    method: 'get',
+    path: `${C}/freight-charges`,
+    summary: 'Freight added to the cost of goods',
+    permission: 'bills.view',
+    query: documentQuerySchema,
+    response: documentPageSchema,
+    handler: ({ query, ...ctx }) => listFreightCharges(ctx, query),
+  }),
+  companyRoute(loadPermissions, {
+    method: 'post',
+    path: `${C}/freight-charges`,
+    summary: 'Add freight to the cost of goods',
+    permission: 'bills.post',
+    body: createFreightChargeSchema,
+    response: createdSchema,
+    status: 201,
+    handler: ({ body, ...ctx }) => createFreightCharge(ctx, body),
+  }),
+  companyRoute(loadPermissions, {
+    method: 'get',
+    path: `${C}/freight-charges/{chargeId}`,
+    summary: 'One freight charge',
+    permission: 'bills.view',
+    params: z.object({ chargeId: z.uuid() }),
+    response: freightChargeSchema,
+    handler: ({ params, ...ctx }) => getFreightCharge(ctx, params.chargeId),
+  }),
+  companyRoute(loadPermissions, {
+    method: 'post',
+    path: `${C}/freight-charges/{chargeId}/cancel`,
+    summary: 'Take freight out of the cost again',
+    permission: 'bills.post',
+    params: z.object({ chargeId: z.uuid() }),
+    body: cancelSchema,
+    response: done,
+    handler: async ({ params, body, ...ctx }) => { await cancelFreightCharge(ctx, params.chargeId, body); return OK; },
   }),
 ];

@@ -400,3 +400,35 @@ export const reorderListSchema = z.array(
   }),
 );
 export type ReorderList = z.infer<typeof reorderListSchema>;
+
+/** Freight from somebody else's bill, moved into the cost of goods. */
+export const createFreightChargeSchema = z
+  .strictObject({
+    date: dateSchema,
+    sourceLineId: id,
+    receiptId: id.nullable(),
+    billId: id.nullable(),
+    amount: positiveMoneySchema,
+    notes: z.string().trim().max(500).nullable(),
+  })
+  .refine((f) => (f.receiptId === null) !== (f.billId === null), { path: ['receiptId'], message: 'Choose the goods' });
+export type FreightChargeInput = z.infer<typeof createFreightChargeSchema>;
+export const freightChoicesSchema = z.object({
+  sources: z.array(
+    z.object({ lineId: id, supplierNumber: z.string(), party: z.string(), date: dateSchema, description: z.string(), left: z.string() }),
+  ),
+  targets: z.array(
+    z.object({ type: z.enum(['receipt', 'bill']), id, number: z.string().nullable(), party: z.string(), date: dateSchema, value: z.string() }),
+  ),
+});
+export type FreightChoices = z.infer<typeof freightChoicesSchema>;
+export const freightChargeSchema = z.object({
+  ...documentHead,
+  party: z.string(),
+  supplierNumber: z.string(),
+  /** The number of the receipt or bill that brought the goods. */
+  goods: z.string().nullable(),
+  amount: z.string(),
+  lines: z.array(z.object({ id, name: z.string(), quantity: z.string(), unit: z.string(), amount: z.string() })),
+});
+export type FreightCharge = z.infer<typeof freightChargeSchema>;

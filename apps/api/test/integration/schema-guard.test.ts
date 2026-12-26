@@ -64,6 +64,7 @@ const NOT_AUDITED = new Set([
   'supplier_bill_line',
   'purchase_return_line',
   'supplier_credit_line',
+  'freight_charge_line',
   'self_invoice_line',
   'stock_transfer_line',
   'stock_adjustment_line',

@@ -201,6 +201,7 @@ const PAGE: Record<Result['kind'], string> = {
   supplier_bill: 'bills',
   purchase_return: 'purchase-returns',
   supplier_credit: 'supplier-credits',
+  freight_charge: 'freight-charges',
   self_invoice: 'self-invoices',
   pick_list: 'picking',
   production_order: 'production-orders',

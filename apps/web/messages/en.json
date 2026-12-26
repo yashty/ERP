@@ -292,7 +292,8 @@
     "requisitions": "Requisitions",
     "rfqs": "Quote requests",
     "supplierCredits": "Credits from suppliers",
-    "selfInvoices": "Self-invoices"
+    "selfInvoices": "Self-invoices",
+    "freightCharges": "Freight on goods"
   },
   "roles": {
     "owner": "Owner",
@@ -370,7 +371,8 @@
       "purchase_requisition": "Requisition",
       "rfq": "Quote request",
       "supplier_credit": "Credit from supplier",
-      "self_invoice": "Self-invoice"
+      "self_invoice": "Self-invoice",
+      "freight_charge": "Freight on goods"
     }
   },
   "audit": {
@@ -652,7 +654,8 @@
       "rfq_supplier": "Supplier asked for a quote",
       "supplier_quote": "Supplier quote",
       "supplier_credit": "credit from a supplier",
-      "self_invoice": "self-invoice"
+      "self_invoice": "self-invoice",
+      "freight_charge": "freight on goods"
     },
     "system": "The system"
   },
@@ -849,7 +852,9 @@
     "oldInvoiceNumber": "Old invoice number",
     "oldInvoiceDate": "Old invoice date",
     "irn": "E-invoice number (IRN)",
-    "irnDate": "Date on the portal"
+    "irnDate": "Date on the portal",
+    "freightSource": "Freight expense",
+    "freightGoods": "Goods it brought"
   },
   "hints": {
     "name": "Enter a name of 2 to 200 letters.",
@@ -1044,7 +1049,9 @@
     "oldInvoiceNumber": "Enter the number of the old invoice, or untick GST.",
     "oldInvoiceDate": "Enter the date on the old invoice, with its number.",
     "irn": "The 64 letters and digits that the portal shows.",
-    "irnDate": "Not before the invoice, and not in the future."
+    "irnDate": "Not before the invoice, and not in the future.",
+    "freightSource": "Choose the expense.",
+    "freightGoods": "Choose the goods."
   },
   "masters": {
     "search": "Search",
@@ -1341,7 +1348,8 @@
       "pay_run": "Salaries",
       "staff_payment": "Payment for staff",
       "set_off": "Dues set off",
-      "supplier_credit": "Credit from supplier"
+      "supplier_credit": "Credit from supplier",
+      "freight_charge": "Freight added to goods"
     }
   },
   "reports": {
@@ -1660,7 +1668,8 @@
       "production": "Production",
       "job_work_challan": "Sent for job work",
       "job_work_return": "Back from job work",
-      "supplier_credit": "Price lowered by supplier"
+      "supplier_credit": "Price lowered by supplier",
+      "freight_charge": "Freight added"
     },
     "cancelled": "cancelled",
     "days": "Expiring within",
@@ -3112,5 +3121,18 @@
     "saveIrn": "Save the number",
     "removeIrn": "Remove the number (cancelled on the portal)",
     "irnIs": "IRN: {irn}"
+  },
+  "freight": {
+    "empty": "No freight added yet.",
+    "add": "Add freight to goods",
+    "help": "When somebody else bills the freight, enter their bill as an expense first. Then move it here into the cost of the goods.",
+    "source": "Freight expense",
+    "goods": "Goods it brought",
+    "none": "No expense is left to move. Enter the transporter's bill first.",
+    "left": "{amount} left",
+    "for": "{party}, bill {number}",
+    "receipt": "Goods received {number}",
+    "bill": "Bill {number}",
+    "against": "Goods {number}"
   }
 }

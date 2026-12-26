@@ -168,6 +168,8 @@ const BODIES: Record<string, object> = {
   },
   [`post ${C}/supplier-credits/{creditId}/cancel`]: CANCEL,
   [`post ${C}/self-invoices/{selfInvoiceId}/irn`]: { irn: null, date: null },
+  [`post ${C}/freight-charges`]: { date: TODAY, sourceLineId: NIL, receiptId: NIL, billId: null, amount: '1', notes: null },
+  [`post ${C}/freight-charges/{chargeId}/cancel`]: { date: TODAY, reason: 'Undo it' },
   [`post ${C}/self-invoices`]: { date: TODAY, billId: NIL, lines: [{ lineId: NIL, hsnCode: '9965', gstRate: '10' }] },
   [`post ${C}/old-returns`]: {
     date: TODAY, partyId: NIL, warehouseId: NIL, oldInvoiceNumber: null, oldInvoiceDate: null, withGst: false, notes: null, lines: [{ ...GOODS, price: '1' }],
@@ -405,6 +407,8 @@ const TABLES = [
   'purchase_return_line',
   'supplier_credit',
   'supplier_credit_line',
+  'freight_charge',
+  'freight_charge_line',
   'self_invoice',
   'self_invoice_line',
   'item_tax_rate',
@@ -583,6 +587,9 @@ beforeAll(async () => {
   const selfInvoice = await b.send<{ id: string }>('post', 'self-invoices', {
     date: TODAY, billId: lorry.id, lines: [{ lineId: lorryLine?.id, hsnCode: '9965', gstRate: '10' }],
   });
+  const freight = await b.send<{ id: string }>('post', 'freight-charges', {
+    date: TODAY, sourceLineId: lorryLine?.id, receiptId: null, billId: bill.id, amount: '1', notes: 'Secret',
+  });
   const setoff = await b.send<{ id: string }>('post', 'gst-setoffs', { month: LAST.slice(0, 7) });
   const payment = await b.send<{ id: string }>('post', 'tax-payments', {
     date: TODAY, moneyAccountId: accounts.bank, reference: 'Secret', gst: '1', reverseCharge: '0', tds: '0', interest: '0',
@@ -683,6 +690,7 @@ beforeAll(async () => {
     returnId: back.id,
     creditId: credit.id,
     selfInvoiceId: selfInvoice.id,
+    chargeId: freight.id,
     voucherId: await pick(`SELECT id FROM money_voucher WHERE kind = 'receipt' LIMIT 1`),
     transferId: transfer.id,
     adjustmentId: adjustment.id,

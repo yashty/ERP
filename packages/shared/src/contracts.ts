@@ -418,6 +418,7 @@ export const AUDITED_TABLES = [
   'supplier_bill',
   'purchase_return',
   'supplier_credit',
+  'freight_charge',
   'self_invoice',
   'item_tax_rate',
   'sales_setting',

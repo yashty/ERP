@@ -144,6 +144,8 @@ model Tenant {
   selfInvoiceLine         SelfInvoiceLine[]
 
   @@map("tenant")
+  freightCharges FreightCharge[]
+  freightChargeLines FreightChargeLine[]
 }
 
 model AppUser {
@@ -553,6 +555,7 @@ model Item {
   jobWorkChallanLine_item      JobWorkChallanLine[]      @relation("job_work_challan_line_item_id")
   purchaseRequisitionLine_item PurchaseRequisitionLine[] @relation("purchase_requisition_line_item_id")
   rfqLine_item                 RfqLine[]                 @relation("rfq_line_item_id")
+  freightChargeLine_item FreightChargeLine[] @relation("freight_charge_line_item_id")
 
   @@unique([tenantId, id])
   @@unique([tenantId, sku])
@@ -1501,6 +1504,7 @@ model GoodsReceipt {
   order                    PurchaseOrder?     @relation("goods_receipt_order_id", fields: [tenantId, orderId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
   goodsReceiptLine_receipt GoodsReceiptLine[] @relation("goods_receipt_line_receipt_id")
   purchaseReturn_receipt   PurchaseReturn[]   @relation("purchase_return_receipt_id")
+  freightCharge_receipt FreightCharge[] @relation("freight_charge_receipt_id")
 
   @@unique([tenantId, id])
   @@index([tenantId, partyId], map: "goods_receipt_party_idx")
@@ -1575,6 +1579,7 @@ model SupplierBill {
   gstRegistration       GstRegistration?   @relation("supplier_bill_gst_registration_fkey", fields: [tenantId, gstRegistrationId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict, map: "supplier_bill_gst_registration_fkey")
   supplierCredit_bill   SupplierCredit[]   @relation("supplier_credit_bill_id")
   selfInvoice_bill      SelfInvoice[]      @relation("self_invoice_bill_id")
+  freightCharge_bill FreightCharge[] @relation("freight_charge_bill_id")
 
   @@unique([tenantId, id])
   @@index([tenantId, postingDate], map: "supplier_bill_date_idx")
@@ -1612,6 +1617,7 @@ model SupplierBillLine {
   productionEntry             ProductionEntry?     @relation("supplier_bill_line_production_entry_id", fields: [tenantId, productionEntryId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
   supplierCreditLine_billLine SupplierCreditLine[] @relation("supplier_credit_line_bill_line_id")
   selfInvoiceLine_billLine    SelfInvoiceLine[]    @relation("self_invoice_line_bill_line_id")
+  freightCharge_sourceLine FreightCharge[] @relation("freight_charge_source_line_id")
 
   @@unique([tenantId, id])
   @@unique([tenantId, billId, lineNo])
@@ -3527,4 +3533,47 @@ model SelfInvoiceLine {
   @@unique([tenantId, id])
   @@unique([tenantId, selfInvoiceId, lineNo])
   @@map("self_invoice_line")
+}
+
+model FreightCharge {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  tenantId     String   @map("tenant_id") @db.Uuid
+  chargeDate   DateTime @map("charge_date") @db.Date
+  sourceLineId String   @map("source_line_id") @db.Uuid
+  receiptId    String?  @map("receipt_id") @db.Uuid
+  billId       String?  @map("bill_id") @db.Uuid
+  amount       Decimal  @db.Decimal(18, 2)
+  notes        String?
+  isCancelled  Boolean  @default(false) @map("is_cancelled")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy    String   @map("created_by") @db.Uuid
+
+  tenant                   Tenant              @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  sourceLine               SupplierBillLine    @relation("freight_charge_source_line_id", fields: [tenantId, sourceLineId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  receipt                  GoodsReceipt?       @relation("freight_charge_receipt_id", fields: [tenantId, receiptId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  bill                     SupplierBill?       @relation("freight_charge_bill_id", fields: [tenantId, billId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  freightChargeLine_charge FreightChargeLine[] @relation("freight_charge_line_charge_id")
+
+  @@unique([tenantId, id])
+  @@index([tenantId, sourceLineId], map: "freight_charge_source_idx")
+  @@index([tenantId, chargeDate], map: "freight_charge_date_idx")
+  @@map("freight_charge")
+}
+
+model FreightChargeLine {
+  id       String  @id @default(uuid(7)) @db.Uuid
+  tenantId String  @map("tenant_id") @db.Uuid
+  chargeId String  @map("charge_id") @db.Uuid
+  lineNo   Int     @map("line_no")
+  itemId   String  @map("item_id") @db.Uuid
+  quantity Decimal @db.Decimal(18, 3)
+  amount   Decimal @db.Decimal(18, 2)
+
+  tenant Tenant        @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  charge FreightCharge @relation("freight_charge_line_charge_id", fields: [tenantId, chargeId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  item   Item          @relation("freight_charge_line_item_id", fields: [tenantId, itemId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, chargeId, lineNo])
+  @@map("freight_charge_line")
 }
