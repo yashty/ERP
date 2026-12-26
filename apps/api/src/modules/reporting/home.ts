@@ -4,7 +4,7 @@ import { listApprovals } from '../../kernel/approvals.ts';
 import { addDays, type Ctx } from '../../kernel/context.ts';
 import { openCheques } from '../accounting/index.ts';
 import { getCompanyDetails } from '../masters/index.ts';
-import { reorderList } from '../procurement/index.ts';
+import { billsWithoutSelfInvoice, reorderList } from '../procurement/index.ts';
 import { jobWorkFalling } from '../production/index.ts';
 
 /** What needs attention today. Each person sees the parts their role allows. */
@@ -23,6 +23,7 @@ export async function home(ctx: Ctx): Promise<Home> {
     chequesToDeposit: permissions.has('receipts.view') ? (await openCheques(ctx, 'received', { by: today })).dueCount : null,
     chequesFalling: permissions.has('payments.view') ? (await openCheques(ctx, 'issued', { by: addDays(today, 7) })).dueCount : null,
     jobWorkFalling: permissions.has('production.view') ? await jobWorkFalling(ctx) : null,
+    selfInvoicesDue: permissions.has('bills.view') ? (await billsWithoutSelfInvoice(ctx)).length : null,
     setup: permissions.has('company.manage') ? await setup(ctx) : null,
   };
 }

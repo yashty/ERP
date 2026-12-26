@@ -126,6 +126,7 @@ export async function cancelJournal(ctx: Ctx, id: string, input: { date: string;
     case 'opening':
     case 'allocation':
     case 'write_off':
+    case 'set_off':
       need(ctx, 'journals.post');
       break;
     default:

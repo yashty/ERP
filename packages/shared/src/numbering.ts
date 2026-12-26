@@ -12,6 +12,8 @@ export const DOCUMENT_TYPES = [
   'goods_receipt',
   'supplier_bill',
   'purchase_return',
+  'supplier_credit',
+  'self_invoice',
   'payment',
   'contra',
   'journal',
@@ -40,6 +42,8 @@ export const DEFAULT_PREFIXES: Record<DocumentType, string> = {
   goods_receipt: 'GR',
   supplier_bill: 'BILL',
   purchase_return: 'PR',
+  supplier_credit: 'SC',
+  self_invoice: 'SI',
   payment: 'PAY',
   contra: 'CTR',
   journal: 'JV',
@@ -67,13 +71,14 @@ export const DATE_ORDERED_TYPES: readonly DocumentType[] = [
   'debit_note',
   'transfer_invoice',
   'job_work_challan',
+  'self_invoice',
 ];
 
 /**
  * Tax documents. Each further GSTIN numbers its own, with a letter and the state code in front:
  * I07 for invoices of Delhi. The main GSTIN uses the general series.
  */
-export const GSTIN_SERIES = { sales_invoice: 'I', credit_note: 'C', debit_note: 'D', transfer_invoice: 'T' } as const satisfies Partial<
+export const GSTIN_SERIES = { sales_invoice: 'I', credit_note: 'C', debit_note: 'D', transfer_invoice: 'T', self_invoice: 'S' } as const satisfies Partial<
   Record<DocumentType, string>
 >;
 

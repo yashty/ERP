@@ -37,6 +37,8 @@ export const APPROVAL_TRIGGERS = {
   /** In percent off the usual price. */
   discount: '10.00',
   credit_note: '10000.00',
+  /** Nothing in the books shows that these goods were sold. */
+  return_without_invoice: null,
 } as const satisfies Record<string, string | null>;
 export type ApprovalTrigger = keyof typeof APPROVAL_TRIGGERS;
 export const approvalTriggerSchema = z.enum(
@@ -57,6 +59,8 @@ export const APPROVAL_TYPES = [
   'sales_invoice',
   'delivery',
   'sales_note',
+  'old_return',
+  'set_off',
   'production_entry',
 ] as const;
 export type ApprovalType = (typeof APPROVAL_TYPES)[number];
@@ -195,10 +199,12 @@ export const JOURNAL_SOURCES = [
   'contra',
   'allocation',
   'write_off',
+  'set_off',
   'year_close',
   'goods_receipt',
   'supplier_bill',
   'purchase_return',
+  'supplier_credit',
   'stock_adjustment',
   'stock_transfer',
   'production',
@@ -398,6 +404,7 @@ export const voucherSchema = z.object({
   /** The party or account on the other side. */
   name: z.string(),
   partyId: id.nullable(),
+  phone: z.string().nullable(),
   mode: z.enum(PAYMENT_MODES),
   reference: z.string().nullable(),
   amount: z.string(),
@@ -434,6 +441,17 @@ export const writeOffSchema = z.strictObject({
   settlements: settlementsSchema.refine((s) => s.length > 0, 'Choose a bill'),
   reason: z.string().trim().min(3).max(300),
 });
+
+/** What a party owes us against what we owe them. No money moves. */
+export const setOffSchema = z
+  .strictObject({
+    date: dateSchema,
+    partyId: id,
+    theyOwe: settlementsSchema.refine((s) => s.length > 0, 'Choose a bill'),
+    weOwe: settlementsSchema.refine((s) => s.length > 0, 'Choose a bill'),
+    reason: optionalText(300),
+  })
+  .refine((s) => sumOf(s.theyOwe, 'amount').equals(sumOf(s.weOwe, 'amount')), { path: ['weOwe'], message: 'Both sides must be equal' });
 
 export const duesQuerySchema = z.object({ side: z.enum(['receivable', 'payable']) });
 export const duesSchema = z.object({

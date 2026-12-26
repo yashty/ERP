@@ -1,7 +1,7 @@
 import './input.ts';
 
 export { taxRoutes } from './routes.ts';
-export { ratesOn, rulesByCode, sellerOn } from './rules.ts';
+export { ratesOf, ratesOn, rulesByCode, rulesOn, sellerOn } from './rules.ts';
 export { cancelInput, cancelOutput, recordInput, recordOutput } from './ledger.ts';
 export {
   acceptedEDocuments,

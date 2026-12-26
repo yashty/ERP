@@ -47,13 +47,13 @@ const sold = (tenantId: string, from: string, to: string) => Prisma.sql`sold AS 
   UNION ALL
   SELECT NULL, n.note_date, n.party_id, o.salesperson_id, l.item_id, s.sign * coalesce(l.quantity, 0), s.sign * l.amount, s.sign * l.cost
   FROM sales_note n JOIN sales_note_line l ON l.tenant_id = n.tenant_id AND l.note_id = n.id
-  JOIN sales_invoice o ON o.tenant_id = n.tenant_id AND o.id = n.invoice_id
+  LEFT JOIN sales_invoice o ON o.tenant_id = n.tenant_id AND o.id = n.invoice_id
   CROSS JOIN LATERAL (SELECT CASE n.kind WHEN 'credit' THEN -1 ELSE 1 END AS sign) s
   WHERE n.tenant_id = ${tenantId}::uuid AND NOT n.is_cancelled AND n.note_date BETWEEN ${from}::date AND ${to}::date)`;
 const profit = Prisma.sql`sum(amount) AS taxable, sum(cost) AS cost, sum(amount) - sum(cost) AS profit,
   CASE WHEN sum(amount) > 0 THEN 100 * (sum(amount) - sum(cost)) / sum(amount) END AS margin`;
 
-/** Every bill line for goods, less returns of billed goods. */
+/** Every bill line for goods, less returns of billed goods and credits. */
 const bought = (tenantId: string, from: string, to: string) => Prisma.sql`bought AS (
   -- What a job worker charges is work and no goods.
   SELECT b.party_id, CASE WHEN l.kind <> 'work' THEN l.item_id END AS item_id, CASE WHEN l.kind <> 'work' THEN l.quantity END AS quantity, l.amount
@@ -63,7 +63,13 @@ const bought = (tenantId: string, from: string, to: string) => Prisma.sql`bought
   SELECT r.party_id, l.item_id, -l.quantity, -l.amount
   FROM purchase_return r JOIN purchase_return_line l ON l.tenant_id = r.tenant_id AND l.return_id = r.id
   WHERE r.tenant_id = ${tenantId}::uuid AND NOT r.is_cancelled AND l.bill_line_id IS NOT NULL
-    AND r.return_date BETWEEN ${from}::date AND ${to}::date)`;
+    AND r.return_date BETWEEN ${from}::date AND ${to}::date
+  UNION ALL
+  -- A price difference belongs to the item. A discount or scheme belongs to the supplier only.
+  SELECT c.party_id, CASE WHEN b.kind <> 'work' THEN b.item_id END, NULL, -coalesce(l.amount, c.goods_total)
+  FROM supplier_credit c LEFT JOIN supplier_credit_line l ON l.tenant_id = c.tenant_id AND l.credit_id = c.id
+  LEFT JOIN supplier_bill_line b ON b.tenant_id = l.tenant_id AND b.id = l.bill_line_id
+  WHERE c.tenant_id = ${tenantId}::uuid AND NOT c.is_cancelled AND c.credit_date BETWEEN ${from}::date AND ${to}::date)`;
 
 const library: Record<ReportKey, Report> = {
   sales_register: {
@@ -79,9 +85,9 @@ const library: Record<ReportKey, Report> = {
           cgst + sgst + igst + cess AS gst, total, 'invoices' AS open_page
         FROM sales_invoice WHERE tenant_id = ${tenantId}::uuid AND NOT is_cancelled AND invoice_date BETWEEN ${from}::date AND ${to}::date
         UNION ALL
-        SELECT s.id, s.note_date, i.bill_to ->> 'name', i.bill_to ->> 'gstin', x.sign * s.goods_total,
+        SELECT s.id, s.note_date, coalesce(i.bill_to, s.bill_to) ->> 'name', coalesce(i.bill_to, s.bill_to) ->> 'gstin', x.sign * s.goods_total,
           x.sign * (s.cgst + s.sgst + s.igst + s.cess), x.sign * s.total, 'sales-notes'
-        FROM sales_note s JOIN sales_invoice i ON i.tenant_id = s.tenant_id AND i.id = s.invoice_id
+        FROM sales_note s LEFT JOIN sales_invoice i ON i.tenant_id = s.tenant_id AND i.id = s.invoice_id
         CROSS JOIN LATERAL (SELECT CASE s.kind WHEN 'credit' THEN -1 ELSE 1 END AS sign) x
         WHERE s.tenant_id = ${tenantId}::uuid AND NOT s.is_cancelled AND s.note_date BETWEEN ${from}::date AND ${to}::date) d
       LEFT JOIN document_number n ON n.tenant_id = ${tenantId}::uuid AND n.document_id = d.id`,
@@ -169,7 +175,10 @@ const library: Record<ReportKey, Report> = {
         UNION ALL
         SELECT id, party_id, return_date, NULL, -goods_total, -(cgst + sgst + igst + cess), -total, 'purchase-returns'
         FROM purchase_return WHERE tenant_id = ${tenantId}::uuid AND NOT is_cancelled AND bill_id IS NOT NULL
-          AND return_date BETWEEN ${from}::date AND ${to}::date) d
+          AND return_date BETWEEN ${from}::date AND ${to}::date
+        UNION ALL
+        SELECT id, party_id, credit_date, supplier_number, -goods_total, -(cgst + sgst + igst + cess), -total, 'supplier-credits'
+        FROM supplier_credit WHERE tenant_id = ${tenantId}::uuid AND NOT is_cancelled AND credit_date BETWEEN ${from}::date AND ${to}::date) d
       JOIN party p ON p.tenant_id = ${tenantId}::uuid AND p.id = d.party_id
       LEFT JOIN document_number n ON n.tenant_id = ${tenantId}::uuid AND n.document_id = d.id`,
     order: 'date, seq',

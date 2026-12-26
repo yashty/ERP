@@ -1,7 +1,7 @@
 # Tax rules and sources
 
-For developers; the CA gets a shorter list in plain words. Checked on 24 December 2026, and T3, T28 and T37 on
-25 December. **No rule here may be coded until its
+For developers; the CA gets a shorter list in plain words. Checked on 24 December 2026, T3, T28 and T37 on
+25 December, and T54 to T60 on 26 December. **No rule here may be coded until its
 status is "Confirmed".** The only exceptions are T16, T33 and T34, used since Phase 2 to
 check how codes are written. They decide no tax.
 
@@ -41,6 +41,7 @@ up and production refuses it. **No real rule file exists yet.** For each entry t
 | `freeGoodsWithSale` | Whether goods given free beside paid goods carry no GST of their own. If not, free lines are refused | T35 |
 | `transfersBetweenGstins` | Whether goods sent to a warehouse of another GSTIN of the company are taxed as the app does it. If not, such transfers are refused | T40 to T45 |
 | `jobWork` | `inputMonths`: months within which goods must be back from a job worker (`null`: not decided, and a company with GST cannot send any) | T47 to T53 |
+| `selfInvoice` | `withinDays`: days for our own invoice after goods or services came from someone without GSTIN. `eInvoiceFrom`: first day such an invoice needs an e-invoice number (`null`: not decided). Without this entry no self-invoice can be made | T54 to T58 |
 | `creditNoteUntil` | Last day for a credit note with GST | T15 |
 | `eInvoiceFor` | Buyers whose invoices go to the portal | T25 |
 | `setOff` | The order in which credit pays tax | T20 |
@@ -48,8 +49,8 @@ up and production refuses it. **No real rule file exists yet.** For each entry t
 **Fixed in the program, for the CA to confirm:** rounding (T4), the point where credit may be
 taken (T18), and cancelling an invoice only within its month. See [ADR 0015](adr/0015-sales-and-tax.md).
 
-**Not built:** retail-price valuation (T2), discounts after the sale that reduce GST (T14), the 180-day check (T19), the
-e-invoice time limit (T26), e-invoices for purchases (T28), and e-way bill thresholds and expiry (T29 to T31).
+**Not built:** retail-price valuation (T2), discounts after the sale that reduce our own GST (T14), the 180-day check (T19), the
+e-invoice time limit (T26), e-invoices for purchases (T28, T58), and e-way bill thresholds and expiry (T29 to T31).
 
 ## Rates and value
 
@@ -83,12 +84,13 @@ sent to a third person: s.10(1)(ca) overrides clauses (a) and (c), but does not 
 |---|---|---|---|---|
 | T12 | Invoice number: consecutive, one or more series, at most 16 characters, letters, digits, `-` and `/`, unique in a financial year | Series format is validated on setup | [CGST Rule 46(b)](https://taxinformation.cbic.gov.in/content/html/tax_repository/gst/rules/cgst_rules/active/chapter6/rule46_v1.00.html) | Read (2022 text) |
 | T13 | Invoice for goods is due at or before removal; a challan alone only in listed cases | Dispatch creates the invoice | CGST s.31, Rule 55 | Unchecked |
-| T14 | From 1 Nov 2026 a discount after sale reduces GST if a credit note is issued and the buyer reverses the credit; a prior agreement is no longer needed | **Not built:** a credit note for a discount is always made without GST | CGST s.15(3)(b) and s.34 as changed by Finance Act 2026 s.153-154; [article](https://taxguru.in/goods-and-service-tax/post-sale-discounts-credit-notes-section-15-3-november-2026-gst-amendments.html) | Date: Excerpt. Wording: Secondary |
+| T14 | From 1 Nov 2026 a discount after sale reduces GST if a credit note is issued and the buyer reverses the credit; a prior agreement is no longer needed | **Not built** for our sales: a credit note for a discount is always made without GST. For purchases see T59 | CGST s.15(3)(b) and s.34 as changed by Finance Act 2026 s.153-154; [article](https://taxguru.in/goods-and-service-tax/post-sale-discounts-credit-notes-section-15-3-november-2026-gst-amendments.html) | Date: Excerpt. Wording: Secondary |
 | T15 | GST credit notes have a cut-off: 30 November after the financial year, or the annual return if earlier | Blocks or converts to a commercial credit note | CGST s.34(2) | Secondary |
 | T38 | An invoice of ₹50,000 or more (taxable value) to an unregistered buyer shows name, address, delivery address and state with code | `buyerAddressFrom`. An invoice from that amount on is refused without an address with a state | Rule 46(e), [CGST Rules, 2022 text](https://cbic-gst.gov.in/pdf/amended-01012022-CGST-Rules-2017-Part-A.pdf) | Read (2022 text) |
-| T39 | The invoice says whether tax is payable on reverse charge; copies are marked for recipient, transporter and supplier, except on e-invoices | Tax invoices print "No", as the program makes no sales under reverse charge. *Print* gives the original, *Print all copies* gives all three. The customer's link shows the original | Rules 46(p) and 48, [CGST Rules, 2022 text](https://cbic-gst.gov.in/pdf/amended-01012022-CGST-Rules-2017-Part-A.pdf) | Read (2022 text) |
+| T39 | The invoice says whether tax is payable on reverse charge; copies are marked for recipient, transporter and supplier, except on e-invoices | Tax invoices print "No", as the program makes no sales under reverse charge. Self-invoices print "Yes". *Print* gives the original, *Print all copies* gives all three. The customer's link shows the original | Rules 46(p) and 48, [CGST Rules, 2022 text](https://cbic-gst.gov.in/pdf/amended-01012022-CGST-Rules-2017-Part-A.pdf) | Read (2022 text) |
 | T16 | HSN: 4 digits up to ₹5 crore turnover, 6 above it; separate B2B and B2C tables in GSTR-1 | HSN length check; report layout | [GSTN advisory](https://www.mahagst.gov.in/public/uploads/gstnadvisory/1760596735_345%20Reporting%20of%20HSN%20codes%20in%20Table%2012%20and%20list%20of%20documents%20in%20table%2013%20of%20GSTR%201%201A.pdf) | Secondary |
 | T17 | No GST on advances for goods (regular taxpayers) | Advance receipts post no tax | Notification 66/2017-Central Tax | Unchecked |
+| T60 | A credit note gives the number and date of the invoice it belongs to. From 1 Nov 2026 the law on credit notes changed, also about this link | A return without one of our invoices changes GST only with the number and date of the old invoice, and within T15. Without them the credit note has no GST | Rule 53(1A), [CGST Rules, 2022 text](https://cbic-gst.gov.in/pdf/amended-01012022-CGST-Rules-2017-Part-A.pdf); s.34(1), [CGST Act, August 2021](https://cbic-gst.gov.in/pdf/CGST-Act-Updated-31082021.pdf); change of 2026: [article](https://taxguru.in/goods-and-service-tax/post-sale-discounts-credit-notes-section-15-3-november-2026-gst-amendments.html) | Read (2022 and 2021 text); change Secondary |
 
 ## Codes that masters check
 
@@ -105,7 +107,8 @@ turnover is not checked yet.
 | # | Rule | How the system uses it | Source | Status |
 |---|---|---|---|---|
 | T18 | Credit needs the invoice, receipt of goods and the supplier's reporting | "Awaiting 2B" account | CGST s.16(2) | Unchecked |
-| T19 | Supplier not paid within 180 days of invoice: reverse the credit, claim again on payment | Alert and a proposed journal | [CGST Rule 37](https://cbic-gst.gov.in/pdf/amended-01012022-CGST-Rules-2017-Part-A.pdf) | Read (2022 text, probably rewritten since) |
+| T19 | Supplier not paid within 180 days of invoice: reverse the credit, claim again on payment | **Not built.** Writing back an old due warns about it | [CGST Rule 37](https://cbic-gst.gov.in/pdf/amended-01012022-CGST-Rules-2017-Part-A.pdf) | Read (2022 text, probably rewritten since) |
+| T59 | When a supplier lowers the value with a GST credit note, the buyer's credit goes down. Without GST on the note the credit stays | A supplier's credit takes the GST from their note and lowers the credit by it. If no credit was taken, the cost goes down instead | s.34(2), [CGST Act, August 2021](https://cbic-gst.gov.in/pdf/CGST-Act-Updated-31082021.pdf); s.15(3)(b) and s.34 as changed from 1 Nov 2026: [article](https://taxguru.in/goods-and-service-tax/post-sale-discounts-credit-notes-section-15-3-november-2026-gst-amendments.html) | Read (2021 text); change Secondary |
 | T20 | IGST credit is used first, then CGST and SGST; CGST and SGST credit cannot pay each other | Monthly set-off. The Rule lets IGST credit pay CGST and SGST in any order; CGST first is our choice | CGST Rule 88A, same document | Read (2022 text) |
 | T21 | No credit on certain purchases, or on goods lost, destroyed, written off or given free | Bill line flag; write-off journal | CGST s.17(5) | Unchecked |
 | T22 | Buyers accept, reject or keep pending each supplier record in the Invoice Management System; silence counts as acceptance. Since Oct 2025 credit notes can be kept pending and the reversal amount stated | 2B reconciliation actions | [GSTN advisory](https://tutorial.gst.gov.in/downloads/news/revised_advisory_on_ims.pdf) | Secondary |
@@ -144,6 +147,19 @@ See [ADR 0032](adr/0032-job-work.md). The texts read are of 2021 and 2022, so th
 |---|---|---|---|---|
 | T23 | Sales figures filled into GSTR-3B from GSTR-1 cannot be edited (from Jul 2025; Table 3.2 from Nov 2025, though one source says April). Corrections go through GSTR-1A | 3B is built from the same data as GSTR-1; a late change is flagged for GSTR-1A | [Article](https://a2ztaxcorp.net/gstns-important-advisory-on-reporting-values-in-table-3-2-of-gstr-3b-2/) | Secondary |
 | T24 | Keep records for 72 months from the due date of the annual return | Retention setting | [CGST s.36](https://taxinformation.cbic.gov.in/content/html/tax_repository/gst/acts/2017_CGST_act/active/chapter8/section36_v1.00.html) | Excerpt |
+
+## Purchases under reverse charge from someone without a GSTIN
+
+| # | Rule | How the system uses it | Source | Status |
+|---|---|---|---|---|
+| T54 | The buyer makes the invoice for goods or services received | *Self-invoices*. Offered for each bill under reverse charge whose supplier has no GSTIN | s.31(3)(f), [CGST Act, August 2021](https://cbic-gst.gov.in/pdf/CGST-Act-Updated-31082021.pdf) | Read (2021 text) |
+| T55 | It is made within 30 days from receiving the goods or services, since 1 Nov 2024 | `selfInvoice.withinDays`. Counted from the first receipt or the date of the bill, whichever is earlier. Late ones are shown, and can still be made | Rule 47A, [Notification 20/2024-Central Tax](https://gstcouncil.gov.in/sites/default/files/2024-10/ct-20-2024.pdf) | Read |
+| T56 | When paying such a supplier, the buyer makes a payment voucher | The slip for the payment takes this name and shows the value, rate, GST and state. This also holds for registered suppliers under reverse charge. **Limit:** an advance before the bill gets a plain slip | s.31(3)(g), [CGST Act, August 2021](https://cbic-gst.gov.in/pdf/CGST-Act-Updated-31082021.pdf); Rule 52, [CGST Rules, 2022 text](https://cbic-gst.gov.in/pdf/amended-01012022-CGST-Rules-2017-Part-A.pdf) | Read (2021 and 2022 text) |
+| T57 | What stands on the invoice | As on our sales, with the supplier's name and address, our GSTIN, "Yes" for reverse charge, and the section. One invoice for each bill. The rule also allows one a month in some cases, and that is not built | Rule 46, [CGST Rules, 2022 text](https://cbic-gst.gov.in/pdf/amended-01012022-CGST-Rules-2017-Part-A.pdf) | Read (2022 text) |
+| T58 | From 1 Jan 2027 businesses above ₹5 crore need an e-invoice number for it (T28). An invoice without one does not count | **Not built.** From `selfInvoice.eInvoiceFrom` the screen says that the number must come from the portal | Notification 04/2026-Central Tax; [article](https://taxguru.in/goods-and-service-tax/gst-invoicing-rcm-invoices-1-january-2027.html), [Tally](https://tallysolutions.com/gst/e-invoicing-to-cover-reverse-charge-purchases-from-unregistered-suppliers/) | Secondary |
+
+Ask the CA as well: does the state of supply on a self-invoice follow our address, as the program prints it? Does the time for the credit run from
+the year of the self-invoice (Circular 211/5/2024, seen only in articles)? The program does not limit that credit by date.
 
 ## E-invoice and e-way bill
 

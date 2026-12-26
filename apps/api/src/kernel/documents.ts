@@ -44,6 +44,8 @@ type DocumentTable =
   | 'goods_receipt'
   | 'supplier_bill'
   | 'purchase_return'
+  | 'supplier_credit'
+  | 'self_invoice'
   | 'sales_order'
   | 'delivery'
   | 'sales_invoice'

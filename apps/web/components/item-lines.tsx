@@ -1,7 +1,7 @@
 'use client';
 import { decimal, type Item, lineAmount, Money, priceSchema, quantitySchema, percentSchema, type SalesOrder, sameCode, type StockCard, type Unit, type Warehouse } from '@erp/shared';
 import { useTranslations } from 'next-intl';
-import { type KeyboardEvent, useRef, useState } from 'react';
+import { type KeyboardEvent, type ReactNode, useRef, useState } from 'react';
 import { api } from '../lib/api.ts';
 import { rupees, useFormat } from '../lib/format.ts';
 import { useLoad } from '../lib/hooks.ts';
@@ -135,6 +135,8 @@ export function ItemLines(props: {
   onFinish?: () => void;
   /** Lines of an earlier document: no new items. */
   fixed?: boolean;
+  /** More boxes for a line. */
+  cells?: (line: DraftItem, index: number) => ReactNode;
 }) {
   const t = useTranslations();
   const { path } = useCompany();
@@ -251,6 +253,7 @@ export function ItemLines(props: {
             {show.includes('batch') && line.trackBatch ? (
               <BatchPicker line={line} warehouseId={props.warehouseId ?? null} onPick={(batchId) => change(line.key, { batchId })} />
             ) : null}
+            {props.cells?.(line, index)}
             {show.includes('free') && !props.fixed && !line.sourceId && !line.deliveryLineId ? (
               <CheckField
                 label={t('documents.free')}

@@ -47,7 +47,7 @@ describe('several GSTINs in one company', () => {
     const all = await company.get<Registration[]>('gst-registrations');
     expect(all.map((row) => [row.gstin, row.stateCode, row.isMain])).toEqual([['27ABCDE1234F1Z5', '27', true], [DELHI.gstin, '07', false]]);
     const series = (await company.get<NumberSeries[]>('number-series')).filter((row) => row.gstRegistrationId === delhi.id);
-    expect(series.map((row) => row.prefix).sort()).toEqual(['C07', 'D07', 'I07', 'T07']);
+    expect(series.map((row) => row.prefix).sort()).toEqual(['C07', 'D07', 'I07', 'S07', 'T07']);
   });
 
   it('keeps the main GSTIN regular and of the same PAN', async () => {

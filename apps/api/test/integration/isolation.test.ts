@@ -161,6 +161,15 @@ const BODIES: Record<string, object> = {
   [`post ${C}/cheques`]: { direction: 'received', partyId: NIL, bankName: null, notes: null, cheques: [{ number: '000001', date: TODAY, amount: '1' }] },
   [`post ${C}/cheques/{chequeId}/return`]: { reason: 'Taken over' },
   [`post ${C}/advances/allocate`]: { date: TODAY, advanceId: NIL, settlements: SETTLE },
+  [`post ${C}/set-offs`]: { date: TODAY, partyId: NIL, theyOwe: SETTLE, weOwe: SETTLE, reason: null },
+  [`post ${C}/supplier-credits`]: {
+    date: TODAY, partyId: NIL, billId: null, reason: 'discount', supplierNumber: null, supplierDate: null, notes: null, amount: '1',
+  },
+  [`post ${C}/supplier-credits/{creditId}/cancel`]: CANCEL,
+  [`post ${C}/self-invoices`]: { date: TODAY, billId: NIL, lines: [{ lineId: NIL, hsnCode: '9965', gstRate: '10' }] },
+  [`post ${C}/old-returns`]: {
+    date: TODAY, partyId: NIL, warehouseId: NIL, oldInvoiceNumber: null, oldInvoiceDate: null, withGst: false, notes: null, lines: [{ ...GOODS, price: '1' }],
+  },
   [`post ${C}/write-offs`]: { date: TODAY, partyId: NIL, settlements: SETTLE, reason: 'Taken over' },
   [`put ${C}/opening/start`]: { booksFrom: '2020-04-01', rowVersion: 1 },
   [`post ${C}/opening`]: { lines: [{ accountId: NIL, debit: '1' }], bills: [] },
@@ -381,6 +390,10 @@ const TABLES = [
   'supplier_bill_line',
   'purchase_return',
   'purchase_return_line',
+  'supplier_credit',
+  'supplier_credit_line',
+  'self_invoice',
+  'self_invoice_line',
   'item_tax_rate',
   'sales_setting',
   'sales_order',
@@ -512,6 +525,10 @@ beforeAll(async () => {
   const back = await b.send<{ id: string }>('post', 'purchase-returns', {
     date: TODAY, receiptId: null, billId: bill.id, reason: 'Secret', lines: [{ lineId: billLines[0]?.id, quantity: '1' }],
   });
+  const credit = await b.send<{ id: string }>('post', 'supplier-credits', {
+    date: TODAY, partyId: supplierId, billId: bill.id, reason: 'price', supplierNumber: 'Secret', supplierDate: TODAY, notes: 'Secret',
+    amount: null, lines: [{ lineId: billLines[0]?.id, amount: '1' }],
+  });
   const transfer = await b.send<{ id: string }>('post', 'transfers', {
     date: TODAY, fromWarehouseId: warehouseId, toWarehouseId: await b.warehouse('Secret godown'), received: false, notes: null,
     lines: [{ ...line, quantity: '1' }],
@@ -544,6 +561,14 @@ beforeAll(async () => {
   await b.send('post', 'bills', {
     date: TODAY, partyId: supplierId, supplierNumber: 'Secret 2', billDate: TODAY, dueDate: TODAY, warehouseId, notes: null,
     lines: [{ kind: 'goods', ...line, quantity: '1', price: '6', batch: secret }], cgst: '1', sgst: '1', total: '8',
+  });
+  const lorry = await b.send<{ id: string }>('post', 'bills', {
+    date: TODAY, partyId: await b.party('Secret lorry', 'supplier'), supplierNumber: 'Secret lorry', billDate: TODAY, dueDate: TODAY, warehouseId: null,
+    notes: null, lines: [{ kind: 'expense', accountId: accounts.Rent, description: 'Secret', amount: '100' }], total: '100', reverseCharge: true, igst: '10',
+  });
+  const [lorryLine] = (await b.get<{ lines: { id: string }[] }>(`bills/${lorry.id}`)).lines;
+  const selfInvoice = await b.send<{ id: string }>('post', 'self-invoices', {
+    date: TODAY, billId: lorry.id, lines: [{ lineId: lorryLine?.id, hsnCode: '9965', gstRate: '10' }],
   });
   const setoff = await b.send<{ id: string }>('post', 'gst-setoffs', { month: LAST.slice(0, 7) });
   const payment = await b.send<{ id: string }>('post', 'tax-payments', {
@@ -631,6 +656,9 @@ beforeAll(async () => {
     receiptId: received.id,
     billId: bill.id,
     returnId: back.id,
+    creditId: credit.id,
+    selfInvoiceId: selfInvoice.id,
+    voucherId: await pick(`SELECT id FROM money_voucher WHERE kind = 'receipt' LIMIT 1`),
     transferId: transfer.id,
     adjustmentId: adjustment.id,
     countId: count.id,
@@ -703,6 +731,8 @@ describe('every company endpoint keeps companies apart', () => {
   }
 
   it('answers contain nothing from another company', async () => {
+    // The calls above used up most of what one person may do in a minute.
+    await redis.del(`rate:user:${alice.userId}`);
     const a = new Company(companyA, alice);
     const ownParty = await a.party('Mine');
     const own = await a.item('Mine');

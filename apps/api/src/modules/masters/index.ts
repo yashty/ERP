@@ -6,6 +6,7 @@ export { readSheet, writeSheet, writeSheets, XLSX } from './excel.ts';
 export { getCompanyDetails } from './setup.ts';
 export { chosenRegistration, listRegistrations, registrationOf } from './registrations.ts';
 export { stale } from './common.ts';
+export { addressLines, buyerAddress, ownAddress, partyAddress, sellerAddress } from './addresses.ts';
 export { type ItemLine, readItemLines, readParty, readWarehouse, salePrices } from './lines.ts';
 export { salespersonFor } from './salespeople.ts';
 export { runningSchemes, schemesFor, schemesForLists } from './schemes.ts';

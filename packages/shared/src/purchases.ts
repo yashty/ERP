@@ -10,6 +10,7 @@ import {
   priceSchema,
   quantitySchema,
 } from './documents.ts';
+import { rateSchema } from './tax.ts';
 
 const id = z.uuid();
 const discount = percentSchema.default('0');
@@ -33,6 +34,7 @@ export const purchaseOrderSchema = z.object({
   ...documentHead,
   partyId: id,
   party: z.string(),
+  phone: z.string().nullable(),
   warehouseId: id,
   warehouse: z.string(),
   expectedDate: dateSchema.nullable(),
@@ -213,6 +215,8 @@ export const billSchema = z.object({
       quantity: z.string().nullable(),
       /** What can still go back, in the unit of the line. */
       returnable: z.string().nullable(),
+      /** What the supplier can still take off the price, in rupees. */
+      creditable: z.string(),
       batch: z.string().nullable(),
       price: z.string().nullable(),
       discount: z.string(),
@@ -241,6 +245,7 @@ export const purchaseReturnSchema = z.object({
   ...documentHead,
   partyId: id,
   party: z.string(),
+  phone: z.string().nullable(),
   against: z.string().nullable(),
   cgst: z.string(),
   sgst: z.string(),
@@ -250,6 +255,117 @@ export const purchaseReturnSchema = z.object({
   lines: z.array(z.object({ ...lineHead, amount: cost })),
 });
 export type PurchaseReturn = z.infer<typeof purchaseReturnSchema>;
+
+export const SUPPLIER_CREDIT_REASONS = ['price', 'discount', 'scheme'] as const;
+/** A supplier takes money off and no goods go back. */
+export const createSupplierCreditSchema = z
+  .strictObject({
+    date: dateSchema,
+    partyId: id,
+    /** Empty: for purchases in general, as with a discount for the year. */
+    billId: id.nullable(),
+    /** Our GSTIN on the credit note, when no bill tells it. Empty: the main one. */
+    gstRegistrationId: id.nullable().default(null),
+    reason: z.enum(SUPPLIER_CREDIT_REASONS),
+    /** The supplier's credit note. Needed when GST changes. */
+    supplierNumber: documentTextSchema(50),
+    supplierDate: dateSchema.nullable(),
+    notes: documentTextSchema(500),
+    /** Before GST. For a price difference the lines say it. */
+    amount: positiveMoneySchema.nullable(),
+    lines: z.array(z.strictObject({ lineId: id, amount: positiveMoneySchema })).max(200).default([]),
+    ...gstAmounts,
+    /** Whether credit was taken for this GST. A bill says so itself. */
+    creditTaken: z.boolean().default(true),
+  })
+  .refine((c) => c.reason !== 'price' || c.billId !== null, { path: ['billId'], message: 'Choose the bill' })
+  .refine((c) => (c.reason === 'price') === (c.amount === null), { path: ['amount'], message: 'How much?' })
+  .refine((c) => (c.reason === 'price') === c.lines.length > 0, { path: ['lines'], message: 'How much, and for what?' })
+  .refine((c) => new Set(c.lines.map((l) => l.lineId)).size === c.lines.length, { path: ['lines'], message: 'Twice' })
+  .refine((c) => (c.supplierNumber === null) === (c.supplierDate === null), { path: ['supplierDate'], message: 'Number and date' })
+  .refine((c) => c.supplierDate === null || c.supplierDate <= c.date, { path: ['supplierDate'], message: 'After the entry date' })
+  .refine((c) => c.supplierNumber !== null || [c.cgst, c.sgst, c.igst, c.cess].every((part) => part === '0.00'), {
+    path: ['supplierNumber'],
+    message: 'GST needs the credit note of the supplier',
+  });
+export type SupplierCreditInput = z.infer<typeof createSupplierCreditSchema>;
+export const supplierCreditSchema = z.object({
+  ...documentHead,
+  partyId: id,
+  party: z.string(),
+  phone: z.string().nullable(),
+  reason: z.enum(SUPPLIER_CREDIT_REASONS),
+  bill: z.object({ id, number: z.string().nullable(), supplierNumber: z.string(), date: dateSchema }).nullable(),
+  supplierNumber: z.string().nullable(),
+  supplierDate: dateSchema.nullable(),
+  goodsTotal: z.string(),
+  cgst: z.string(),
+  sgst: z.string(),
+  igst: z.string(),
+  cess: z.string(),
+  creditAllowed: z.boolean(),
+  total: z.string(),
+  lines: z.array(z.object({ id, name: z.string(), amount: z.string() })),
+});
+export type SupplierCredit = z.infer<typeof supplierCreditSchema>;
+
+const hsnCode = z.string().trim().regex(/^(\d{4}|\d{6}|\d{8})$/);
+/** Our own invoice for a purchase under reverse charge from someone without a GSTIN. */
+export const createSelfInvoiceSchema = z
+  .strictObject({
+    date: dateSchema,
+    billId: id,
+    lines: z
+      .array(z.strictObject({ lineId: id, hsnCode, gstRate: rateSchema, cessRate: rateSchema.default('0') }))
+      .min(1)
+      .max(200),
+  })
+  .refine((s) => new Set(s.lines.map((l) => l.lineId)).size === s.lines.length, { path: ['lines'], message: 'Twice' });
+export type SelfInvoiceInput = z.infer<typeof createSelfInvoiceSchema>;
+export const selfInvoiceSchema = z.object({
+  ...documentHead,
+  partyId: id,
+  party: z.string(),
+  bill: z.object({ id, number: z.string().nullable(), supplierNumber: z.string() }),
+  /** Businesses that make e-invoices must also report this one. The app does not do that yet. */
+  needsEInvoice: z.boolean(),
+  taxable: z.string(),
+  cgst: z.string(),
+  sgst: z.string(),
+  igst: z.string(),
+  cess: z.string(),
+  lines: z.array(
+    z.object({ id, name: z.string(), hsnCode: z.string(), taxable: z.string(), gstRate: z.string(), cessRate: z.string() }),
+  ),
+});
+export type SelfInvoice = z.infer<typeof selfInvoiceSchema>;
+/** Bills under reverse charge that still need one, the most urgent first. */
+export const selfInvoicesDueSchema = z.array(
+  z.object({
+    billId: id,
+    number: z.string().nullable(),
+    supplierNumber: z.string(),
+    party: z.string(),
+    /** When the goods or services came. */
+    receivedOn: dateSchema,
+    /** `null` while no confirmed rule says how long there is. */
+    lastDay: dateSchema.nullable(),
+    taxable: z.string(),
+    gst: z.string(),
+    lines: z.array(
+      z.object({
+        lineId: id,
+        name: z.string(),
+        taxable: z.string(),
+        /** As kept with the item, to start from. */
+        hsnCode: z.string().nullable(),
+        gstRate: z.string().nullable(),
+        cessRate: z.string().nullable(),
+      }),
+    ),
+  }),
+);
+export type SelfInvoicesDue = z.infer<typeof selfInvoicesDueSchema>;
 
 /** Items under their reorder level, with what is already on order. */
 export const reorderListSchema = z.array(

@@ -92,7 +92,7 @@ export async function listMatches(
   const rows = await tx.$queryRaw<Row[]>`
     WITH d AS (
       SELECT i.*, coalesce(p.name, t.name) AS name, coalesce(i.document_number, n.formatted) AS number,
-        CASE i.source_type WHEN 'purchase_return' THEN 'credit_note' ELSE 'invoice' END AS kind,
+        CASE WHEN i.source_type IN ('purchase_return', 'supplier_credit') THEN 'credit_note' ELSE 'invoice' END AS kind,
         regexp_replace(upper(coalesce(i.document_number, n.formatted, '')), '[^A-Z0-9]', '', 'g') AS plain
       -- Goods from another GSTIN of the company have no supplier but the company itself.
       FROM input_document i JOIN tenant t ON t.id = i.tenant_id LEFT JOIN party p ON p.tenant_id = i.tenant_id AND p.id = i.party_id
@@ -150,7 +150,7 @@ export async function acceptInput(ctx: Ctx, input: z.output<typeof acceptInputSc
     const same = line && GST_PARTS.every((part) => line[part].equals(document[part]));
     // The person takes responsibility in words when the portal does not confirm the amount.
     if (!same && !chosen.note) throw invalid(`documents.${index}.note`, 'Say why');
-    const back = document.sourceType === 'purchase_return';
+    const back = document.sourceType === 'purchase_return' || document.sourceType === 'supplier_credit';
     const lines = GST_PARTS.flatMap((part): PostLine[] => {
       const amount = Money.of(document[part].toFixed(2));
       const value = back ? amount.negate() : amount;

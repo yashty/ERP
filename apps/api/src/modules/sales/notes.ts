@@ -10,6 +10,8 @@ import {
   type SalesNoteInput,
   sumOfTax,
   type TaxParts,
+  type TaxRate,
+  type TaxRules,
   type TaxTreatment,
 } from '@erp/shared';
 import { v7 as uuidv7 } from 'uuid';
@@ -278,50 +280,97 @@ export const noteCommand = defineCommand<SalesNoteInput>({
     });
     if (input.kind === 'credit') await plan.save({ type: 'credit_note', id }, input.date, journalId);
     const { formatted } = await issueNumber(tx, tenantId, { type, id, date: input.date, gstRegistrationId: note.gstRegistrationId });
-    if (note.taxed) await reportNote(ctx, { id, number: formatted, type, input, note });
+    if (note.taxed && note.rules && invoice.placeOfSupply && invoice.interState !== null) {
+      // As the buyer was when the invoice was made, so the note lands in the same table of the return.
+      const then = await tx.taxEntry.findFirst({ where: { tenantId, sourceId: invoice.id } });
+      await reportNote(ctx, {
+        id,
+        number: formatted,
+        type,
+        date: input.date,
+        gstRegistrationId: note.gstRegistrationId,
+        partyId,
+        treatment: then?.partyTreatment ?? invoice.party.gstTreatment,
+        rules: note.rules,
+        seller: invoice.seller as unknown as PrintAddress,
+        billTo: invoice.billTo as unknown as PrintAddress,
+        placeOfSupply: invoice.placeOfSupply,
+        interState: invoice.interState,
+        total,
+        lines: rows.map((line) => ({
+          itemId: line.sold.itemId,
+          description: line.sold.description,
+          hsnCode: line.sold.hsnCode,
+          unitId: line.sold.unitId,
+          unitQuantity: line.given.quantity,
+          quantity: line.quantity,
+          rate: {
+            treatment: (line.sold.treatment ?? 'taxable') as TaxTreatment,
+            gstRate: plain(line.sold.gstRate),
+            cessRate: plain(line.sold.cessRate),
+          },
+          amount: line.amount,
+          tax: line.tax,
+        })),
+      });
+    }
     return { id, number: formatted };
   },
 });
 
-async function reportNote(
-  ctx: Ctx,
-  {
-    id,
-    number,
-    type,
-    input,
-    note,
-  }: { id: string; number: string; type: 'credit_note' | 'debit_note'; input: SalesNoteInput; note: Awaited<ReturnType<typeof readNote>> },
-): Promise<void> {
-  const { invoice } = note;
-  const billTo = invoice.billTo as unknown as PrintAddress;
-  const units = await unitCodes(ctx, note.lines.map((line) => line.sold.itemId));
-  // As the buyer was when the invoice was made, so the note lands in the same table of the return.
-  const treatment =
-    (await ctx.tx.taxEntry.findFirst({ where: { tenantId: ctx.tenantId, sourceId: invoice.id } }))?.partyTreatment ?? invoice.party.gstTreatment;
+/** The note as the GST return and the invoice portal see it. */
+export interface NoteReport {
+  id: string;
+  number: string;
+  type: 'credit_note' | 'debit_note';
+  date: string;
+  gstRegistrationId: string | null;
+  partyId: string;
+  /** The GST type of the buyer. */
+  treatment: string;
+  rules: TaxRules;
+  seller: PrintAddress;
+  billTo: PrintAddress;
+  placeOfSupply: string;
+  interState: boolean;
+  total: Money;
+  lines: {
+    itemId: string;
+    description: string;
+    hsnCode: string | null;
+    unitId: string;
+    unitQuantity: string | null;
+    quantity: string | null;
+    rate: TaxRate;
+    amount: Money;
+    tax: TaxParts;
+  }[];
+}
+export async function reportNote(ctx: Ctx, note: NoteReport): Promise<void> {
+  const { id, number, type, date, gstRegistrationId, treatment, billTo, placeOfSupply, interState } = note;
+  const own = await unitCodes(ctx, note.lines.map((line) => line.itemId));
   await recordOutput(ctx, {
     type,
     id,
-    date: input.date,
-    gstRegistrationId: note.gstRegistrationId,
-    party: { id: invoice.partyId, name: billTo.name, gstin: billTo.gstin, treatment },
-    placeOfSupply: invoice.placeOfSupply,
-    interState: invoice.interState,
+    date,
+    gstRegistrationId,
+    party: { id: note.partyId, name: billTo.name, gstin: billTo.gstin, treatment },
+    placeOfSupply,
+    interState,
     total: note.total,
     lines: note.lines.map((line) => ({
-      hsnCode: line.sold.hsnCode,
-      unitCode: units.get(line.sold.itemId) ?? '',
+      hsnCode: line.hsnCode,
+      unitCode: own.get(line.itemId) ?? '',
       quantity: line.quantity ?? '0',
-      rate: {
-        treatment: (line.sold.treatment ?? 'taxable') as TaxTreatment,
-        gstRate: plain(line.sold.gstRate),
-        cessRate: plain(line.sold.cessRate),
-      },
+      rate: line.rate,
       taxable: line.amount,
       tax: line.tax,
     })),
   });
-  if (!(await getSalesSetting(ctx)).eInvoice || !note.rules?.eInvoiceFor.some((t) => t === treatment)) return;
+  if (!(await getSalesSetting(ctx)).eInvoice || !note.rules.eInvoiceFor.some((t) => t === treatment)) return;
+  const units = new Map(
+    (await ctx.tx.unit.findMany({ where: { tenantId: ctx.tenantId, id: { in: note.lines.map((line) => line.unitId) } } })).map((unit) => [unit.id, unit.code]),
+  );
   await queueEDocument(ctx, {
     kind: 'e_invoice',
     sourceType: 'sales_note',
@@ -329,19 +378,19 @@ async function reportNote(
     payload: {
       documentKind: type,
       number,
-      date: input.date,
-      seller: invoice.seller,
-      buyer: invoice.billTo,
+      date,
+      seller: note.seller,
+      buyer: billTo,
       shipTo: null,
-      placeOfSupply: invoice.placeOfSupply,
+      placeOfSupply,
       total: note.total.toString(),
       lines: note.lines.map((line) => ({
-        name: line.sold.description,
-        hsn: line.sold.hsnCode,
-        quantity: line.given.quantity ?? '0',
-        unit: line.sold.unit.code,
+        name: line.description,
+        hsn: line.hsnCode,
+        quantity: line.unitQuantity ?? '0',
+        unit: units.get(line.unitId) ?? '',
         taxable: line.amount.toString(),
-        gstRate: plain(line.sold.gstRate),
+        gstRate: line.rate.gstRate,
         ...partsText(line.tax),
       })),
     },
@@ -352,7 +401,7 @@ export const listNotes = (ctx: Ctx, query: DocumentQuery) =>
   listDocuments(
     ctx,
     query,
-    sql`SELECT n.id, n.party_id, n.note_date AS date, p.name, i.formatted AS reference,
+    sql`SELECT n.id, n.party_id, n.note_date AS date, p.name, coalesce(i.formatted, n.old_invoice_number) AS reference,
         CASE n.kind WHEN 'credit' THEN -n.total ELSE n.total END AS total, CASE WHEN n.is_cancelled THEN 'cancelled' ELSE 'posted' END AS state
       FROM sales_note n JOIN party p ON p.tenant_id = n.tenant_id AND p.id = n.party_id
       LEFT JOIN document_number i ON i.tenant_id = n.tenant_id AND i.document_id = n.invoice_id
@@ -366,7 +415,8 @@ export async function getNote(ctx: Ctx, id: string): Promise<SalesNote> {
     include: { party: true, invoice: true, salesNoteLine_note: { include: { unit: true, invoiceLine: true }, orderBy: { lineNo: 'asc' } } },
   });
   if (!row) throw notFound();
-  const invoice = await tx.documentNumber.findFirst({ where: { tenantId, documentId: row.invoiceId } });
+  const invoice = row.invoiceId ? await tx.documentNumber.findFirst({ where: { tenantId, documentId: row.invoiceId } }) : null;
+  const soldOn = row.invoice?.invoiceDate ?? row.oldInvoiceDate;
   return {
     ...(await headOf(ctx, row)),
     kind: row.kind as SalesNote['kind'],
@@ -378,8 +428,8 @@ export async function getNote(ctx: Ctx, id: string): Promise<SalesNote> {
     partyId: row.partyId,
     party: row.party.name,
     invoiceId: row.invoiceId,
-    invoice: invoice?.formatted ?? null,
-    invoiceDate: fromDate(row.invoice.invoiceDate),
+    invoice: invoice?.formatted ?? row.oldInvoiceNumber,
+    invoiceDate: soldOn && fromDate(soldOn),
     goodsTotal: row.goodsTotal.toFixed(2),
     cgst: row.cgst.toFixed(2),
     sgst: row.sgst.toFixed(2),
@@ -390,14 +440,14 @@ export async function getNote(ctx: Ctx, id: string): Promise<SalesNote> {
     phone: row.party.phone,
     lines: row.salesNoteLine_note.map((line) => ({
       id: line.id,
-      item: line.invoiceLine.description,
-      hsnCode: line.invoiceLine.hsnCode,
+      item: line.invoiceLine?.description ?? line.description ?? '',
+      hsnCode: line.invoiceLine ? line.invoiceLine.hsnCode : line.hsnCode,
       unit: line.unit?.code ?? null,
       quantity: line.unitQuantity ? plain(line.unitQuantity) : null,
       restock: line.restock,
       amount: line.amount.toFixed(2),
-      gstRate: plain(line.invoiceLine.gstRate),
-      cessRate: plain(line.invoiceLine.cessRate),
+      gstRate: plain(line.invoiceLine?.gstRate ?? line.gstRate ?? decimal('0')),
+      cessRate: plain(line.invoiceLine?.cessRate ?? line.cessRate ?? decimal('0')),
       cgst: line.cgst.toFixed(2),
       sgst: line.sgst.toFixed(2),
       igst: line.igst.toFixed(2),

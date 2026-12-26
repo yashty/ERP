@@ -99,7 +99,10 @@ export async function gstMonth(ctx: Ctx, query: MonthQuery): Promise<GstMonth> {
     GROUP BY treatment HAVING sum(taxable) <> 0 ORDER BY 1`;
   const numbers = await tx.$queryRaw<GstMonth['numbers']>`
     WITH e AS (SELECT source_id, source_type, bool_or(is_cancellation) AS cancelled FROM tax_entry
-      WHERE tenant_id = ${tenantId}::uuid AND entry_date BETWEEN ${from}::date AND ${to}::date AND ${mine} GROUP BY 1, 2)
+      WHERE tenant_id = ${tenantId}::uuid AND entry_date BETWEEN ${from}::date AND ${to}::date AND ${mine} GROUP BY 1, 2
+      -- Our own invoices for purchases under reverse charge are counted with the documents issued.
+      UNION ALL SELECT id, 'self_invoice', is_cancelled FROM self_invoice
+      WHERE tenant_id = ${tenantId}::uuid AND invoice_date BETWEEN ${from}::date AND ${to}::date AND ${mine})
     SELECT e.source_type AS kind, (array_agg(n.formatted ORDER BY n.number))[1] AS "from",
       (array_agg(n.formatted ORDER BY n.number DESC))[1] AS "to", count(*)::int AS count,
       (count(*) FILTER (WHERE e.cancelled))::int AS cancelled
@@ -116,7 +119,7 @@ export async function gstMonth(ctx: Ctx, query: MonthQuery): Promise<GstMonth> {
       SELECT coalesce(sum(s * taxable), 0)::numeric(18,2)::text AS taxable, coalesce(sum(s * cgst), 0)::numeric(18,2)::text AS cgst,
         coalesce(sum(s * sgst), 0)::numeric(18,2)::text AS sgst, coalesce(sum(s * igst), 0)::numeric(18,2)::text AS igst,
         coalesce(sum(s * cess), 0)::numeric(18,2)::text AS cess
-      FROM (SELECT *, CASE source_type WHEN 'purchase_return' THEN -1 ELSE 1 END AS s FROM input_document
+      FROM (SELECT *, CASE WHEN source_type IN ('purchase_return', 'supplier_credit') THEN -1 ELSE 1 END AS s FROM input_document
         WHERE tenant_id = ${tenantId}::uuid AND NOT is_cancelled AND ${mine}
           AND CASE WHEN ${accepted} THEN accepted_on BETWEEN ${from}::date AND ${to}::date
             ELSE document_date <= ${to}::date AND (accepted_on IS NULL OR accepted_on > ${to}::date) END) d`;

@@ -1,6 +1,6 @@
 # Business cycles: what is missing
 
-Checked on 26 December 2026. The usual cycles of an ERP were compared with **the code**, not with our design documents. Nothing was built.
+Checked on 26 December 2026. The usual cycles of an ERP were compared with **the code**, not with our design documents. **Numbers 1 to 6 were built on the same day**, see [ADR 34](adr/0034-credits-returns-and-self-invoices.md).
 
 **How sure this is.** "Tried" means that the step was tried on a test company and refused, or that its address does not exist. "Code" means that no
 table, field or endpoint for it was found. What other products do comes from search results that quote their makers, because those sites cannot be
@@ -9,28 +9,28 @@ opened from here. The order of importance is our judgement. Ask the pilot compan
 ## In short
 
 The main path of every cycle works, from order to payment. What is missing lies mostly **beside** that path: papers to hand out, corrections
-without goods, and claims. **Numbers 1 to 6 will probably be met in the first weeks of a pilot.**
+without goods, and claims. Numbers 1 to 6 would have been met in the first weeks of a pilot, so they were built first.
 
 | Cycle | Main path | Missing beside it |
 |---|---|---|
-| Buying to paying | Complete | 1, 2, 3, 6, 7, 8, 10, 12, 15, 16, 17 |
-| Selling to collecting | Complete | 2, 4, 9, 11, 12, 13, 18, 20 |
+| Buying to paying | Complete | 7, 8, 10, 12, 15, 16, 17 |
+| Selling to collecting | Complete | 9, 11, 12, 13, 18, 20 |
 | Stock and warehouse | Complete | 8, 17, 19 |
-| Books and closing | Complete for a trader | 5, 14, 20, 21, 22, 23 |
-| GST | Built. Waits for rules a CA has signed, and a real e-invoice provider | 6, 15 |
+| Books and closing | Complete for a trader | 14, 20, 21, 22, 23 |
+| GST | Built. Waits for rules a CA has signed, and a real e-invoice provider | 15 |
 | Making goods, job work | Complete for simple recipes | 17 |
 | Staff and salaries | Attendance to payment. Waits for rates a CA has signed | Hiring, leave requests, claims for expenses |
 
-## Build first
+## Built: numbers 1 to 6
 
-| # | Missing | What happens today | How we know |
+| # | Was missing | Now | Still open |
 |---|---|---|---|
-| 1 | **Print or send a purchase order** | The order can be saved, but the supplier cannot be given it | Tried |
-| 2 | **Print or send** a receipt for money, a payment slip, and the debit note for goods sent back | Only on the screen. A customer who pays cash gets no receipt | Tried |
-| 3 | **A supplier's credit without goods:** price difference, discount after the sale, scheme money | A return needs goods, and a journal may not touch suppliers' balances. The GST credit cannot be lowered either | Code, a test of ours |
-| 4 | **Goods returned without one of our invoices:** sold before the company moved in, or nobody knows which invoice | A credit note needs an invoice. In the pilot **every return of older goods** meets this | Tried |
-| 5 | **Set off** what someone owes us as a customer against what we owe them as a supplier, and **write back** a supplier's old balance | Only customers' dues can be written off | Tried |
-| 6 | **Our own invoice and payment voucher** for purchases under reverse charge from someone without GSTIN | The tax is posted, but neither paper is made. The law gives 30 days for the invoice. **Not yet in the list for the CA** | Code |
+| 1 | Print or send a purchase order | *Print* and *WhatsApp* on the order. People who may not see costs print it without prices | |
+| 2 | Receipt for money, payment slip, debit note for goods sent back | The same two buttons on each | |
+| 3 | A supplier's credit without goods | On the bill: *Price or discount changed*. For the whole year: *Credits from suppliers* | The CA's word on P17, P18 and T59 |
+| 4 | Goods returned without one of our invoices | *Return without an invoice*, on *Credit and debit notes* | The CA's word on T60 |
+| 5 | Set-off, and writing back old dues to suppliers | On *Customer dues* and *Supplier dues* | The CA's word on P19 and P20. GST credit after 180 days is number 15 |
+| 6 | Our own invoice and payment voucher under reverse charge | *Self-invoices*, with the last day for each. *Home* reminds of them. The payment slip becomes a payment voucher | Works only once a CA has confirmed T54 to T58. **The e-invoice number that larger companies need from 1 January 2027 is not built** |
 
 ## Build next
 
@@ -65,17 +65,16 @@ without goods, and claims. **Numbers 1 to 6 will probably be met in the first we
 So that nobody builds it twice.
 
 - **Buying:** items to reorder with the last supplier, order with approval, goods in parts, bill compared with order and goods, bill from a photo, direct bills,
-  expenses, free goods (at price 0, tried: the average cost falls as it should), returns, advances, part payments, TDS recorded, post-dated cheques.
+  expenses, free goods (at price 0, tried: the average cost falls as it should), returns, credits without goods, advances, part payments, self-invoices, TDS recorded, post-dated cheques.
 - **Selling:** quotation, order, goods kept for an order, picking and packing, delivery before the invoice, invoice, credit limit and late payers, price lists, schemes,
-  e-way bill on request, returns, credit and debit notes, receipts, advances, reminders, statements, bad debts, commission.
+  e-way bill on request, returns, credit and debit notes, receipts, advances, reminders, statements, bad debts, set-off, commission.
 - **Stock:** transfers, counts, adjustments with approval, batches and expiry, shelves, tracing.
 - **Books:** opening balances, bank matching, closing of months and years, profit and loss, balance sheet, export to Tally.
 - **Approvals** need a second person. In a company with one user nothing waits, on purpose.
 
-## A first step
+## A next step
 
-Numbers 1 to 5 before the pilot, because each one stops somebody in the middle of their work, and none needs a new outside service. Number 3 needs
-the CA's word on the GST, and number 6 goes to the CA first.
+Ask the pilot companies. Our guess is 9 (what the van brings back) and 8 (claims), because money is lost there without anybody seeing it.
 
 ## Sources
 
@@ -88,4 +87,4 @@ ERPNext on [buying](https://docs.frappe.io/erpnext/procurement-cycle-overview) a
 India: TallyPrime on [debit notes without goods](https://help.tallysolutions.com/tally-prime/purchase-process/purchase-returns-tally/);
 Marg on [expired and broken goods](https://care.margcompusoft.com/marg-book/brk-exp-issue/175716/9/What-is-the-process-of);
 [Rule 47A, own invoice within 30 days](https://taxinformation.cbic.gov.in/content/html/tax_repository/gst/rules/cgst_rules/active/chapter6/rule47a_v1.00.html) (the page did not
-open from here; a CA must confirm); [paying small suppliers in 45 days](https://busy.in/accounting/section-43bh-msme-payment-rule-and-45-day-limit-explained/).
+open from here; a CA must confirm), read as [Notification 20/2024](https://gstcouncil.gov.in/sites/default/files/2024-10/ct-20-2024.pdf); [paying small suppliers in 45 days](https://busy.in/accounting/section-43bh-msme-payment-rule-and-45-day-limit-explained/).

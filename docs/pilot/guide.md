@@ -53,6 +53,8 @@ On the last day, your CA also compares **GST of a month** with the return from t
 
 - `Alt+N` opens a new invoice from any page.
 - A posted bill cannot be changed. Cancel it with a reason, or make a credit note. Nothing disappears.
+- Goods come back that you sold before the start? Use **Return without an invoice** on *Credit and debit notes*.
+- A supplier lowers a price or gives a discount later? Open the bill, **Price or discount changed**.
 - The price of stock is the average over the whole company. If your old program works it out in another way, the value of stock and the profit differ a little. Quantities may not differ.
 - **Exports and Tally** gives you a full copy of your data whenever you want, also when you leave.
 - It does not make real e-invoices or e-way bills yet, and does not send GST returns.
