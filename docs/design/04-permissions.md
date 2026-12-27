@@ -116,3 +116,12 @@ own audit log.
 - **A return without an invoice** needs `credit_notes.create`. It always waits for a second person with `credit_notes.approve`, if there is one.
 - **Sending an order or debit note to a supplier** needs the right to make it, and the right to see costs, because the paper shows prices.
 - **Receipts and payment slips** open with `receipts.view` or `payments.view`, each for its own kind.
+
+## Added with ADR 37
+
+- **Freight on goods** and **claims**: seeing needs `bills.view`, making `bills.post`.
+- **Small suppliers**: the list needs `payments.view`, marking a supplier `suppliers.manage`.
+- **GST credit given back**: seeing needs `gst.view`, posting `gst.manage`.
+- **Trips**: seeing needs `deliveries.view`, making and reporting `deliveries.post`.
+- **Files** follow their record: whoever may see it may see them, whoever may make it may add and remove them.
+- **Changing an order** needs the right to make one.

@@ -36,11 +36,14 @@ export async function createOrder(ctx: Ctx, input: NewOrder): Promise<{ id: stri
   const { tx, tenantId, actor } = ctx;
   const party = await readParty(ctx, input.partyId, 'customer');
   await readWarehouse(ctx, input.warehouseId);
+  // A changed order still comes from the quotation the old one came from.
+  const replaced = input.replacesId ? await replaceOrder(ctx, input.replacesId, input) : null;
+  const quotationId = input.quotationId ?? replaced;
   let quoted: string | null = null;
-  if (input.quotationId) {
-    await lockDocument(ctx, 'sales_order', input.quotationId);
+  if (quotationId) {
+    await lockDocument(ctx, 'sales_order', quotationId);
     const quotation = await tx.salesOrder.findFirst({
-      where: { tenantId, id: input.quotationId, partyId: input.partyId, kind: { in: ['quotation', 'request'] } },
+      where: { tenantId, id: quotationId, partyId: input.partyId, kind: { in: ['quotation', 'request'] } },
       include: { salesOrder_quotation: { where: { isCancelled: false } } },
     });
     if (!quotation) throw invalid('quotationId', 'Choose a quotation of this customer');
@@ -55,7 +58,7 @@ export async function createOrder(ctx: Ctx, input: NewOrder): Promise<{ id: stri
       id,
       tenantId,
       kind: input.kind,
-      quotationId: input.quotationId,
+      quotationId,
       partyId: input.partyId,
       warehouseId: input.warehouseId,
       salespersonId: await salespersonFor(ctx, input.salespersonId, quoted ?? party.salespersonId),
@@ -169,6 +172,24 @@ export async function getOrder(ctx: Ctx, id: string): Promise<SalesOrder> {
 }
 
 /** Nothing more will be sent. This frees the goods that were kept for the order. */
+/**
+ * Takes the old quotation or order away, in the same step that saves the new one. Returns the quotation
+ * the new one carries on from, if the old one was taken back whole.
+ */
+async function replaceOrder(ctx: Ctx, id: string, next: { kind: Kind; partyId: string }): Promise<string | null> {
+  await lockDocument(ctx, 'sales_order', id);
+  const old = await ctx.tx.salesOrder.findUniqueOrThrow({ where: { tenantId_id: { tenantId: ctx.tenantId, id } } });
+  if (old.kind !== next.kind || next.kind === 'request') throw invalid('replacesId', 'Choose one of the same kind');
+  if (old.partyId !== next.partyId) throw invalid('partyId', 'It is for another customer');
+  if (old.isClosed) throw new AppError('nothing_to_post', 'This order is closed');
+  if ([...(await takenOfOrder(ctx, id)).values()].some((quantity) => !quantity.isZero())) {
+    await closeOrder(ctx, id);
+    return null;
+  }
+  await cancelOrder(ctx, id);
+  return old.quotationId;
+}
+
 export async function closeOrder(ctx: Ctx, id: string): Promise<void> {
   await lockDocument(ctx, 'sales_order', id);
   await releaseOrder(ctx, id);

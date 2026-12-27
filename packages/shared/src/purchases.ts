@@ -25,6 +25,8 @@ export const createPurchaseOrderSchema = z
     notes: documentTextSchema(1000),
     /** The quote the order is made from. Its prices must be kept. */
     supplierQuoteId: id.nullable().default(null),
+    /** The order this one takes the place of: it is cancelled, or closed if goods came for it. */
+    replacesId: id.nullable().default(null),
     /** Why the quote is not the cheapest one. */
     choiceReason: documentTextSchema(300).default(null),
     lines: z
@@ -331,8 +333,10 @@ export const selfInvoiceSchema = z.object({
   partyId: id,
   party: z.string(),
   bill: z.object({ id, number: z.string().nullable(), supplierNumber: z.string() }),
-  /** Businesses that make e-invoices must also report this one. The app does not do that yet. */
+  /** Businesses that make e-invoices must also report this one, on the portal themselves. */
   needsEInvoice: z.boolean(),
+  irn: z.string().nullable(),
+  irnDate: dateSchema.nullable(),
   taxable: z.string(),
   cgst: z.string(),
   sgst: z.string(),
@@ -343,6 +347,18 @@ export const selfInvoiceSchema = z.object({
   ),
 });
 export type SelfInvoice = z.infer<typeof selfInvoiceSchema>;
+/** The number the e-invoice portal gave, or `null` to take back one that was cancelled there. */
+export const selfInvoiceIrnSchema = z
+  .strictObject({
+    irn: z.string().trim().toLowerCase().regex(/^[0-9a-f]{64}$/).nullable(),
+    date: dateSchema.nullable(),
+  })
+  .refine((v) => (v.irn === null) === (v.date === null), { path: ['date'], message: 'With the number' });
+/** Self-invoices that do not count yet, because the portal has not given them a number. */
+export const selfInvoicesWaitingSchema = z.array(
+  z.object({ id, number: z.string().nullable(), party: z.string(), date: dateSchema, total: z.string() }),
+);
+export type SelfInvoicesWaiting = z.infer<typeof selfInvoicesWaitingSchema>;
 /** Bills under reverse charge that still need one, the most urgent first. */
 export const selfInvoicesDueSchema = z.array(
   z.object({
@@ -386,3 +402,64 @@ export const reorderListSchema = z.array(
   }),
 );
 export type ReorderList = z.infer<typeof reorderListSchema>;
+
+/** Freight from somebody else's bill, moved into the cost of goods. */
+export const createFreightChargeSchema = z
+  .strictObject({
+    date: dateSchema,
+    sourceLineId: id,
+    receiptId: id.nullable(),
+    billId: id.nullable(),
+    amount: positiveMoneySchema,
+    notes: z.string().trim().max(500).nullable(),
+  })
+  .refine((f) => (f.receiptId === null) !== (f.billId === null), { path: ['receiptId'], message: 'Choose the goods' });
+export type FreightChargeInput = z.infer<typeof createFreightChargeSchema>;
+export const freightChoicesSchema = z.object({
+  sources: z.array(
+    z.object({ lineId: id, supplierNumber: z.string(), party: z.string(), date: dateSchema, description: z.string(), left: z.string() }),
+  ),
+  targets: z.array(
+    z.object({ type: z.enum(['receipt', 'bill']), id, number: z.string().nullable(), party: z.string(), date: dateSchema, value: z.string() }),
+  ),
+});
+export type FreightChoices = z.infer<typeof freightChoicesSchema>;
+export const freightChargeSchema = z.object({
+  ...documentHead,
+  party: z.string(),
+  supplierNumber: z.string(),
+  /** The number of the receipt or bill that brought the goods. */
+  goods: z.string().nullable(),
+  amount: z.string(),
+  lines: z.array(z.object({ id, name: z.string(), quantity: z.string(), unit: z.string(), amount: z.string() })),
+});
+export type FreightCharge = z.infer<typeof freightChargeSchema>;
+
+/** Days to pay a micro or small supplier: section 15 of the MSMED Act. */
+export const MSME_DAYS = { withoutAgreement: 15, most: 45 } as const;
+export const smallSupplierSchema = z
+  .strictObject({
+    size: z.enum(['micro', 'small']).nullable(),
+    udyamNumber: z.string().trim().toUpperCase().regex(/^UDYAM-[A-Z]{2}-\d{2}-\d{7}$/).nullable(),
+    agreedDays: z.number().int().min(1).max(MSME_DAYS.most).nullable(),
+  })
+  .refine((s) => s.size !== null || (s.udyamNumber === null && s.agreedDays === null), { path: ['size'], message: 'Choose the size' });
+export type SmallSupplierInput = z.infer<typeof smallSupplierSchema>;
+export const smallSuppliersSchema = z.object({
+  suppliers: z.array(
+    z.object({ partyId: id, name: z.string(), size: z.enum(['micro', 'small']), udyamNumber: z.string().nullable(), agreedDays: z.number().int().nullable() }),
+  ),
+  dues: z.array(
+    z.object({
+      billId: id,
+      party: z.string(),
+      supplierNumber: z.string(),
+      number: z.string().nullable(),
+      receivedOn: dateSchema,
+      lastDay: dateSchema,
+      late: z.boolean(),
+      outstanding: z.string(),
+    }),
+  ),
+});
+export type SmallSuppliers = z.infer<typeof smallSuppliersSchema>;

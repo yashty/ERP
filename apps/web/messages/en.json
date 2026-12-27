@@ -161,7 +161,9 @@
     "invoice_is_here": "This invoice is in the app. Open it and make the return from there.",
     "invoice_not_found": "Your books had started by that date, so the invoice should be in the app. Check the number and date, or make the return without GST.",
     "self_invoice_unconfirmed": "The GST rules in use do not cover self-invoices yet. Your CA must confirm them first.",
-    "self_invoice_not_needed": "This bill does not need a self-invoice, or already has one."
+    "self_invoice_not_needed": "This bill does not need a self-invoice, or already has one.",
+    "file_not_document": "Send a PDF, JPEG or PNG file.",
+    "too_many_files": "This document already has 10 files. Remove one first."
   },
   "auth": {
     "password": "Password",
@@ -292,7 +294,11 @@
     "requisitions": "Requisitions",
     "rfqs": "Quote requests",
     "supplierCredits": "Credits from suppliers",
-    "selfInvoices": "Self-invoices"
+    "selfInvoices": "Self-invoices",
+    "freightCharges": "Freight on goods",
+    "smallSuppliers": "Small suppliers",
+    "claims": "Claims",
+    "trips": "Trips"
   },
   "roles": {
     "owner": "Owner",
@@ -370,7 +376,10 @@
       "purchase_requisition": "Requisition",
       "rfq": "Quote request",
       "supplier_credit": "Credit from supplier",
-      "self_invoice": "Self-invoice"
+      "self_invoice": "Self-invoice",
+      "freight_charge": "Freight on goods",
+      "claim": "Claim",
+      "dispatch": "Trip"
     }
   },
   "audit": {
@@ -652,7 +661,8 @@
       "rfq_supplier": "Supplier asked for a quote",
       "supplier_quote": "Supplier quote",
       "supplier_credit": "credit from a supplier",
-      "self_invoice": "self-invoice"
+      "self_invoice": "self-invoice",
+      "freight_charge": "freight on goods"
     },
     "system": "The system"
   },
@@ -847,7 +857,19 @@
     "creditNoteNumber": "Their credit note number",
     "creditNoteDate": "Date on it",
     "oldInvoiceNumber": "Old invoice number",
-    "oldInvoiceDate": "Old invoice date"
+    "oldInvoiceDate": "Old invoice date",
+    "irn": "E-invoice number (IRN)",
+    "irnDate": "Date on the portal",
+    "freightSource": "Freight expense",
+    "freightGoods": "Goods it brought",
+    "msmeSize": "Size",
+    "udyamNumber": "Udyam number",
+    "agreedDays": "Days agreed in writing",
+    "claimKind": "Claim for",
+    "claimDetails": "What is claimed",
+    "driver": "Driver",
+    "lrNumber": "Lorry receipt (LR) number",
+    "transporter": "Transporter"
   },
   "hints": {
     "name": "Enter a name of 2 to 200 letters.",
@@ -1040,7 +1062,19 @@
     "creditNoteNumber": "Enter the number of the supplier's credit note. GST can change only with it.",
     "creditNoteDate": "Enter the date on the credit note, not after this entry.",
     "oldInvoiceNumber": "Enter the number of the old invoice, or untick GST.",
-    "oldInvoiceDate": "Enter the date on the old invoice, with its number."
+    "oldInvoiceDate": "Enter the date on the old invoice, with its number.",
+    "irn": "The 64 letters and digits that the portal shows.",
+    "irnDate": "Not before the invoice, and not in the future.",
+    "freightSource": "Choose the expense.",
+    "freightGoods": "Choose the goods.",
+    "msmeSize": "Choose the size.",
+    "udyamNumber": "Like UDYAM-MH-12-0001234.",
+    "agreedDays": "1 to 45, or empty for no agreement.",
+    "claimKind": "What went wrong, or which scheme.",
+    "claimDetails": "For example the goods and batch, or the name of the scheme.",
+    "driver": "Who drives.",
+    "lrNumber": "Number on the transporter’s receipt. Can be added later.",
+    "transporter": "Leave empty for your own van."
   },
   "masters": {
     "search": "Search",
@@ -1337,7 +1371,9 @@
       "pay_run": "Salaries",
       "staff_payment": "Payment for staff",
       "set_off": "Dues set off",
-      "supplier_credit": "Credit from supplier"
+      "supplier_credit": "Credit from supplier",
+      "freight_charge": "Freight added to goods",
+      "gst_credit_back": "GST credit given back"
     }
   },
   "reports": {
@@ -1458,7 +1494,8 @@
       "staff_payment": "Payment for staff",
       "purchase_requisition": "Requisition",
       "old_return": "Return without an invoice",
-      "set_off": "Dues set off"
+      "set_off": "Dues set off",
+      "gst_credit_back": "GST credit given back"
     },
     "reasons": {
       "payment_amount": "Large payment",
@@ -1621,7 +1658,9 @@
     "expires": "expires {date}",
     "inStock": "{quantity} {unit} free",
     "free": "Free",
-    "noNumber": "Open"
+    "noNumber": "Open",
+    "change": "Change",
+    "changeHelp": "Saving replaces the old one: it is cancelled, or closed if goods have already moved for it, and this one gets a new number."
   },
   "stock": {
     "inStock": "In stock",
@@ -1656,7 +1695,8 @@
       "production": "Production",
       "job_work_challan": "Sent for job work",
       "job_work_return": "Back from job work",
-      "supplier_credit": "Price lowered by supplier"
+      "supplier_credit": "Price lowered by supplier",
+      "freight_charge": "Freight added"
     },
     "cancelled": "cancelled",
     "days": "Expiring within",
@@ -1888,7 +1928,8 @@
     "decline": "Decline",
     "declined": "Declined: {name}. They see it when they open their link.",
     "accept": "Accept: make an order",
-    "cheques": "Cheques in hand: ₹{amount}. They are not counted in the credit."
+    "cheques": "Cheques in hand: ₹{amount}. They are not counted in the credit.",
+    "belowCost": "Below what it cost: {items}"
   },
   "gst": {
     "parts": {
@@ -1975,7 +2016,14 @@
       "tds": "TDS held back",
       "interest": "Interest and late fees"
     },
-    "duesHelp": "GST appears here after you use the credit of a month."
+    "duesHelp": "GST appears here after you use the credit of a month.",
+    "givenBack": "Credit given back, suppliers not paid",
+    "backTitle": "Suppliers not paid in time",
+    "backHelp": "Credit on a bill that is not paid within 180 days of its date must be given back, for the unpaid share. Once you pay, claim it again. Interest may also be due: ask your CA.",
+    "backGive": "Give back ₹{amount}",
+    "backClaim": "Claim ₹{amount} again",
+    "backPost": "Post",
+    "backFor": "Post for {name}, bill {bill}"
   },
   "eDocuments": {
     "kinds": {
@@ -2021,7 +2069,9 @@
     "chequesToDeposit": "{count, plural, one {# cheque to deposit} other {# cheques to deposit}}",
     "chequesFalling": "{count, plural, one {# cheque you gave can reach your bank within a week} other {# cheques you gave can reach your bank within a week}}",
     "jobWorkFalling": "{count, plural, one {Goods with a job worker: # line is late or due back soon} other {Goods with job workers: # lines are late or due back soon}}",
-    "selfInvoicesDue": "{count, plural, one {# purchase needs a self-invoice} other {# purchases need a self-invoice}}"
+    "selfInvoicesDue": "{count, plural, one {# purchase needs a self-invoice} other {# purchases need a self-invoice}}",
+    "selfInvoiceNumbers": "{count, plural, one {# self-invoice needs an e-invoice number} other {# self-invoices need an e-invoice number}}",
+    "smallSuppliersFalling": "{count, plural, one {# bill of a small supplier is late or due within a week} other {# bills of small suppliers are late or due within a week}}"
   },
   "start": {
     "title": "Get started",
@@ -2090,7 +2140,9 @@
       "stock_summary": "Stock in and out",
       "slow_items": "Slow items",
       "sales_by_salesperson": "Sales by salesperson",
-      "sales_by_route": "Sales by route"
+      "sales_by_route": "Sales by route",
+      "late_from_suppliers": "Late from suppliers",
+      "late_to_customers": "Late to customers"
     },
     "about": {
       "sales_register": "Every invoice, credit note and debit note.",
@@ -2105,7 +2157,9 @@
       "stock_summary": "Opening stock, what came in, what went out, and what is left.",
       "slow_items": "Items in stock that have not sold for the longest time.",
       "sales_by_salesperson": "What each person sold less returns, the money that came in for their invoices, and their commission.",
-      "sales_by_route": "Sales less returns, by the route each customer is on now."
+      "sales_by_route": "Sales less returns, by the route each customer is on now.",
+      "late_from_suppliers": "Purchase orders whose goods have not all come by the date they were expected.",
+      "late_to_customers": "Sales orders not all sent by the date the customer wanted."
     },
     "columns": {
       "date": "Date",
@@ -2140,7 +2194,9 @@
       "route": "Route",
       "customers": "Customers",
       "collected": "Money received",
-      "commission": "Commission"
+      "commission": "Commission",
+      "expected": "Was due",
+      "daysLate": "Days late"
     }
   },
   "exports": {
@@ -3102,6 +3158,98 @@
     "makeFor": "Make the invoice for {name}, {bill}",
     "gst": "GST ₹{amount}",
     "amounts": "₹{taxable} before GST, and GST of ₹{gst} from the bill.",
-    "needsEInvoice": "If your turnover is over ₹5 crore, this invoice also needs an e-invoice number (IRN). This app does not send it yet. Make it on the e-invoice portal."
+    "needsEInvoice": "If your turnover is over ₹5 crore, this invoice does not count until it has an e-invoice number (IRN). Make it on the e-invoice portal, then type the number here. This app does not send it.",
+    "waiting": "Waiting for an e-invoice number",
+    "saveIrn": "Save the number",
+    "removeIrn": "Remove the number (cancelled on the portal)",
+    "irnIs": "IRN: {irn}"
+  },
+  "freight": {
+    "empty": "No freight added yet.",
+    "add": "Add freight to goods",
+    "help": "When somebody else bills the freight, enter their bill as an expense first. Then move it here into the cost of the goods.",
+    "source": "Freight expense",
+    "goods": "Goods it brought",
+    "none": "No expense is left to move. Enter the transporter's bill first.",
+    "left": "{amount} left",
+    "for": "{party}, bill {number}",
+    "receipt": "Goods received {number}",
+    "bill": "Bill {number}",
+    "against": "Goods {number}"
+  },
+  "smallSuppliers": {
+    "help": "A micro or small supplier with a Udyam number must be paid within 15 days of the goods coming, or within the days agreed in writing, 45 at most. Paid later, the expense counts for income tax only in the year you pay. Ask your CA.",
+    "empty": "No bills to pay to marked suppliers.",
+    "dues": "To pay",
+    "marked": "Marked suppliers",
+    "mark": "Mark a supplier",
+    "by": "Pay by {date}",
+    "late": "Late since {date}",
+    "micro": "Micro",
+    "small": "Small",
+    "none": "Not micro or small",
+    "change": "Change {name}"
+  },
+  "files": {
+    "title": "Files",
+    "add": "Add a PDF or photo (up to 5 MB)",
+    "open": "Open",
+    "remove": "Remove",
+    "openFile": "Open {name}",
+    "removeFile": "Remove {name}",
+    "by": "{name}, {date}"
+  },
+  "claims": {
+    "help": "What suppliers and manufacturers owe you for expired or broken goods and schemes. Recording here does not change the books: enter the supplier credit or payment when it comes.",
+    "add": "New claim",
+    "empty": "No claims to follow.",
+    "openTotal": "Still to come: ₹{amount}",
+    "showAll": "Show finished claims too",
+    "claimed": "Claimed ₹{amount}",
+    "accepted": "Accepted ₹{amount}",
+    "received": "Received ₹{amount}",
+    "open": "Still to come ₹{amount}",
+    "decide": "Their answer",
+    "receive": "Money or credit came",
+    "decidedHelp": "Enter 0 if they refused.",
+    "receivedHelp": "To take back a mistake, enter it with a minus sign.",
+    "decidedEntry": "Accepted ₹{amount}",
+    "receivedEntry": "Received ₹{amount}",
+    "saved": "Saved {number}",
+    "kinds": {
+      "expiry": "Expired goods",
+      "damage": "Broken goods",
+      "scheme": "Scheme",
+      "other": "Other"
+    },
+    "states": {
+      "claimed": "Waiting for an answer",
+      "accepted": "Accepted",
+      "rejected": "Refused",
+      "settled": "Received"
+    }
+  },
+  "trips": {
+    "help": "Which van or transporter takes which invoices, whether they arrived, and the money brought back. A signed copy can be kept with the trip.",
+    "add": "New trip",
+    "showAll": "Show finished trips too",
+    "empty": "No trips waiting for news.",
+    "cancelled": "Cancelled",
+    "progress": "{done} of {count} heard about",
+    "saved": "Saved {number}",
+    "pick": "Invoices to take",
+    "nothingWaiting": "Every recent invoice of goods is on a trip.",
+    "toCollect": "₹{amount} unpaid",
+    "delivered": "Delivered {date}",
+    "not_delivered": "Came back {date}",
+    "collected": "Received against this trip: ₹{amount}.",
+    "receive": "Record money received, with {number} as the reference",
+    "noteFor": "Who took {number}, or why it came back",
+    "note": "Who took it, or why not",
+    "arrived": "Delivered",
+    "arrivedFor": "{number} delivered",
+    "cameBack": "Came back",
+    "cameBackFor": "{number} came back",
+    "correct": "Correct transport details"
   }
 }

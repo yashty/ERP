@@ -47,6 +47,7 @@ type DocumentTable =
   | 'supplier_bill'
   | 'purchase_return'
   | 'supplier_credit'
+  | 'freight_charge'
   | 'self_invoice'
   | 'sales_order'
   | 'delivery'

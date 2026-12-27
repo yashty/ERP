@@ -13,6 +13,7 @@ export const NOT_EXPORTED: Record<string, string> = {
   outbox_event: 'plumbing: background work waiting to be done',
   export_file: 'earlier exports',
   bill_photo: 'photos of supplier bills that are not entered yet, erased after that',
+  document_file_content: 'the files themselves, which are in the files folder',
   import_row: 'a working copy of a file that is being imported',
 };
 /** Left out as well unless the person may see pay. */
@@ -44,6 +45,7 @@ One CSV file per kind of record. The first line of each file names its columns.
 - Times are in UTC. Amounts are in rupees.
 - Text that starts like a formula has a ' in front of it, so that Excel does not run it.
 - What staff are paid is in the copy only if the person who asked for it may see that.
+- The files kept with documents are in the files folder. document_file.csv says which document each belongs to.
 - Large tables are split: name.csv, name-2.csv and so on.
 `;
 
@@ -74,6 +76,12 @@ export async function fullExport(tx: Tx, tenantId: string, { withPayroll }: { wi
     SELECT u.id::text, u.name, u.email FROM app_user u
     WHERE u.id IN (SELECT user_id FROM membership WHERE tenant_id = ${tenantId}::uuid) ORDER BY u.name`;
   zip.add('people.csv', [['id', 'name', 'email'], ...people.map((p) => [p.id, p.name, p.email])].map(csvLine).join(''));
+  const files = await tx.documentFile.findMany({ where: { tenantId, removedAt: null }, select: { id: true, name: true } });
+  for (const file of files) {
+    // One at a time, so that only one is in memory.
+    const { data } = await tx.documentFileContent.findUniqueOrThrow({ where: { fileId: file.id } });
+    zip.add(`files/${file.id}-${file.name}`, Buffer.from(data));
+  }
   for (const { name, columns } of await exportedTables(tx)) {
     if (!withPayroll && PAYROLL_TABLES.includes(name)) continue;
     // Names come from the database's own catalogue. Row-level security limits the rows, and so does the filter.

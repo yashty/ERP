@@ -49,6 +49,8 @@ export interface OrderStart {
   party?: Picked;
   warehouseId?: string;
   lines?: DraftItem[];
+  /** The order being changed. */
+  replaces?: { id: string; expectedDate: string; notes: string };
 }
 export function OrderDialog({ start, onClose, onDone }: FormProps & { start?: OrderStart | undefined }) {
   const t = useTranslations();
@@ -60,8 +62,8 @@ export function OrderDialog({ start, onClose, onDone }: FormProps & { start?: Or
     date: todayInIndia(),
     party: start?.party ?? null,
     warehouseId: start?.warehouseId ?? null,
-    expectedDate: '',
-    notes: '',
+    expectedDate: start?.replaces?.expectedDate ?? '',
+    notes: start?.replaces?.notes ?? '',
     lines: start?.lines ?? [],
   });
   const warehouseId = values.warehouseId ?? warehouses.usual;
@@ -73,6 +75,7 @@ export function OrderDialog({ start, onClose, onDone }: FormProps & { start?: Or
       warehouseId,
       expectedDate: values.expectedDate || null,
       notes: values.notes,
+      replacesId: start?.replaces?.id ?? null,
       lines: values.lines.map(({ itemId, unitId, quantity, price, discount }) => ({ itemId, unitId, quantity, price, discount: discount || '0' })),
     };
     if (!check(createPurchaseOrderSchema, input)) return;
@@ -80,8 +83,9 @@ export function OrderDialog({ start, onClose, onDone }: FormProps & { start?: Or
     if (result) onDone(saved(result));
   };
   return (
-    <Dialog wide title={t('purchases.addOrder')} onClose={onClose}>
+    <Dialog wide title={t(start?.replaces ? 'documents.change' : 'purchases.addOrder')} onClose={onClose}>
       <form className="stack" noValidate onSubmit={(event) => void submit(event)}>
+        {start?.replaces ? <p className="note">{t('documents.changeHelp')}</p> : null}
         <PartyField kind="supplier" value={values.party} wrong={wrong.has('partyId')} onPick={(party) => set({ party })} />
         <ItemLines lines={values.lines} wrong={wrong} show={['price', 'discount']} onChange={(lines) => set({ lines })} />
         <div className="grid2">

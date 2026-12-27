@@ -232,6 +232,29 @@ async function discountOf(ctx: Ctx, input: InvoiceInput, lines: readonly ReadLin
   return Money.round(most).toString();
 }
 
+/**
+ * The items on lines that sell for less than the goods cost: what they left with if they were delivered
+ * before, else the average of today. Free goods are a decision of their own.
+ */
+async function belowCost(ctx: Ctx, input: InvoiceInput, lines: readonly ReadLine[]): Promise<string[]> {
+  if (!ctx.permissions.has('costs.view')) return [];
+  const rows = await ctx.tx.itemCost.findMany({
+    where: { tenantId: ctx.tenantId, itemId: { in: lines.map(({ line }) => line.item.id) } },
+  });
+  const rates = new Map(
+    rows.map((row) => [
+      row.itemId,
+      row.quantity.isPositive() && !row.quantity.isZero() ? decimal(row.value.toFixed()).dividedBy(row.quantity.toFixed()) : decimal(row.lastRate.toFixed()),
+    ]),
+  );
+  const low = lines.filter((read, i) => {
+    if (input.lines[i]?.free || read.line.item.kind !== 'stocked') return false;
+    const cost = read.deliveredCost ?? Money.round((rates.get(read.line.item.id) ?? decimal('0')).times(read.line.quantity));
+    return read.amount.compare(cost) < 0;
+  });
+  return [...new Set(low.map(({ line }) => line.item.name))];
+}
+
 export async function previewInvoice(ctx: Ctx, input: InvoiceInput): Promise<InvoicePreview> {
   const invoice = await readInvoice(ctx, input);
   const problems = await creditProblems(ctx, invoice.party, invoice.total.minus(invoice.delivered), false);
@@ -244,6 +267,7 @@ export async function previewInvoice(ctx: Ctx, input: InvoiceInput): Promise<Inv
     total: invoice.total.toString(),
     overCredit: problems.overCredit?.toString() ?? null,
     overdueDays: problems.overdueDays,
+    belowCost: await belowCost(ctx, input, invoice.lines),
     fictional: invoice.rules?.fictional ?? false,
   };
 }

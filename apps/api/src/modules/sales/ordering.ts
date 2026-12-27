@@ -125,6 +125,7 @@ async function saveCart(
     date: todayInIndia(),
     ...order,
     quotationId: null,
+    replacesId: null,
     warehouseId: await usualWarehouse(ctx),
     dueDate: null,
     reference: null,

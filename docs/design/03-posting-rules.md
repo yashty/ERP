@@ -60,6 +60,9 @@ Our own invoice for a purchase under reverse charge posts nothing, because P9 di
 P6 and P7: charges on goods that are already sold go to Purchase price
 difference, as in P4.
 
+**P21, freight billed later:** Inventory (share of goods still in stock) and Purchase price difference (the rest) are debited, and the
+expense account of the freight bill's line is credited.
+
 ## Order to cash
 
 | # | Document | Debit | Credit | Stock |
@@ -157,6 +160,7 @@ A pay run nobody was paid from can be cancelled, which reverses Y1. After that, 
 | A6 | TDS paid | TDS payable | Bank |
 | A7 | Year close | Income accounts | Expense accounts; net to Retained earnings |
 | A8 | Reversal of any document | The original credits | The original debits |
+| A9 | GST credit given back, supplier not paid (T19). Claiming it again is the reverse | GST credit given back | GST credit available |
 
 A7 is marked `year_close` and left out of the P&L report, so last year's P&L still
 shows its figures.

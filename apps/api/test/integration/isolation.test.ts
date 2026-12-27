@@ -167,6 +167,16 @@ const BODIES: Record<string, object> = {
     date: TODAY, partyId: NIL, billId: null, reason: 'discount', supplierNumber: null, supplierDate: null, notes: null, amount: '1',
   },
   [`post ${C}/supplier-credits/{creditId}/cancel`]: CANCEL,
+  [`post ${C}/self-invoices/{selfInvoiceId}/irn`]: { irn: null, date: null },
+  [`put ${C}/small-suppliers/{partyId}`]: { size: 'micro', udyamNumber: null, agreedDays: null },
+  [`post ${C}/dispatches`]: { date: TODAY, invoiceIds: [NIL], vehicle: null },
+  [`put ${C}/dispatches/{dispatchId}`]: { vehicle: 'Taken over' },
+  [`put ${C}/dispatches/{dispatchId}/invoices/{invoiceId}`]: { outcome: 'delivered', date: TODAY, note: 'Taken over' },
+  [`post ${C}/claims`]: { partyId: NIL, kind: 'other', date: TODAY, amount: '1', details: 'Taken over' },
+  [`post ${C}/claims/{claimId}/entries`]: { kind: 'received', date: TODAY, amount: '1', reference: null },
+  [`post ${C}/gst-credit-back`]: { documentId: NIL, date: TODAY },
+  [`post ${C}/freight-charges`]: { date: TODAY, sourceLineId: NIL, receiptId: NIL, billId: null, amount: '1', notes: null },
+  [`post ${C}/freight-charges/{chargeId}/cancel`]: { date: TODAY, reason: 'Undo it' },
   [`post ${C}/self-invoices`]: { date: TODAY, billId: NIL, lines: [{ lineId: NIL, hsnCode: '9965', gstRate: '10' }] },
   [`post ${C}/old-returns`]: {
     date: TODAY, partyId: NIL, warehouseId: NIL, oldInvoiceNumber: null, oldInvoiceDate: null, withGst: false, notes: null, lines: [{ ...GOODS, price: '1' }],
@@ -404,6 +414,15 @@ const TABLES = [
   'purchase_return_line',
   'supplier_credit',
   'supplier_credit_line',
+  'freight_charge',
+  'freight_charge_line',
+  'itc_reversal',
+  'claim',
+  'claim_entry',
+  'dispatch',
+  'dispatch_invoice',
+  'document_file',
+  'document_file_content',
   'self_invoice',
   'self_invoice_line',
   'item_tax_rate',
@@ -557,6 +576,9 @@ beforeAll(async () => {
   const setting = await b.get<{ rowVersion: number }>('sales-settings');
   await b.send('put', 'sales-settings', { roundTotal: true, overdueDays: null, terms: 'Secret', bankDetails: null, eInvoice: true, rowVersion: setting.rowVersion });
   const salesOrder = await b.send<{ id: string }>('post', 'sales-orders', { ...sale, kind: 'order', dueDate: null, notes: null });
+  // Orders whose day has passed, so the reports of late orders have something to show.
+  await b.send('post', 'sales-orders', { ...sale, kind: 'order', date: LAST, dueDate: LAST, notes: null });
+  await b.send('post', 'purchase-orders', { date: LAST, partyId: supplierId, warehouseId, expectedDate: LAST, notes: 'Secret', lines: [{ ...line, price: '5' }] });
   const delivery = await b.send<{ id: string }>('post', 'deliveries', { ...sale, orderId: null, reason: 'Secret reason' });
   const rent = await b.item('Secret work', { kind: 'service' });
   await s.rate(rent.itemId);
@@ -582,9 +604,31 @@ beforeAll(async () => {
   const selfInvoice = await b.send<{ id: string }>('post', 'self-invoices', {
     date: TODAY, billId: lorry.id, lines: [{ lineId: lorryLine?.id, hsnCode: '9965', gstRate: '10' }],
   });
+  const freight = await b.send<{ id: string }>('post', 'freight-charges', {
+    date: TODAY, sourceLineId: lorryLine?.id, receiptId: null, billId: bill.id, amount: '1', notes: 'Secret',
+  });
   const setoff = await b.send<{ id: string }>('post', 'gst-setoffs', { month: LAST.slice(0, 7) });
   const payment = await b.send<{ id: string }>('post', 'tax-payments', {
     date: TODAY, moneyAccountId: accounts.bank, reference: 'Secret', gst: '1', reverseCharge: '0', tds: '0', interest: '0',
+  });
+  const claim = await b.send<{ id: string }>('post', 'claims', { partyId: supplierId, kind: 'damage', date: TODAY, amount: '5', details: 'Secret' });
+  await b.send('post', `claims/${claim.id}/entries`, { kind: 'received', date: TODAY, amount: '1', reference: 'Secret' });
+  const trip = await b.send<{ id: string }>('post', 'dispatches', { date: TODAY, invoiceIds: [invoice.id], vehicle: 'Secret', driver: 'Secret' });
+  // A bill nobody paid for more than 180 days, so that credit was given back.
+  const long = new Date(Date.parse(TODAY) - 200 * 86_400_000).toISOString().slice(0, 10);
+  const stale = await b.send<{ id: string }>('post', 'bills', {
+    date: long, partyId: supplierId, supplierNumber: 'Secret 3', billDate: long, dueDate: long, warehouseId: null, notes: null,
+    lines: [{ kind: 'expense', accountId: accounts.Rent, description: 'Secret', amount: '100' }], cgst: '5', sgst: '5', total: '110',
+  });
+  const unaccepted = (await b.get<{ items: { documentId: string; sourceId: string }[] }>('gst-credit?show=open')).items;
+  const documentId = unaccepted.find((row) => row.sourceId === stale.id)?.documentId;
+  await b.send('post', 'gst-credit/accept', { date: TODAY, documents: [{ documentId, lineId: null, note: 'Secret' }] });
+  await b.send('post', 'gst-credit-back', { documentId, date: TODAY });
+  await withTenant(b.id, { userId: b.owner.userId }, async (tx) => {
+    const made = await tx.documentFile.create({
+      data: { tenantId: b.id, recordType: 'supplier_bill', recordId: stale.id, name: 'Secret.pdf', contentType: 'application/pdf', size: 8, createdBy: b.owner.userId },
+    });
+    await tx.documentFileContent.create({ data: { fileId: made.id, tenantId: b.id, data: Uint8Array.from(Buffer.from('%PDF-1.4')) } });
   });
   await asTenant(companyB, bob.userId, `INSERT INTO gstr2b_line (id, tenant_id, supplier_gstin, supplier_name, document_kind, document_number, document_date, taxable, created_by)
     VALUES (gen_random_uuid(), $1, '27SECRT1234K1Z9', 'Secret', 'invoice', 'Secret', current_date, 1, $2)`, [companyB, bob.userId]);
@@ -649,6 +693,11 @@ beforeAll(async () => {
     chequeId: cheque?.id ?? '',
     registrationId: registration.id,
     photoId: await pick('SELECT id FROM bill_photo'),
+    claimId: claim.id,
+    dispatchId: trip.id,
+    recordType: 'supplier_bill',
+    recordId: await pick('SELECT record_id AS id FROM document_file'),
+    fileId: await pick('SELECT id FROM document_file'),
     accessId: await pick('SELECT id FROM support_access'),
     accountId: accounts.bank ?? '',
     journalId: await pick(`SELECT id FROM journal WHERE source_type = 'receipt'`),
@@ -682,6 +731,7 @@ beforeAll(async () => {
     returnId: back.id,
     creditId: credit.id,
     selfInvoiceId: selfInvoice.id,
+    chargeId: freight.id,
     voucherId: await pick(`SELECT id FROM money_voucher WHERE kind = 'receipt' LIMIT 1`),
     transferId: transfer.id,
     adjustmentId: adjustment.id,
@@ -727,7 +777,9 @@ describe('every company endpoint keeps companies apart', () => {
     const call = (path: string) =>
       route.method === 'get'
         ? alice.get(path + (QUERIES[name] ?? ''))
-        : route.upload
+        : route.upload?.contentType === '*/*'
+          ? alice.send('post', `${path}?name=a.pdf`).set('Content-Type', 'application/pdf').send(excel)
+          : route.upload
           ? upload(alice, companyB, 'items', excel, undefined, UPLOADS[name], route.upload.contentType.replace('*', 'jpeg'))
           : alice.send(route.method, path, BODIES[name]);
     const fill = (ids: Record<string, string>) =>
@@ -766,7 +818,7 @@ describe('every company endpoint keeps companies apart', () => {
       const path = route.path.replace('{companyId}', companyA) + query;
       const res = await alice.get(path).buffer(true).expect(200);
       if (route.download) continue; // Files are opened in the next test.
-      const ids = Object.entries(idsOfB).filter(([name]) => !['rowNumber', 'report'].includes(name));
+      const ids = Object.entries(idsOfB).filter(([name]) => !['rowNumber', 'report', 'recordType'].includes(name));
       for (const [, id] of ids) expect(JSON.stringify(res.body)).not.toContain(id);
       expect(JSON.stringify(res.body)).not.toContain('Secret');
     }

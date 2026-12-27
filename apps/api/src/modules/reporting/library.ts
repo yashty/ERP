@@ -4,6 +4,7 @@ import type { z } from 'zod';
 import { type Ctx, invalid, need } from '../../kernel/context.ts';
 import { Prisma } from '../../kernel/db.ts';
 import { writeSheet } from '../masters/index.ts';
+import { TAKEN } from '../sales/index.ts';
 
 /**
  * The report library. A report is one query that names its columns, so search, totals, limits and
@@ -70,6 +71,12 @@ const bought = (tenantId: string, from: string, to: string) => Prisma.sql`bought
   FROM supplier_credit c LEFT JOIN supplier_credit_line l ON l.tenant_id = c.tenant_id AND l.credit_id = c.id
   LEFT JOIN supplier_bill_line b ON b.tenant_id = l.tenant_id AND b.id = l.bill_line_id
   WHERE c.tenant_id = ${tenantId}::uuid AND NOT c.is_cancelled AND c.credit_date BETWEEN ${from}::date AND ${to}::date)`;
+
+/** Order lines that are not all there although their day has passed. Closed and cancelled orders wait for nothing. */
+const lateColumns: Column[] = [
+  { key: 'expected', title: 'Was due', kind: 'date' }, { key: 'daysLate', title: 'Days late', kind: 'count' }, text('number', 'Order'),
+  text('party', 'Name'), text('item', 'Item'), { key: 'quantity', title: 'Still to come', kind: 'quantity' }, text('unit', 'Unit'),
+];
 
 const library: Record<ReportKey, Report> = {
   sales_register: {
@@ -275,6 +282,43 @@ const library: Record<ReportKey, Report> = {
         FROM stock_movement m WHERE m.tenant_id = c.tenant_id AND m.item_id = c.item_id) s
       WHERE c.tenant_id = ${tenantId}::uuid AND c.quantity > 0`,
     order: 'days DESC, item',
+  },
+  late_from_suppliers: {
+    permission: 'purchase_orders.view',
+    dates: 'day',
+    columns: lateColumns,
+    query: (tenantId, _from, to) => Prisma.sql`
+      SELECT o.expected_date AS expected, ${to}::date - o.expected_date AS "daysLate", n.formatted AS number, p.name AS party,
+        i.name AS item, l.quantity - got.quantity AS quantity, u.code AS unit, 'purchase-orders' AS open_page, o.id AS open_id
+      FROM purchase_order o
+      JOIN purchase_order_line l ON l.tenant_id = o.tenant_id AND l.order_id = o.id
+      JOIN item i ON i.tenant_id = l.tenant_id AND i.id = l.item_id AND i.kind = 'stocked'
+      JOIN unit u ON u.tenant_id = i.tenant_id AND u.id = i.unit_id
+      JOIN party p ON p.tenant_id = o.tenant_id AND p.id = o.party_id
+      LEFT JOIN document_number n ON n.tenant_id = o.tenant_id AND n.document_id = o.id
+      CROSS JOIN LATERAL (SELECT coalesce(sum(g.quantity), 0) AS quantity FROM goods_receipt_line g
+        JOIN goods_receipt h ON h.tenant_id = g.tenant_id AND h.id = g.receipt_id AND NOT h.is_cancelled
+        WHERE g.tenant_id = l.tenant_id AND g.order_line_id = l.id) got
+      WHERE o.tenant_id = ${tenantId}::uuid AND NOT o.is_cancelled AND NOT o.is_closed
+        AND o.expected_date < ${to}::date AND l.quantity > got.quantity`,
+    order: 'expected, number, item',
+  },
+  late_to_customers: {
+    permission: 'sales_orders.view',
+    dates: 'day',
+    columns: lateColumns,
+    query: (tenantId, _from, to) => Prisma.sql`
+      SELECT o.due_date AS expected, ${to}::date - o.due_date AS "daysLate", n.formatted AS number, p.name AS party,
+        i.name AS item, l.quantity - ${TAKEN} AS quantity, u.code AS unit, 'sales-orders' AS open_page, o.id AS open_id
+      FROM sales_order o
+      JOIN sales_order_line l ON l.tenant_id = o.tenant_id AND l.order_id = o.id
+      JOIN item i ON i.tenant_id = l.tenant_id AND i.id = l.item_id AND i.kind = 'stocked'
+      JOIN unit u ON u.tenant_id = i.tenant_id AND u.id = i.unit_id
+      JOIN party p ON p.tenant_id = o.tenant_id AND p.id = o.party_id
+      LEFT JOIN document_number n ON n.tenant_id = o.tenant_id AND n.document_id = o.id
+      WHERE o.tenant_id = ${tenantId}::uuid AND o.kind = 'order' AND NOT o.is_cancelled AND NOT o.is_closed
+        AND o.due_date < ${to}::date AND l.quantity > ${TAKEN}`,
+    order: 'expected, number, item',
   },
 };
 

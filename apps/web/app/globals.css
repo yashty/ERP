@@ -28,6 +28,9 @@ a { color: var(--accent); }
 .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
 .between { justify-content: space-between; }
 .stack { display: grid; gap: 16px; }
+/* A child never makes the column wider than the screen; a file box would, on a phone. */
+.stack > * { min-width: 0; }
+input[type="file"] { max-width: 100%; }
 .stack.tight { gap: 6px; }
 .muted { color: var(--muted); }
 .small { font-size: 0.875rem; }

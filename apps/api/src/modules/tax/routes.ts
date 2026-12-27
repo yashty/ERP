@@ -4,6 +4,8 @@ import {
   cancelSchema,
   createdSchema,
   createTaxPaymentSchema,
+  creditBackSchema,
+  postCreditBackSchema,
   eDocumentListSchema,
   eDocumentQuerySchema,
   gstMonthQuerySchema,
@@ -24,6 +26,7 @@ import { z } from 'zod';
 import { companyRoute, downloadSchema, type RouteInfo } from '../../kernel/http.ts';
 import { loadPermissions } from '../identity/index.ts';
 import { XLSX } from '../masters/index.ts';
+import { creditBack, postCreditBack } from './credit-back.ts';
 import { cancelEDocument, listEDocuments, retryEDocument } from './e-documents.ts';
 import { acceptInput, listMatches, undoAccept } from './input.ts';
 import { cancelSetoff, cancelTaxPayment, createTaxPayment, exportGstMonth, gstMonth, listTaxPayments, postSetoff, taxDues } from './returns.ts';
@@ -192,5 +195,23 @@ export const taxRoutes: RouteInfo[] = [
     body: cancelEDocumentSchema,
     response: done,
     handler: async ({ params, body, ...ctx }) => { await cancelEDocument(ctx, params.eDocumentId, body.reason); return OK; },
+  }),
+  companyRoute(loadPermissions, {
+    method: 'get',
+    path: `${C}/gst-credit-back`,
+    summary: 'Credit to give back because a supplier is not paid, or to claim again',
+    permission: 'gst.view',
+    response: creditBackSchema,
+    handler: (ctx) => creditBack(ctx),
+  }),
+  companyRoute(loadPermissions, {
+    method: 'post',
+    path: `${C}/gst-credit-back`,
+    summary: 'Give the credit on one bill back, or claim it again',
+    permission: 'gst.manage',
+    body: postCreditBackSchema,
+    response: createdSchema,
+    status: 201,
+    handler: ({ body, ...ctx }) => postCreditBack(ctx, body),
   }),
 ];

@@ -11,6 +11,7 @@ const allowed = {
   reporting: ['identity', 'masters', 'accounting', 'inventory', 'procurement', 'production', 'sales', 'tax'],
   payroll: ['identity', 'masters', 'accounting', 'reporting'],
   billing: ['identity'],
+  files: ['identity'],
   settings: ['identity'],
 };
 const modules = Object.keys(allowed);

@@ -412,7 +412,7 @@ export async function cancelAdjustment(ctx: Ctx, id: string, input: { date: stri
 /** Puts stock and ledger back as they were before a document. */
 export async function undoPosted(
   ctx: Ctx,
-  type: 'stock_adjustment' | 'goods_receipt' | 'supplier_bill' | 'purchase_return' | 'supplier_credit' | 'delivery' | 'sales_invoice' | 'credit_note' | 'production',
+  type: 'stock_adjustment' | 'goods_receipt' | 'supplier_bill' | 'purchase_return' | 'supplier_credit' | 'freight_charge' | 'delivery' | 'sales_invoice' | 'credit_note' | 'production',
   id: string,
   { date, reason }: { date: string; reason: string },
   quantities?: ReadonlyMap<string, string>,

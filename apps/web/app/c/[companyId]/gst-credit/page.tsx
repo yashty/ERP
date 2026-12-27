@@ -1,5 +1,5 @@
 'use client';
-import { acceptInputSchema, GST_PARTS, INPUT_MATCHES, type InputMatch, Money, todayInIndia, undoAcceptSchema } from '@erp/shared';
+import { acceptInputSchema, type CreditBack, GST_PARTS, INPUT_MATCHES, type InputMatch, Money, todayInIndia, undoAcceptSchema } from '@erp/shared';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { type FormEvent, useState } from 'react';
@@ -8,11 +8,56 @@ import { TextField, useForm } from '../../../../components/form.tsx';
 import { GstinField, ofGstin, useGstins } from '../../../../components/gstins.tsx';
 import { Dialog, Done, ErrorNote, Loading } from '../../../../components/ui.tsx';
 import { rupees, useFormat } from '../../../../lib/format.ts';
-import { useChange, usePages } from '../../../../lib/hooks.ts';
+import { useChange, useLoad, usePages } from '../../../../lib/hooks.ts';
 
 const SHOW = ['open', ...INPUT_MATCHES] as const;
 const taxOf = (amounts: InputMatch['ours']) => (amounts ? Money.sum(GST_PARTS.map((part) => Money.of(amounts[part]))).toString() : null);
 const keyOf = (row: InputMatch) => `${row.documentId}:${row.lineId}`;
+
+/** Bills unpaid for too long, and those paid since their credit was given back. */
+function GivenBack() {
+  const t = useTranslations();
+  const format = useFormat();
+  const { path, can } = useCompany();
+  const { data, error, reload } = useLoad<CreditBack>(`${path}/gst-credit-back`);
+  const { busy, error: failed, run } = useChange();
+  if (error) return <ErrorNote error={error} onRetry={reload} />;
+  if (!data?.rows.length) return null;
+  return (
+    <section className="panel stack tight">
+      <h2>{t('gst.backTitle')}</h2>
+      <p className="small muted">{t('gst.backHelp')}</p>
+      <ErrorNote error={failed} />
+      <ul className="list">
+        {data.rows.map((row) => {
+          const sum = Money.sum(GST_PARTS.map((part) => Money.of(row[part])));
+          const back = sum.compare(Money.ZERO) > 0;
+          const amount = rupees((back ? sum : sum.negate()).toString());
+          return (
+            <li key={row.documentId} className="row between">
+              <span>
+                {row.party}, {row.supplierNumber} <span className="small muted">{format.date(row.billDate)}</span>
+              </span>
+              <span className="row">
+                <span className="num">{t(back ? 'gst.backGive' : 'gst.backClaim', { amount })}</span>
+                {can('gst.manage') ? (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    aria-label={t('gst.backFor', { name: row.party, bill: row.supplierNumber })}
+                    onClick={() => void run('POST', `${path}/gst-credit-back`, { documentId: row.documentId, date: todayInIndia() }).then((done) => done && reload())}
+                  >
+                    {t('gst.backPost')}
+                  </button>
+                ) : null}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
 
 /** Purchases in the books against what suppliers reported on the GST portal (GSTR-2B). */
 export default function GstCreditPage() {
@@ -41,6 +86,7 @@ export default function GstCreditPage() {
         {can('gst.manage') && can('imports.view') ? <Link href={`/c/${company.id}/import?kind=gstr2b${ofGstin(registration)}`}>{t('gst.import2b')}</Link> : null}
       </div>
       <p>{t('gst.creditHelp')}</p>
+      <GivenBack />
       <Done>{message}</Done>
       <GstinField
         gstins={gstins}

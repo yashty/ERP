@@ -22,6 +22,7 @@ For a lawyer and for whoever runs the service. The law meant here is the Digital
 | Customers' names, towns, phone numbers and prices, for orders without internet | On the phone of who takes orders | Until sign-out; not used after three days without the server |
 | Employees: name, phone, pay, attendance, leave, UAN and ESI number; bank account and PAN encrypted. Aadhaar is never asked for | `employee`, `payslip` and others | Not deleted. See question 13 |
 | Photos of supplier bills, and what was read from them | `bill_photo` | Until the bill is saved, 30 days at most |
+| Files a person keeps with a document: bills, challans, photos of goods, with whatever is on them | `document_file`, `document_file_content` | Until a person removes them. The record that there was a file stays. See question 2 |
 | Uploaded Excel lines | `import_row` | 90 days |
 | Export files | `export_file` | 7 days |
 | Notifications | `notification` | 180 days |

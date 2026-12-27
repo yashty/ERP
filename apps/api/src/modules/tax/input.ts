@@ -180,6 +180,10 @@ export async function undoAccept(ctx: Ctx, id: string, { date, reason }: { date:
   const document = await tx.inputDocument.findUnique({ where: { tenantId_id: { tenantId, id } } });
   if (!document) throw notFound();
   if (!document.journalId) throw new AppError('already_reversed', 'This is not accepted');
+  const [held] = await tx.$queryRaw<{ any: boolean }[]>`
+    SELECT coalesce(sum(cgst + sgst + igst + cess), 0) <> 0 AS any FROM itc_reversal
+    WHERE tenant_id = ${tenantId}::uuid AND input_document_id = ${id}::uuid`;
+  if (held?.any) throw new AppError('has_later_documents', 'Some of this credit was given back');
   await reverseJournal(ctx, document.journalId, { date, narration: reason });
   await tx.inputDocument.update({
     where: { tenantId_id: { tenantId, id } },

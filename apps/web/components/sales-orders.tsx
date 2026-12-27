@@ -1,5 +1,5 @@
 'use client';
-import type { SalesOrder } from '@erp/shared';
+import { type SalesOrder, todayInIndia } from '@erp/shared';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useState } from 'react';
@@ -47,23 +47,45 @@ function View({ id, onClose, onDone }: ViewProps) {
   const { path, can, company } = useCompany();
   const { busy, error, run } = useChange();
   const [failed, setFailed] = useState<ApiError>();
-  const [next, setNext] = useState<{ task: 'deliver' | 'order' | 'copy'; order: SalesOrder; lines: DraftItem[] }>();
+  const [next, setNext] = useState<{ task: 'deliver' | 'order' | 'copy' | 'change'; order: SalesOrder; lines: DraftItem[] }>();
   if (next?.task === 'deliver') return <DeliveryDialog start={next} onClose={onClose} onDone={onDone} />;
   if (next) {
     const { order, lines, task } = next;
     return (
       <SalesOrderDialog
         kind={order.kind === 'quotation' && task === 'copy' ? 'quotation' : 'order'}
-        start={{ party: { id: order.partyId, name: order.party }, lines, ...(task === 'order' ? { quotationId: order.id, salespersonId: order.salespersonId, notes: order.notes } : {}) }}
+        start={{
+          party: { id: order.partyId, name: order.party },
+          lines,
+          ...(task === 'order' ? { quotationId: order.id, salespersonId: order.salespersonId, notes: order.notes } : {}),
+          ...(task === 'change'
+            ? {
+                salespersonId: order.salespersonId,
+                replaces: {
+                  id: order.id,
+                  dueDate: order.dueDate && order.dueDate >= todayInIndia() ? order.dueDate : '',
+                  reference: order.reference ?? '',
+                  notes: order.notes ?? '',
+                  warehouseId: order.warehouseId,
+                },
+              }
+            : {}),
+        }}
         onClose={onClose}
         onDone={onDone}
       />
     );
   }
-  const open = async (task: 'deliver' | 'order' | 'copy', order: SalesOrder) => {
+  const open = async (task: 'deliver' | 'order' | 'copy' | 'change', order: SalesOrder) => {
     try {
       const lines =
-        task === 'deliver'
+        task === 'change'
+          ? // What is still to go, as it was agreed. An order keeps its prices until someone edits them.
+            (await draftsFrom(path, order.lines)).flatMap((line, i) => {
+              const quantity = order.kind === 'order' ? (order.lines[i]?.pending ?? '0') : line.quantity;
+              return quantity === '0' ? [] : [{ ...line, quantity, sourceId: null, fromScheme: false }];
+            })
+          : task === 'deliver'
           ? await draftsToSend(path, order)
           : // A copy is a new sale: free goods follow the schemes of today.
             (await draftsFrom(path, order.lines)).map((line) => ({ ...line, sourceId: null, fromScheme: line.free && task === 'copy' }));
@@ -121,6 +143,11 @@ function View({ id, onClose, onDone }: ViewProps) {
               {manage && !isRequest ? (
                 <button type="button" onClick={() => void open('copy', order)}>
                   {t('documents.copy')}
+                </button>
+              ) : null}
+              {pending && manage && !isRequest ? (
+                <button type="button" onClick={() => void open('change', order)}>
+                  {t('documents.change')}
                 </button>
               ) : null}
               {pending && manage ? (

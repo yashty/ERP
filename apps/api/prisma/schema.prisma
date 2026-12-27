@@ -144,6 +144,15 @@ model Tenant {
   selfInvoiceLine         SelfInvoiceLine[]
 
   @@map("tenant")
+  freightCharges FreightCharge[]
+  freightChargeLines FreightChargeLine[]
+  itcReversals ItcReversal[]
+  documentFiles DocumentFile[]
+  documentFileContents DocumentFileContent[]
+  claims Claim[]
+  claimEntries ClaimEntry[]
+  dispatches Dispatch[]
+  dispatchInvoices DispatchInvoice[]
 }
 
 model AppUser {
@@ -389,6 +398,7 @@ model GstRegistration {
   supplierCredit_gstRegistration SupplierCredit[] @relation("supplier_credit_gst_registration_id")
   salesNote_gstRegistration      SalesNote[]      @relation("sales_note_gst_registration_fkey")
   selfInvoice_gstRegistration    SelfInvoice[]    @relation("self_invoice_gst_registration_id")
+  itcReversal_gstRegistration ItcReversal[] @relation("itc_reversal_gst_registration_id")
 
   @@unique([tenantId, id])
   @@map("gst_registration")
@@ -553,6 +563,7 @@ model Item {
   jobWorkChallanLine_item      JobWorkChallanLine[]      @relation("job_work_challan_line_item_id")
   purchaseRequisitionLine_item PurchaseRequisitionLine[] @relation("purchase_requisition_line_item_id")
   rfqLine_item                 RfqLine[]                 @relation("rfq_line_item_id")
+  freightChargeLine_item FreightChargeLine[] @relation("freight_charge_line_item_id")
 
   @@unique([tenantId, id])
   @@unique([tenantId, sku])
@@ -688,6 +699,9 @@ model Party {
   salespersonId String?  @map("salesperson_id") @db.Uuid
   routeId       String?  @map("route_id") @db.Uuid
   reminders     Boolean  @default(true)
+  msmeSize       String? @map("msme_size")
+  udyamNumber    String? @map("udyam_number")
+  msmeAgreedDays Int?    @map("msme_agreed_days")
   isActive      Boolean  @default(true) @map("is_active")
   rowVersion    Int      @default(1) @map("row_version")
   createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -723,6 +737,7 @@ model Party {
   supplierQuote_party    SupplierQuote[]    @relation("supplier_quote_party_id")
   supplierCredit_party   SupplierCredit[]   @relation("supplier_credit_party_id")
   selfInvoice_party      SelfInvoice[]      @relation("self_invoice_party_id")
+  claim_party Claim[] @relation("claim_party_id")
 
   @@unique([tenantId, id])
   @@index([tenantId, salespersonId], map: "party_salesperson_idx")
@@ -941,6 +956,7 @@ model Journal {
   stockMovement_journal StockMovement[]  @relation("stock_movement_journal_id")
   inputDocument_journal InputDocument[]  @relation("input_document_journal_id")
   gstSetoff_journal     GstSetoff[]      @relation("gst_setoff_journal_id")
+  itcReversal_journal ItcReversal[] @relation("itc_reversal_journal_id")
 
   @@unique([tenantId, id])
   @@unique([tenantId, reversesId])
@@ -1501,6 +1517,7 @@ model GoodsReceipt {
   order                    PurchaseOrder?     @relation("goods_receipt_order_id", fields: [tenantId, orderId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
   goodsReceiptLine_receipt GoodsReceiptLine[] @relation("goods_receipt_line_receipt_id")
   purchaseReturn_receipt   PurchaseReturn[]   @relation("purchase_return_receipt_id")
+  freightCharge_receipt FreightCharge[] @relation("freight_charge_receipt_id")
 
   @@unique([tenantId, id])
   @@index([tenantId, partyId], map: "goods_receipt_party_idx")
@@ -1575,6 +1592,7 @@ model SupplierBill {
   gstRegistration       GstRegistration?   @relation("supplier_bill_gst_registration_fkey", fields: [tenantId, gstRegistrationId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict, map: "supplier_bill_gst_registration_fkey")
   supplierCredit_bill   SupplierCredit[]   @relation("supplier_credit_bill_id")
   selfInvoice_bill      SelfInvoice[]      @relation("self_invoice_bill_id")
+  freightCharge_bill FreightCharge[] @relation("freight_charge_bill_id")
 
   @@unique([tenantId, id])
   @@index([tenantId, postingDate], map: "supplier_bill_date_idx")
@@ -1612,6 +1630,7 @@ model SupplierBillLine {
   productionEntry             ProductionEntry?     @relation("supplier_bill_line_production_entry_id", fields: [tenantId, productionEntryId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
   supplierCreditLine_billLine SupplierCreditLine[] @relation("supplier_credit_line_bill_line_id")
   selfInvoiceLine_billLine    SelfInvoiceLine[]    @relation("self_invoice_line_bill_line_id")
+  freightCharge_sourceLine FreightCharge[] @relation("freight_charge_source_line_id")
 
   @@unique([tenantId, id])
   @@unique([tenantId, billId, lineNo])
@@ -1881,6 +1900,7 @@ model SalesInvoice {
   salesInvoiceLine_invoice SalesInvoiceLine[] @relation("sales_invoice_line_invoice_id")
   salesNote_invoice        SalesNote[]        @relation("sales_note_invoice_id")
   salesperson              Salesperson?       @relation("sales_invoice_salesperson_id", fields: [tenantId, salespersonId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  dispatchInvoice_invoice DispatchInvoice[] @relation("dispatch_invoice_invoice_id")
 
   @@unique([tenantId, id])
   @@index([tenantId, partyId], map: "sales_invoice_party_idx")
@@ -2184,6 +2204,7 @@ model InputDocument {
   line            Gstr2bLine?      @relation("input_document_line_id", fields: [tenantId, lineId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
   journal         Journal?         @relation("input_document_journal_id", fields: [tenantId, journalId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
   gstRegistration GstRegistration? @relation("input_document_gst_registration_fkey", fields: [tenantId, gstRegistrationId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict, map: "input_document_gst_registration_fkey")
+  itcReversal_document ItcReversal[] @relation("itc_reversal_document_id")
 
   @@unique([tenantId, id])
   @@unique([tenantId, sourceId])
@@ -3487,6 +3508,8 @@ model SelfInvoice {
   igst              Decimal  @default(0) @db.Decimal(18, 2)
   cess              Decimal  @default(0) @db.Decimal(18, 2)
   isCancelled       Boolean  @default(false) @map("is_cancelled")
+  irn               String?
+  irnDate           DateTime? @map("irn_date") @db.Date
   createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   createdBy         String   @map("created_by") @db.Uuid
 
@@ -3525,4 +3548,183 @@ model SelfInvoiceLine {
   @@unique([tenantId, id])
   @@unique([tenantId, selfInvoiceId, lineNo])
   @@map("self_invoice_line")
+}
+
+model FreightCharge {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  tenantId     String   @map("tenant_id") @db.Uuid
+  chargeDate   DateTime @map("charge_date") @db.Date
+  sourceLineId String   @map("source_line_id") @db.Uuid
+  receiptId    String?  @map("receipt_id") @db.Uuid
+  billId       String?  @map("bill_id") @db.Uuid
+  amount       Decimal  @db.Decimal(18, 2)
+  notes        String?
+  isCancelled  Boolean  @default(false) @map("is_cancelled")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy    String   @map("created_by") @db.Uuid
+
+  tenant                   Tenant              @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  sourceLine               SupplierBillLine    @relation("freight_charge_source_line_id", fields: [tenantId, sourceLineId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  receipt                  GoodsReceipt?       @relation("freight_charge_receipt_id", fields: [tenantId, receiptId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  bill                     SupplierBill?       @relation("freight_charge_bill_id", fields: [tenantId, billId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  freightChargeLine_charge FreightChargeLine[] @relation("freight_charge_line_charge_id")
+
+  @@unique([tenantId, id])
+  @@index([tenantId, sourceLineId], map: "freight_charge_source_idx")
+  @@index([tenantId, chargeDate], map: "freight_charge_date_idx")
+  @@map("freight_charge")
+}
+
+model FreightChargeLine {
+  id       String  @id @default(uuid(7)) @db.Uuid
+  tenantId String  @map("tenant_id") @db.Uuid
+  chargeId String  @map("charge_id") @db.Uuid
+  lineNo   Int     @map("line_no")
+  itemId   String  @map("item_id") @db.Uuid
+  quantity Decimal @db.Decimal(18, 3)
+  amount   Decimal @db.Decimal(18, 2)
+
+  tenant Tenant        @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  charge FreightCharge @relation("freight_charge_line_charge_id", fields: [tenantId, chargeId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  item   Item          @relation("freight_charge_line_item_id", fields: [tenantId, itemId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, chargeId, lineNo])
+  @@map("freight_charge_line")
+}
+
+model ItcReversal {
+  id                String   @id @default(uuid(7)) @db.Uuid
+  tenantId          String   @map("tenant_id") @db.Uuid
+  inputDocumentId   String   @map("input_document_id") @db.Uuid
+  gstRegistrationId String?  @map("gst_registration_id") @db.Uuid
+  entryDate         DateTime @map("entry_date") @db.Date
+  cgst              Decimal  @default(0) @db.Decimal(18, 2)
+  sgst              Decimal  @default(0) @db.Decimal(18, 2)
+  igst              Decimal  @default(0) @db.Decimal(18, 2)
+  cess              Decimal  @default(0) @db.Decimal(18, 2)
+  journalId         String   @map("journal_id") @db.Uuid
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy         String   @map("created_by") @db.Uuid
+
+  tenant          Tenant           @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  inputDocument   InputDocument    @relation("itc_reversal_document_id", fields: [tenantId, inputDocumentId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  gstRegistration GstRegistration? @relation("itc_reversal_gst_registration_id", fields: [tenantId, gstRegistrationId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  journal         Journal          @relation("itc_reversal_journal_id", fields: [tenantId, journalId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, id])
+  @@index([tenantId, inputDocumentId], map: "itc_reversal_document_idx")
+  @@index([tenantId, entryDate], map: "itc_reversal_date_idx")
+  @@map("itc_reversal")
+}
+
+model DocumentFile {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  tenantId    String    @map("tenant_id") @db.Uuid
+  recordType  String    @map("record_type")
+  recordId    String    @map("record_id") @db.Uuid
+  name        String
+  contentType String    @map("content_type")
+  size        Int
+  removedAt   DateTime? @map("removed_at") @db.Timestamptz(3)
+  removedBy   String?   @map("removed_by") @db.Uuid
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy   String    @map("created_by") @db.Uuid
+
+  tenant  Tenant               @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  content DocumentFileContent? @relation("document_file_content_file_id")
+
+  @@unique([tenantId, id])
+  @@index([tenantId, recordType, recordId], map: "document_file_record_idx")
+  @@map("document_file")
+}
+
+model DocumentFileContent {
+  fileId   String @id @map("file_id") @db.Uuid
+  tenantId String @map("tenant_id") @db.Uuid
+  data     Bytes
+
+  tenant Tenant       @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  file   DocumentFile @relation("document_file_content_file_id", fields: [tenantId, fileId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, fileId])
+  @@map("document_file_content")
+}
+
+model Claim {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  tenantId  String   @map("tenant_id") @db.Uuid
+  partyId   String   @map("party_id") @db.Uuid
+  kind      String
+  claimDate DateTime @map("claim_date") @db.Date
+  amount    Decimal  @db.Decimal(18, 2)
+  details   String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy String   @map("created_by") @db.Uuid
+
+  tenant  Tenant       @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  party   Party        @relation("claim_party_id", fields: [tenantId, partyId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  entries ClaimEntry[] @relation("claim_entry_claim_id")
+
+  @@unique([tenantId, id])
+  @@index([tenantId, partyId], map: "claim_party_idx")
+  @@map("claim")
+}
+
+model ClaimEntry {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  tenantId  String   @map("tenant_id") @db.Uuid
+  claimId   String   @map("claim_id") @db.Uuid
+  kind      String
+  entryDate DateTime @map("entry_date") @db.Date
+  amount    Decimal  @db.Decimal(18, 2)
+  reference String?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy String   @map("created_by") @db.Uuid
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  claim  Claim  @relation("claim_entry_claim_id", fields: [tenantId, claimId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, id])
+  @@index([tenantId, claimId], map: "claim_entry_claim_idx")
+  @@map("claim_entry")
+}
+
+model Dispatch {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  tenantId    String   @map("tenant_id") @db.Uuid
+  tripDate    DateTime @map("trip_date") @db.Date
+  vehicle     String?
+  driver      String?
+  transporter String?
+  lrNumber    String?  @map("lr_number")
+  isCancelled Boolean  @default(false) @map("is_cancelled")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy   String   @map("created_by") @db.Uuid
+
+  tenant   Tenant            @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  invoices DispatchInvoice[] @relation("dispatch_invoice_dispatch_id")
+
+  @@unique([tenantId, id])
+  @@index([tenantId, tripDate], map: "dispatch_date_idx")
+  @@map("dispatch")
+}
+
+model DispatchInvoice {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  tenantId    String    @map("tenant_id") @db.Uuid
+  dispatchId  String    @map("dispatch_id") @db.Uuid
+  invoiceId   String    @map("invoice_id") @db.Uuid
+  outcome     String?
+  outcomeDate DateTime? @map("outcome_date") @db.Date
+  outcomeNote String?   @map("outcome_note")
+
+  tenant   Tenant       @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  dispatch Dispatch     @relation("dispatch_invoice_dispatch_id", fields: [tenantId, dispatchId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  invoice  SalesInvoice @relation("dispatch_invoice_invoice_id", fields: [tenantId, invoiceId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, dispatchId, invoiceId], map: "dispatch_invoice_once_key")
+  @@index([tenantId, invoiceId], map: "dispatch_invoice_invoice_idx")
+  @@map("dispatch_invoice")
 }

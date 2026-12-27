@@ -168,6 +168,7 @@ async function selfInvoiceSheet(ctx: PaperReader, id: string, language: PrintLan
         ['yourBill', `${row.bill.supplierNumber} (${day(fromDate(row.bill.billDate))})`],
         ['place', `${STATE_NAMES[place]} (${place})`],
         ['reverseCharge', w.yes],
+        ['eInvoice', row.irn],
       ],
       columns: ['item', 'hsn', 'quantity', 'taxable', 'gst'],
       rows: row.selfInvoiceLine_selfInvoice.map((line) => [
