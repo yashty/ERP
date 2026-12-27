@@ -52,7 +52,8 @@ export class FakeRazorpay {
         const page = /^\/pay\/(\w+)(\/done)?$/.exec(url.pathname);
         if (page?.[1]) {
           if (!page[2]) {
-            res.writeHead(200, { 'Content-Type': 'text/html' }).end(`<h1>Test payment</h1><a href="/pay/${page[1]}/done">Pay</a>`);
+            // The empty icon stops the browser asking for one, which was refused as a call without keys.
+            res.writeHead(200, { 'Content-Type': 'text/html' }).end(`<link rel="icon" href="data:,"><h1>Test payment</h1><a href="/pay/${page[1]}/done">Pay</a>`);
             return;
           }
           void this.pay(page[1]).then(() => res.writeHead(302, { Location: this.options.returnTo ?? '/' }).end());
