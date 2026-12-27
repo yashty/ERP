@@ -301,6 +301,12 @@ function InvoiceForm({ start, keep, onNew }: { start: Draft; keep: (draft: Draft
         <ErrorNote error={warehouses.error ?? schemes.error} onRetry={warehouses.reload} />
         <ErrorNote error={error} />
         <div className="bar row between">
+          {/* Here, where it is seen before posting: the box above is often under this bar. */}
+          {preview.data?.belowCost.length ? (
+            <p className="hint-error wide-form" role="status">
+              {t('sales.belowCost', { items: preview.data.belowCost.join(', ') })}
+            </p>
+          ) : null}
           <span className="total">{preview.data ? t('sales.total', { amount: rupees(preview.data.total) }) : '₹–'}</span>
           <button ref={save} type="submit" className="primary" disabled={busy || !warehouses.list}>
             {t('sales.post')}
@@ -379,7 +385,6 @@ function PreviewBox({ preview }: { preview: Preview }) {
       {data.placeOfSupply ? <p className="small muted">{t('sales.place', { state: t(`states.${data.placeOfSupply}`) })}</p> : null}
       {data.overCredit ? <p className="hint-error">{t('sales.overCredit', { amount: rupees(data.overCredit) })}</p> : null}
       {data.overdueDays ? <p className="hint-error">{t('sales.overdueStop', { days: data.overdueDays })}</p> : null}
-      {data.belowCost.length ? <p className="hint-error">{t('sales.belowCost', { items: data.belowCost.join(', ') })}</p> : null}
       {data.fictional ? <p className="hint-error">{t('gst.fictional')}</p> : null}
     </div>
   );

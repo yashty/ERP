@@ -54,6 +54,8 @@ export default function SelfInvoicesPage() {
           onDone={(message) => {
             due.reload();
             waiting.reload();
+            // Otherwise the message about making it stays above the new one.
+            setMade(({ count }) => ({ count }));
             done(message);
           }}
         />
