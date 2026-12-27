@@ -27,6 +27,8 @@ export const createPurchaseOrderSchema = z
     supplierQuoteId: id.nullable().default(null),
     /** The order this one takes the place of: it is cancelled, or closed if goods came for it. */
     replacesId: id.nullable().default(null),
+    /** The long agreement the order draws from. Its prices must be kept and its quantities not passed. */
+    agreementId: id.nullable().default(null),
     /** Why the quote is not the cheapest one. */
     choiceReason: documentTextSchema(300).default(null),
     lines: z
@@ -44,6 +46,8 @@ export const purchaseOrderSchema = z.object({
   warehouseId: id,
   warehouse: z.string(),
   expectedDate: dateSchema.nullable(),
+  agreementId: id.nullable(),
+  agreement: z.string().nullable(),
   total: cost,
   lines: z.array(
     z.object({

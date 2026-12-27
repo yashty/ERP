@@ -19,7 +19,7 @@ import { AppError, notFound } from '../../kernel/errors.ts';
 import { issueNumber } from '../../kernel/numbering.ts';
 import { onRecordCheck, postJournalIfAny } from '../accounting/index.ts';
 import { chooseBatches, onPromised, planStock, undoPosted } from '../inventory/index.ts';
-import { type ItemLine, readItemLines, readParty, readWarehouse, salespersonFor } from '../masters/index.ts';
+import { type Drawn, drawOnAgreement, type ItemLine, readItemLines, readParty, readWarehouse, salespersonFor } from '../masters/index.ts';
 import { pickingOf, releaseOrder, releasePicks } from './picking.ts';
 import { creditProblems, promisedAt, TAKEN } from './terms.ts';
 
@@ -31,7 +31,7 @@ onPromised(promisedAt);
 // Quotations and orders ------------------------------------------------------------------
 
 /** Also a request, which a customer sends through a link and which has no number. */
-type NewOrder = Omit<SalesOrderInput, 'kind'> & { kind: Kind; id?: string };
+type NewOrder = Omit<SalesOrderInput, 'kind' | 'agreementId'> & { kind: Kind; id?: string; agreementId?: string | null };
 export async function createOrder(ctx: Ctx, input: NewOrder): Promise<{ id: string; number: string | null }> {
   const { tx, tenantId, actor } = ctx;
   const party = await readParty(ctx, input.partyId, 'customer');
@@ -51,6 +51,14 @@ export async function createOrder(ctx: Ctx, input: NewOrder): Promise<{ id: stri
     quoted = quotation.salespersonId;
   }
   const lines = await readItemLines(ctx, input.lines);
+  if (input.agreementId) {
+    await drawOnAgreement(ctx, 'sales', drawnBySales, {
+      agreementId: input.agreementId,
+      partyId: input.partyId,
+      date: input.date,
+      lines: input.lines.map((given, index) => ({ ...given, quantity: lines[index]?.quantity ?? '' })),
+    });
+  }
   const id = input.id ?? uuidv7();
   const amounts = input.lines.map((line) => lineAmount(line.quantity, line.price, line.discount));
   await tx.salesOrder.create({
@@ -59,6 +67,7 @@ export async function createOrder(ctx: Ctx, input: NewOrder): Promise<{ id: stri
       tenantId,
       kind: input.kind,
       quotationId,
+      agreementId: input.agreementId ?? null,
       partyId: input.partyId,
       warehouseId: input.warehouseId,
       salespersonId: await salespersonFor(ctx, input.salespersonId, quoted ?? party.salespersonId),
@@ -90,6 +99,16 @@ export async function createOrder(ctx: Ctx, input: NewOrder): Promise<{ id: stri
   const { formatted } = await issueNumber(tx, tenantId, { type, id, date: input.date });
   return { id, number: formatted };
 }
+
+/** What orders took of an agreement, by item. A closed order counts only what really went. */
+export const drawnBySales: Drawn = async ({ tx, tenantId }, agreementId) => {
+  const rows = await tx.$queryRaw<{ id: string; quantity: string }[]>`
+    SELECT l.item_id AS id, sum(CASE WHEN o.is_closed THEN ${TAKEN} ELSE l.quantity END)::text AS quantity
+    FROM sales_order_line l JOIN sales_order o ON o.tenant_id = l.tenant_id AND o.id = l.order_id AND NOT o.is_cancelled
+    WHERE l.tenant_id = ${tenantId}::uuid AND o.agreement_id = ${agreementId}::uuid AND NOT l.is_free
+    GROUP BY l.item_id`;
+  return new Map(rows.map((row) => [row.id, decimal(row.quantity)]));
+};
 
 const NOTHING_LEFT = sql`NOT EXISTS (SELECT 1 FROM sales_order_line l WHERE l.tenant_id = o.tenant_id AND l.order_id = o.id
   AND l.quantity > ${TAKEN})`;
@@ -132,8 +151,11 @@ export async function getOrder(ctx: Ctx, id: string): Promise<SalesOrder> {
   const quotation = row.quotationId
     ? await tx.documentNumber.findFirst({ where: { tenantId, documentId: row.quotationId } })
     : null;
+  const agreement = row.agreementId ? await tx.documentNumber.findFirst({ where: { tenantId, documentId: row.agreementId } }) : null;
   return {
     ...(await headOf(ctx, row)),
+    agreementId: row.agreementId,
+    agreement: agreement?.formatted ?? null,
     kind: row.kind as Kind,
     date: fromDate(row.orderDate),
     notes: row.notes,

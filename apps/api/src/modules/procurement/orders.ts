@@ -19,7 +19,7 @@ import { AppError, notFound } from '../../kernel/errors.ts';
 import { issueNumber } from '../../kernel/numbering.ts';
 import { postJournalIfAny } from '../accounting/index.ts';
 import { batchFor, planStock, undoPosted } from '../inventory/index.ts';
-import { readItemLines, readParty, readWarehouse } from '../masters/index.ts';
+import { type Drawn, drawOnAgreement, readItemLines, readParty, readWarehouse } from '../masters/index.ts';
 import { assertQuoteKept } from './quotes.ts';
 
 type Decimal = ReturnType<typeof decimal>;
@@ -48,6 +48,14 @@ export const orderCommand = defineCommand<PurchaseOrderInput>({
     const lines = await readItemLines(ctx, input.lines);
     const { supplierQuoteId } = input;
     if (supplierQuoteId) await assertQuoteKept(ctx, { ...input, supplierQuoteId });
+    if (input.agreementId) {
+      await drawOnAgreement(ctx, 'purchase', drawnByPurchases, {
+        agreementId: input.agreementId,
+        partyId: input.partyId,
+        date: input.date,
+        lines: input.lines.map((given, index) => ({ ...given, free: false, quantity: lines[index]?.quantity ?? '' })),
+      });
+    }
     const id = uuidv7();
     await tx.purchaseOrder.create({
       data: {
@@ -60,6 +68,7 @@ export const orderCommand = defineCommand<PurchaseOrderInput>({
         notes: input.notes,
         total: orderTotal(input),
         supplierQuoteId,
+        agreementId: input.agreementId ?? null,
         choiceReason: supplierQuoteId ? input.choiceReason : null,
         createdBy: actor.userId,
       },
@@ -92,6 +101,19 @@ async function receivedByLine({ tx, tenantId }: Ctx, orderIds: string[]): Promis
     GROUP BY l.order_line_id`;
   return new Map(rows.map((row) => [row.id, decimal(row.quantity)]));
 }
+
+/** What orders took of an agreement, by item. A closed order counts only what really came. */
+export const drawnByPurchases: Drawn = async ({ tx, tenantId }, agreementId) => {
+  const rows = await tx.$queryRaw<{ id: string; quantity: string }[]>`
+    SELECT l.item_id AS id, sum(CASE WHEN o.is_closed THEN (SELECT coalesce(sum(g.quantity), 0) FROM goods_receipt_line g
+          JOIN goods_receipt h ON h.tenant_id = g.tenant_id AND h.id = g.receipt_id AND NOT h.is_cancelled
+          WHERE g.tenant_id = l.tenant_id AND g.order_line_id = l.id)
+        ELSE l.quantity END)::text AS quantity
+    FROM purchase_order_line l JOIN purchase_order o ON o.tenant_id = l.tenant_id AND o.id = l.order_id AND NOT o.is_cancelled
+    WHERE l.tenant_id = ${tenantId}::uuid AND o.agreement_id = ${agreementId}::uuid
+    GROUP BY l.item_id`;
+  return new Map(rows.map((row) => [row.id, decimal(row.quantity)]));
+};
 
 const ORDER_STATE = sql`CASE WHEN o.is_cancelled THEN 'cancelled' WHEN o.is_closed THEN 'closed'
   WHEN got.received IS NULL THEN 'open' WHEN got.pending > 0 THEN 'part' ELSE 'done' END`;
@@ -155,8 +177,11 @@ export async function getOrder(ctx: Ctx, id: string): Promise<PurchaseOrder> {
         : lines.some((line) => line.pending !== '0')
           ? 'part'
           : 'done';
+  const agreement = row.agreementId ? await tx.documentNumber.findFirst({ where: { tenantId, documentId: row.agreementId } }) : null;
   return {
     ...(await headOf(ctx, row)),
+    agreementId: row.agreementId,
+    agreement: agreement?.formatted ?? null,
     date: fromDate(row.orderDate),
     notes: row.notes,
     state,

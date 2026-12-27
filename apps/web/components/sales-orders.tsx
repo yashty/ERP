@@ -57,6 +57,7 @@ function View({ id, onClose, onDone }: ViewProps) {
         start={{
           party: { id: order.partyId, name: order.party },
           lines,
+          ...(task === 'change' && order.agreementId ? { agreementId: order.agreementId } : {}),
           ...(task === 'order' ? { quotationId: order.id, salespersonId: order.salespersonId, notes: order.notes } : {}),
           ...(task === 'change'
             ? {
@@ -107,6 +108,7 @@ function View({ id, onClose, onDone }: ViewProps) {
         return (
           <>
             {order.dueDate ? <p>{t(isOrder ? 'sales.wanted' : 'sales.valid', { date: format.date(order.dueDate) })}</p> : null}
+            {order.agreement ? <p>{t('agreements.from', { number: order.agreement })}</p> : null}
             {order.quotation ? <p>{t('sales.fromQuotation', { number: order.quotation })}</p> : null}
             {order.salesperson ? <p>{t('salespeople.soldBy', { name: order.salesperson })}</p> : null}
             <LinesTable

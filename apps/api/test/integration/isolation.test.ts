@@ -102,6 +102,9 @@ const UPLOADS: Record<string, string | undefined> = {
 
 const REGISTRATION = { gstin: '07ABCDE1234F2Z4', line1: 'Taken over', line2: null, city: null, pincode: null };
 /** Valid bodies, so a request fails because of isolation and not validation. */
+const AGREEMENT = {
+  date: TODAY, partyId: NIL, validFrom: TODAY, validTo: TODAY, reference: null, notes: null, lines: [{ ...GOODS, price: '1' }],
+};
 const RECIPE = {
   kind: 'make', name: 'Mine now', itemId: NIL, unitId: NIL, quantity: '1', workRate: null, notes: null,
   lines: [{ role: 'material', itemId: '00000000-0000-4000-8000-000000000001', unitId: NIL, quantity: '1' }],
@@ -172,6 +175,8 @@ const BODIES: Record<string, object> = {
   [`post ${C}/dispatches`]: { date: TODAY, invoiceIds: [NIL], vehicle: null },
   [`put ${C}/dispatches/{dispatchId}`]: { vehicle: 'Taken over' },
   [`put ${C}/dispatches/{dispatchId}/invoices/{invoiceId}`]: { outcome: 'delivered', date: TODAY, note: 'Taken over' },
+  [`post ${C}/sales-agreements`]: AGREEMENT,
+  [`post ${C}/purchase-agreements`]: AGREEMENT,
   [`post ${C}/claims`]: { partyId: NIL, kind: 'other', date: TODAY, amount: '1', details: 'Taken over' },
   [`post ${C}/claims/{claimId}/entries`]: { kind: 'received', date: TODAY, amount: '1', reference: null },
   [`post ${C}/gst-credit-back`]: { documentId: NIL, date: TODAY },
@@ -417,6 +422,8 @@ const TABLES = [
   'freight_charge',
   'freight_charge_line',
   'itc_reversal',
+  'agreement',
+  'agreement_line',
   'claim',
   'claim_entry',
   'dispatch',
@@ -611,6 +618,12 @@ beforeAll(async () => {
   const payment = await b.send<{ id: string }>('post', 'tax-payments', {
     date: TODAY, moneyAccountId: accounts.bank, reference: 'Secret', gst: '1', reverseCharge: '0', tds: '0', interest: '0',
   });
+  const agreement = await b.send<{ id: string }>('post', 'sales-agreements', {
+    date: TODAY, partyId: buyer, validFrom: TODAY, validTo: TODAY, reference: 'Secret', notes: 'Secret', lines: [{ ...line, quantity: '1', price: '1' }],
+  });
+  await b.send('post', 'purchase-agreements', {
+    date: TODAY, partyId: supplierId, validFrom: TODAY, validTo: TODAY, reference: 'Secret', notes: 'Secret', lines: [{ ...line, quantity: '1', price: '1' }],
+  });
   const claim = await b.send<{ id: string }>('post', 'claims', { partyId: supplierId, kind: 'damage', date: TODAY, amount: '5', details: 'Secret' });
   await b.send('post', `claims/${claim.id}/entries`, { kind: 'received', date: TODAY, amount: '1', reference: 'Secret' });
   const trip = await b.send<{ id: string }>('post', 'dispatches', { date: TODAY, invoiceIds: [invoice.id], vehicle: 'Secret', driver: 'Secret' });
@@ -694,6 +707,7 @@ beforeAll(async () => {
     registrationId: registration.id,
     photoId: await pick('SELECT id FROM bill_photo'),
     claimId: claim.id,
+    agreementId: agreement.id,
     dispatchId: trip.id,
     recordType: 'supplier_bill',
     recordId: await pick('SELECT record_id AS id FROM document_file'),

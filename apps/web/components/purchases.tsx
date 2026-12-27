@@ -49,6 +49,8 @@ export interface OrderStart {
   party?: Picked;
   warehouseId?: string;
   lines?: DraftItem[];
+  /** The long agreement the order draws from. */
+  agreementId?: string;
   /** The order being changed. */
   replaces?: { id: string; expectedDate: string; notes: string };
 }
@@ -76,6 +78,7 @@ export function OrderDialog({ start, onClose, onDone }: FormProps & { start?: Or
       expectedDate: values.expectedDate || null,
       notes: values.notes,
       replacesId: start?.replaces?.id ?? null,
+      agreementId: start?.agreementId ?? null,
       lines: values.lines.map(({ itemId, unitId, quantity, price, discount }) => ({ itemId, unitId, quantity, price, discount: discount || '0' })),
     };
     if (!check(createPurchaseOrderSchema, input)) return;

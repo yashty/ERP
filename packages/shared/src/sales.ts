@@ -105,6 +105,8 @@ export const createSalesOrderSchema = z
     quotationId: id.nullable().default(null),
     /** The quotation or order this one takes the place of: it is cancelled, or closed if goods went out. */
     replacesId: id.nullable().default(null),
+    /** The long agreement an order draws from. */
+    agreementId: id.nullable().default(null),
     date: dateSchema,
     partyId: id,
     warehouseId: id,
@@ -117,6 +119,7 @@ export const createSalesOrderSchema = z
   })
   .refine((o) => o.dueDate === null || o.dueDate >= o.date, { path: ['dueDate'], message: 'Before the date' })
   .refine((o) => o.kind === 'order' || o.quotationId === null, { path: ['quotationId'], message: 'Only for orders' })
+  .refine((o) => o.kind === 'order' || o.agreementId === null, { path: ['agreementId'], message: 'Only for orders' })
   .superRefine(checkFree);
 export type SalesOrderInput = z.infer<typeof createSalesOrderSchema>;
 export const salesOrderSchema = z.object({
@@ -131,6 +134,8 @@ export const salesOrderSchema = z.object({
   reference: z.string().nullable(),
   salesperson: z.string().nullable(),
   salespersonId: id.nullable(),
+  agreementId: id.nullable(),
+  agreement: z.string().nullable(),
   total: money,
   lines: z.array(z.object({ ...lineHead, price: money, discount: money, amount: money, free: z.boolean(), pending: z.string(), trackBatch: z.boolean(), /** Nobody picks a service. */ service: z.boolean() })),
   picking: z.object({

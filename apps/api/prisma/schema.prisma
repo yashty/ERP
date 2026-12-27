@@ -142,6 +142,8 @@ model Tenant {
   supplierCreditLine      SupplierCreditLine[]
   selfInvoice             SelfInvoice[]
   selfInvoiceLine         SelfInvoiceLine[]
+  agreement Agreement[]
+  agreementLine AgreementLine[]
 
   @@map("tenant")
   freightCharges FreightCharge[]
@@ -486,6 +488,7 @@ model Unit {
   productionOrder_unit         ProductionOrder[]         @relation("production_order_unit_id")
   purchaseRequisitionLine_unit PurchaseRequisitionLine[] @relation("purchase_requisition_line_unit_id")
   rfqLine_unit                 RfqLine[]                 @relation("rfq_line_unit_id")
+  agreementLine_unit AgreementLine[] @relation("agreement_line_unit_id")
 
   @@unique([tenantId, id])
   @@unique([tenantId, code])
@@ -564,6 +567,7 @@ model Item {
   purchaseRequisitionLine_item PurchaseRequisitionLine[] @relation("purchase_requisition_line_item_id")
   rfqLine_item                 RfqLine[]                 @relation("rfq_line_item_id")
   freightChargeLine_item FreightChargeLine[] @relation("freight_charge_line_item_id")
+  agreementLine_item AgreementLine[] @relation("agreement_line_item_id")
 
   @@unique([tenantId, id])
   @@unique([tenantId, sku])
@@ -738,6 +742,7 @@ model Party {
   supplierCredit_party   SupplierCredit[]   @relation("supplier_credit_party_id")
   selfInvoice_party      SelfInvoice[]      @relation("self_invoice_party_id")
   claim_party Claim[] @relation("claim_party_id")
+  agreement_party Agreement[] @relation("agreement_party_id")
 
   @@unique([tenantId, id])
   @@index([tenantId, salespersonId], map: "party_salesperson_idx")
@@ -1458,6 +1463,7 @@ model PurchaseOrder {
   createdBy       String    @map("created_by") @db.Uuid
   supplierQuoteId String?   @map("supplier_quote_id") @db.Uuid
   choiceReason    String?   @map("choice_reason")
+  agreementId String? @map("agreement_id") @db.Uuid
 
   tenant                  Tenant              @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   party                   Party               @relation("purchase_order_party_id", fields: [tenantId, partyId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
@@ -1465,6 +1471,7 @@ model PurchaseOrder {
   purchaseOrderLine_order PurchaseOrderLine[] @relation("purchase_order_line_order_id")
   goodsReceipt_order      GoodsReceipt[]      @relation("goods_receipt_order_id")
   supplierQuote           SupplierQuote?      @relation("purchase_order_supplier_quote_id", fields: [tenantId, supplierQuoteId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  agreement Agreement? @relation("purchase_order_agreement_id", fields: [tenantId, agreementId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict, map: "purchase_order_agreement_fkey")
 
   @@unique([tenantId, id])
   @@index([tenantId, partyId], map: "purchase_order_party_idx")
@@ -1764,6 +1771,7 @@ model SalesOrder {
   isCancelled   Boolean   @default(false) @map("is_cancelled")
   createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   createdBy     String    @map("created_by") @db.Uuid
+  agreementId String? @map("agreement_id") @db.Uuid
 
   tenant               Tenant           @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   quotation            SalesOrder?      @relation("sales_order_quotation_id", fields: [tenantId, quotationId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
@@ -1775,6 +1783,7 @@ model SalesOrder {
   salesInvoice_order   SalesInvoice[]   @relation("sales_invoice_order_id")
   salesperson          Salesperson?     @relation("sales_order_salesperson_id", fields: [tenantId, salespersonId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
   package_order        Package[]        @relation("package_order_id")
+  agreement Agreement? @relation("sales_order_agreement_id", fields: [tenantId, agreementId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict, map: "sales_order_agreement_fkey")
 
   @@unique([tenantId, id])
   @@index([tenantId, salespersonId], map: "sales_order_salesperson_idx")
@@ -3727,4 +3736,54 @@ model DispatchInvoice {
   @@unique([tenantId, dispatchId, invoiceId], map: "dispatch_invoice_once_key")
   @@index([tenantId, invoiceId], map: "dispatch_invoice_invoice_idx")
   @@map("dispatch_invoice")
+}
+
+model Agreement {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  tenantId      String   @map("tenant_id") @db.Uuid
+  side          String
+  partyId       String   @map("party_id") @db.Uuid
+  agreementDate DateTime @map("agreement_date") @db.Date
+  validFrom     DateTime @map("valid_from") @db.Date
+  validTo       DateTime @map("valid_to") @db.Date
+  reference     String?
+  notes         String?
+  total         Decimal  @db.Decimal(18, 2)
+  isClosed      Boolean  @default(false) @map("is_closed")
+  isCancelled   Boolean  @default(false) @map("is_cancelled")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy     String   @map("created_by") @db.Uuid
+
+  tenant                  Tenant          @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  party                   Party           @relation("agreement_party_id", fields: [tenantId, partyId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  lines                   AgreementLine[] @relation("agreement_line_agreement_id")
+  salesOrder_agreement    SalesOrder[]    @relation("sales_order_agreement_id")
+  purchaseOrder_agreement PurchaseOrder[] @relation("purchase_order_agreement_id")
+
+  @@unique([tenantId, id])
+  @@index([tenantId, partyId], map: "agreement_party_idx")
+  @@map("agreement")
+}
+
+model AgreementLine {
+  id           String  @id @default(uuid(7)) @db.Uuid
+  tenantId     String  @map("tenant_id") @db.Uuid
+  agreementId  String  @map("agreement_id") @db.Uuid
+  lineNo       Int     @map("line_no")
+  itemId       String  @map("item_id") @db.Uuid
+  unitId       String  @map("unit_id") @db.Uuid
+  unitQuantity Decimal @map("unit_quantity") @db.Decimal(18, 3)
+  quantity     Decimal @db.Decimal(18, 3)
+  price        Decimal @db.Decimal(18, 4)
+  discount     Decimal @default(0) @db.Decimal(7, 4)
+  amount       Decimal @db.Decimal(18, 2)
+
+  tenant    Tenant    @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  agreement Agreement @relation("agreement_line_agreement_id", fields: [tenantId, agreementId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  item      Item      @relation("agreement_line_item_id", fields: [tenantId, itemId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  unit      Unit      @relation("agreement_line_unit_id", fields: [tenantId, unitId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, agreementId, itemId], map: "agreement_line_item_key")
+  @@map("agreement_line")
 }

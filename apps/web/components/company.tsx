@@ -12,6 +12,7 @@ export const NAV = [
     section: 'sales',
     pages: [
       { key: 'invoices', permission: 'invoices.view' },
+      { key: 'sales-agreements', label: 'salesAgreements', permission: 'sales_orders.view' },
       { key: 'sales-orders', label: 'salesOrders', permission: 'sales_orders.view' },
       { key: 'order-requests', label: 'orderRequests', permission: 'sales_orders.view' },
       { key: 'field', permission: 'field.order' },
@@ -34,6 +35,7 @@ export const NAV = [
       { key: 'reorder', permission: 'purchase_orders.view' },
       { key: 'requisitions', permission: 'requisitions.view' },
       { key: 'rfqs', permission: 'rfqs.view' },
+      { key: 'purchase-agreements', label: 'purchaseAgreements', permission: 'purchase_orders.view' },
       { key: 'purchase-orders', label: 'purchaseOrders', permission: 'purchase_orders.view' },
       { key: 'goods-receipts', label: 'goodsReceipts', permission: 'goods_receipts.view' },
       { key: 'bills', permission: 'bills.view' },

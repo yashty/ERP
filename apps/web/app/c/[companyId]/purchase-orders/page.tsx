@@ -43,7 +43,7 @@ function Order({ id, onClose, onDone }: ViewProps) {
   if (next?.task === 'receive') return <ReceiptDialog start={next} onClose={onClose} onDone={onDone} />;
   if (next) {
     const { partyId, party, warehouseId, expectedDate, notes } = next.order;
-    const changed = next.task === 'change' ? { warehouseId, replaces: { id, expectedDate: expectedDate && expectedDate >= todayInIndia() ? expectedDate : '', notes: notes ?? '' } } : {};
+    const changed = next.task === 'change' ? { warehouseId, ...(next.order.agreementId ? { agreementId: next.order.agreementId } : {}), replaces: { id, expectedDate: expectedDate && expectedDate >= todayInIndia() ? expectedDate : '', notes: notes ?? '' } } : {};
     return <OrderDialog start={{ party: { id: partyId, name: party }, lines: next.lines, ...changed }} onClose={onClose} onDone={onDone} />;
   }
   const open = async (task: 'receive' | 'copy' | 'change', order: PurchaseOrder) => {
@@ -80,6 +80,7 @@ function Order({ id, onClose, onDone }: ViewProps) {
             <p>
               {[order.warehouse, order.expectedDate ? `${t('fields.expectedDate')} ${format.date(order.expectedDate)}` : null].filter(Boolean).join('. ')}
             </p>
+            {order.agreement ? <p>{t('agreements.from', { number: order.agreement })}</p> : null}
             <LinesTable
               lines={order.lines}
               name={(line) => line.item}

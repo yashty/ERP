@@ -42,6 +42,7 @@ type DocumentTable =
   | 'stock_adjustment'
   | 'purchase_requisition'
   | 'rfq'
+  | 'agreement'
   | 'purchase_order'
   | 'goods_receipt'
   | 'supplier_bill'

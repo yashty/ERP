@@ -287,6 +287,7 @@ export async function orderFromQuote(ctx: Ctx, rfqId: string, input: RfqOrderInp
       notes,
       supplierQuoteId: quote.id,
       replacesId: null,
+      agreementId: null,
       choiceReason: input.reason,
       lines: quote.supplierQuoteLine_quote
         .toSorted((a, b) => a.rfqLine.lineNo - b.rfqLine.lineNo)

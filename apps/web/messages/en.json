@@ -298,7 +298,9 @@
     "freightCharges": "Freight on goods",
     "smallSuppliers": "Small suppliers",
     "claims": "Claims",
-    "trips": "Trips"
+    "trips": "Trips",
+    "salesAgreements": "Agreements",
+    "purchaseAgreements": "Agreements"
   },
   "roles": {
     "owner": "Owner",
@@ -379,7 +381,9 @@
       "self_invoice": "Self-invoice",
       "freight_charge": "Freight on goods",
       "claim": "Claim",
-      "dispatch": "Trip"
+      "dispatch": "Trip",
+      "sales_agreement": "Sales agreement",
+      "purchase_agreement": "Purchase agreement"
     }
   },
   "audit": {
@@ -869,7 +873,9 @@
     "claimDetails": "What is claimed",
     "driver": "Driver",
     "lrNumber": "Lorry receipt (LR) number",
-    "transporter": "Transporter"
+    "transporter": "Transporter",
+    "validFrom": "Valid from",
+    "theirReference": "Their reference"
   },
   "hints": {
     "name": "Enter a name of 2 to 200 letters.",
@@ -1074,7 +1080,9 @@
     "claimDetails": "For example the goods and batch, or the name of the scheme.",
     "driver": "Who drives.",
     "lrNumber": "Number on the transporter’s receipt. Can be added later.",
-    "transporter": "Leave empty for your own van."
+    "transporter": "Leave empty for your own van.",
+    "validFrom": "Enter the first day",
+    "theirReference": "At most 100 characters"
   },
   "masters": {
     "search": "Search",
@@ -3251,5 +3259,19 @@
     "cameBack": "Came back",
     "cameBackFor": "{number} came back",
     "correct": "Correct transport details"
+  },
+  "agreements": {
+    "salesHelp": "Prices and quantities agreed with a customer for a period. Orders made from an agreement keep its prices and cannot pass its quantities.",
+    "purchaseHelp": "Prices and quantities agreed with a supplier for a period. Orders made from an agreement keep its prices and cannot pass its quantities.",
+    "add": "New agreement",
+    "empty": "No agreements yet.",
+    "period": "From {from} to {to}",
+    "agreed": "Agreed",
+    "drawn": "Ordered",
+    "left": "Left",
+    "order": "Make an order",
+    "close": "Close",
+    "closed": "{number} is closed.",
+    "from": "Drawn from agreement {number}"
   }
 }
