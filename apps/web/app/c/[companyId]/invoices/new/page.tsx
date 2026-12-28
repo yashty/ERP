@@ -248,10 +248,12 @@ function InvoiceForm({ start, keep, onNew }: { start: Draft; keep: (draft: Draft
           }
         }}
       >
-        <PartyField kind="customer" value={values.party} wrong={wrong.has('partyId')} onPick={(party) => set({ party, salespersonId: undefined, shipTo: null, sentToAnother: false, dueDate: null })} />
+        <div className="stack tight">
+          <PartyField kind="customer" value={values.party} wrong={wrong.has('partyId')} onPick={(party) => set({ party, salespersonId: undefined, shipTo: null, sentToAnother: false, dueDate: null })} />
+          {terms ? <Terms terms={terms} /> : null}
+        </div>
         {values.orderNumber ? <p>{t('sales.fromOrder', { number: values.orderNumber })}</p> : null}
         {!values.party && mayAddCustomer ? <p className="small muted wide-only">{t('sales.altCustomer')}</p> : null}
-        {terms ? <Terms terms={terms} /> : null}
         {left.length > 0 ? (
           <div className="note row">
             <span>{t('sales.deliveredBefore', { count: left.length })}</span>

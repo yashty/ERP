@@ -28,7 +28,7 @@ export function PartyField(props: {
     <Field name={props.name ?? kind} span {...(props.wrong ? { wrong: true } : {})}>
       {(control) =>
         props.value ? (
-          <div className="row between chosen">
+          <div className="row chosen">
             <strong>{props.value.name}</strong>
             <button type="button" className="link" onClick={() => props.onPick(null)}>
               {t('money.change')}
