@@ -27,5 +27,6 @@ export * from './job-work.ts';
 export * from './payroll.ts';
 export * from './files.ts';
 export * from './claims.ts';
+export * from './serials.ts';
 export * from './agreements.ts';
 export * from './dispatch.ts';

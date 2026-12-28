@@ -55,6 +55,7 @@ export const NAV = [
     pages: [
       { key: 'stock', permission: 'stock.view' },
       { key: 'items', permission: 'items.view' },
+      { key: 'serials', permission: 'stock.view' },
       { key: 'quality-checks', label: 'qualityChecks', permission: 'stock.view' },
       { key: 'shelves', permission: 'stock.view' },
       { key: 'picking', permission: 'picking.view' },

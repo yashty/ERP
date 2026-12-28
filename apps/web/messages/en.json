@@ -165,7 +165,8 @@
     "file_not_document": "Send a PDF, JPEG or PNG file.",
     "too_many_files": "This document already has 10 files. Remove one first.",
     "held_for_check": "Some of these goods are waiting for a quality check, or failed it.",
-    "credit_blocked": "This customer is over the credit limit. Someone who may approve it must record this."
+    "credit_blocked": "This customer is over the credit limit. Someone who may approve it must record this.",
+    "serial_wrong": "A number does not fit what happened to the piece: for example it is not in stock, or is already there."
   },
   "auth": {
     "password": "Password",
@@ -303,7 +304,8 @@
     "trips": "Trips",
     "salesAgreements": "Agreements",
     "purchaseAgreements": "Agreements",
-    "qualityChecks": "Quality checks"
+    "qualityChecks": "Quality checks",
+    "serials": "Serial numbers"
   },
   "roles": {
     "owner": "Owner",
@@ -882,7 +884,11 @@
     "checkOnArrival": "Check quality when it arrives",
     "passedQuantity": "Passed",
     "rejectedQuantity": "Turned down",
-    "faultNote": "What is wrong"
+    "faultNote": "What is wrong",
+    "trackSerial": "Each piece has a serial number",
+    "warrantyMonths": "Warranty (months)",
+    "serialNumbers": "Serial numbers",
+    "findSerial": "Serial number"
   },
   "hints": {
     "name": "Enter a name of 2 to 200 letters.",
@@ -1093,7 +1099,11 @@
     "checkOnArrival": "Only for goods",
     "passedQuantity": "Enter a quantity, not more than is waiting",
     "rejectedQuantity": "Enter a quantity",
-    "faultNote": "Say what is wrong with the goods turned down"
+    "faultNote": "Say what is wrong with the goods turned down",
+    "trackSerial": "Only for goods",
+    "warrantyMonths": "From 1 to 600, or empty",
+    "serialNumbers": "One on each line, no number twice, and no more than the pieces",
+    "findSerial": "At most 60 characters"
   },
   "masters": {
     "search": "Search",
@@ -3301,5 +3311,33 @@
     "sent": "Sent to the customer",
     "sentHelp": "Use this when the supplier has sent the goods to the customer. It saves a goods receipt and a delivery together. Make the invoice from the customer’s order, and enter the supplier’s bill as usual.",
     "saved": "Saved as {receipt} and {delivery}."
+  },
+  "serials": {
+    "help": "Find a piece by its serial number, to see who it came from, who bought it and how long the warranty runs.",
+    "title": "Serial numbers",
+    "entered": "{count} of {expected} entered",
+    "enter": "Enter numbers",
+    "scan": "One on each line. A scanner can type them.",
+    "none": "No piece has this number.",
+    "here": "In stock",
+    "sold": "Sold",
+    "sent_back": "Sent back to supplier",
+    "from": "From {name}, {number}, {date}",
+    "to": "To {name}, {number}, {date}",
+    "warranty": "Warranty until {date}",
+    "over": "Warranty ended {date}",
+    "missing": "Numbers still to enter",
+    "missingRow": "{count} of {item}",
+    "opening": "Stock you already have",
+    "openingHelp": "Enter the numbers of pieces that were in stock before you began recording them.",
+    "saved": "Saved.",
+    "records": {
+      "goods_receipt": "Goods receipt",
+      "supplier_bill": "Supplier bill",
+      "sales_invoice": "Invoice",
+      "delivery": "Delivery",
+      "sales_note": "Credit note",
+      "purchase_return": "Purchase return"
+    }
   }
 }

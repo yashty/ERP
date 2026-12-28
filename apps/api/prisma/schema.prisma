@@ -146,6 +146,7 @@ model Tenant {
   agreementLine AgreementLine[]
   qualityCheck QualityCheck[]
   qualityEntry QualityEntry[]
+  serialEvent SerialEvent[]
 
   @@map("tenant")
   freightCharges FreightCharge[]
@@ -532,6 +533,8 @@ model Item {
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   createdBy   String   @map("created_by") @db.Uuid
   checkOnArrival Boolean @default(false) @map("check_on_arrival")
+  trackSerial    Boolean @default(false) @map("track_serial")
+  warrantyMonths Int?    @map("warranty_months")
 
   tenant                       Tenant                    @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   group                        ItemGroup?                @relation(fields: [tenantId, groupId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
@@ -573,6 +576,7 @@ model Item {
   freightChargeLine_item FreightChargeLine[] @relation("freight_charge_line_item_id")
   agreementLine_item AgreementLine[] @relation("agreement_line_item_id")
   qualityCheck_item QualityCheck[] @relation("quality_check_item_id")
+  serialEvent_item SerialEvent[] @relation("serial_event_item_id")
 
   @@unique([tenantId, id])
   @@unique([tenantId, sku])
@@ -3850,4 +3854,26 @@ model QualityEntry {
   @@unique([tenantId, id])
   @@index([tenantId, checkId], map: "quality_entry_check_idx")
   @@map("quality_entry")
+}
+
+model SerialEvent {
+  id            String    @id @default(uuid(7)) @db.Uuid
+  tenantId      String    @map("tenant_id") @db.Uuid
+  itemId        String    @map("item_id") @db.Uuid
+  serial        String
+  recordType    String    @map("record_type")
+  recordId      String?   @map("record_id") @db.Uuid
+  eventDate     DateTime  @map("event_date") @db.Date
+  happenedAt    DateTime  @map("happened_at") @db.Timestamptz(3)
+  warrantyUntil DateTime? @map("warranty_until") @db.Date
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy     String    @map("created_by") @db.Uuid
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  item   Item   @relation("serial_event_item_id", fields: [tenantId, itemId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, id])
+  @@index([tenantId, serial], map: "serial_event_serial_idx")
+  @@index([tenantId, itemId, serial], map: "serial_event_item_idx")
+  @@map("serial_event")
 }

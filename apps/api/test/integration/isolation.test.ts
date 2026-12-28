@@ -179,6 +179,8 @@ const BODIES: Record<string, object> = {
   [`post ${C}/purchase-agreements`]: AGREEMENT,
   [`post ${C}/quality-checks/{checkId}/results`]: { passed: '1', rejected: '0', note: null },
   [`post ${C}/purchase-orders/{orderId}/direct-delivery`]: { date: TODAY, reference: null, lines: [{ orderLineId: NIL, quantity: '1', batch: null }] },
+  [`post ${C}/serials/opening`]: { itemId: NIL, serials: ['X'] },
+  [`put ${C}/serials/{recordType}/{recordId}`]: { itemId: NIL, serials: ['X'] },
   [`post ${C}/claims`]: { partyId: NIL, kind: 'other', date: TODAY, amount: '1', details: 'Taken over' },
   [`post ${C}/claims/{claimId}/entries`]: { kind: 'received', date: TODAY, amount: '1', reference: null },
   [`post ${C}/gst-credit-back`]: { documentId: NIL, date: TODAY },
@@ -428,6 +430,7 @@ const TABLES = [
   'agreement_line',
   'quality_check',
   'quality_entry',
+  'serial_event',
   'claim',
   'claim_entry',
   'dispatch',
@@ -635,6 +638,9 @@ beforeAll(async () => {
   });
   const [held] = await b.get<{ id: string }[]>('quality-checks');
   await b.send('post', `quality-checks/${held?.id}/results`, { passed: '1', rejected: '0', note: 'Secret' });
+  const numbered = await b.item('Secret radio', { trackSerial: true });
+  await b.send('post', 'adjustments', { date: TODAY, warehouseId, reason: 'found', notes: null, lines: [{ itemId: numbered.itemId, unitId: numbered.unitId, quantity: '1', unitCost: '1', batch: null }] });
+  await b.send('post', 'serials/opening', { itemId: numbered.itemId, serials: ['SECRET-SERIAL'] });
   const claim = await b.send<{ id: string }>('post', 'claims', { partyId: supplierId, kind: 'damage', date: TODAY, amount: '5', details: 'Secret' });
   await b.send('post', `claims/${claim.id}/entries`, { kind: 'received', date: TODAY, amount: '1', reference: 'Secret' });
   const trip = await b.send<{ id: string }>('post', 'dispatches', { date: TODAY, invoiceIds: [invoice.id], vehicle: 'Secret', driver: 'Secret' });

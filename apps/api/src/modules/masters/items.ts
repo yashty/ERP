@@ -23,6 +23,8 @@ const toItem = (row: Row): Item => ({
   trackBatch: row.trackBatch,
   trackExpiry: row.trackExpiry,
   checkOnArrival: row.checkOnArrival,
+  trackSerial: row.trackSerial,
+  warrantyMonths: row.warrantyMonths,
   isActive: row.isActive,
   rowVersion: row.rowVersion,
 });

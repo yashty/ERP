@@ -44,3 +44,4 @@
 | [0038](0038-long-agreements.md) | Long agreements with prices and quantities |
 | [0039](0039-quality-check-on-arrival.md) | Holding goods until they pass a quality check |
 | [0040](0040-direct-shipping.md) | Goods sent straight from the supplier to the customer |
+| [0041](0041-serial-numbers.md) | Serial numbers and warranty |

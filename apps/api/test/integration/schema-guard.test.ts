@@ -197,6 +197,7 @@ describe('database rules that every table must follow', () => {
       'production_order_line DELETE',
       'reorder_rule DELETE',
       'salary_structure DELETE',
+      'serial_event DELETE',
       'user_credential DELETE',
       'user_second_step DELETE',
       'warehouse_level DELETE',
