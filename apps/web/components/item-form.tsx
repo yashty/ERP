@@ -84,6 +84,9 @@ function ItemForm(props: {
     salePrice: item?.salePrice ?? '',
     trackBatch: item?.trackBatch ?? false,
     trackExpiry: item?.trackExpiry ?? false,
+    checkOnArrival: item?.checkOnArrival ?? false,
+    trackSerial: item?.trackSerial ?? false,
+    warrantyMonths: item?.warrantyMonths?.toString() ?? '',
     isActive: item?.isActive ?? true,
   });
   const { values, set, wrong } = form;
@@ -131,7 +134,7 @@ function ItemForm(props: {
             name="kind"
             value={values.kind}
             options={ITEM_KINDS.map((value) => ({ value, label: t(`items.${value}`) }))}
-            onPick={(kind) => set({ kind, ...(kind === 'service' ? { trackBatch: false, trackExpiry: false } : {}) })}
+            onPick={(kind) => set({ kind, ...(kind === 'service' ? { trackBatch: false, trackExpiry: false, checkOnArrival: false, trackSerial: false } : {}) })}
           />
           <TextField name="group" list="groups" maxLength={100} value={values.group} note={t('items.groupHelp')} onText={(group) => set({ group })} />
           <datalist id="groups">
@@ -187,6 +190,11 @@ function ItemForm(props: {
                 checked={values.trackExpiry}
                 onCheck={(trackExpiry) => set({ trackExpiry, trackBatch: trackExpiry || values.trackBatch })}
               />
+              <CheckField label={t('fields.checkOnArrival')} checked={values.checkOnArrival} onCheck={(checkOnArrival) => set({ checkOnArrival })} />
+              <CheckField label={t('fields.trackSerial')} checked={values.trackSerial} onCheck={(trackSerial) => set({ trackSerial })} />
+              {values.trackSerial ? (
+                <TextField name="warrantyMonths" inputMode="numeric" value={values.warrantyMonths} wrong={wrong.has('warrantyMonths')} onText={(warrantyMonths) => set({ warrantyMonths })} />
+              ) : null}
             </>
           ) : null}
           {item ? <CheckField label={t('masters.isActive')} checked={values.isActive} onCheck={(isActive) => set({ isActive })} /> : null}

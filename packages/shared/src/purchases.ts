@@ -27,10 +27,14 @@ export const createPurchaseOrderSchema = z
     supplierQuoteId: id.nullable().default(null),
     /** The order this one takes the place of: it is cancelled, or closed if goods came for it. */
     replacesId: id.nullable().default(null),
+    /** The long agreement the order draws from. Its prices must be kept and its quantities not passed. */
+    agreementId: id.nullable().default(null),
+    /** The customer's order whose goods the supplier sends straight to the customer. */
+    salesOrderId: id.nullable().default(null),
     /** Why the quote is not the cheapest one. */
     choiceReason: documentTextSchema(300).default(null),
     lines: z
-      .array(z.strictObject({ itemId: id, unitId: id, quantity: quantitySchema, price: priceSchema, discount }))
+      .array(z.strictObject({ itemId: id, unitId: id, quantity: quantitySchema, price: priceSchema, discount, salesOrderLineId: id.nullable().default(null) }))
       .min(1)
       .max(200),
   })
@@ -44,6 +48,10 @@ export const purchaseOrderSchema = z.object({
   warehouseId: id,
   warehouse: z.string(),
   expectedDate: dateSchema.nullable(),
+  agreementId: id.nullable(),
+  agreement: z.string().nullable(),
+  /** Set when the supplier sends the goods straight to this customer. */
+  salesOrder: z.object({ id, number: z.string().nullable(), customer: z.string() }).nullable(),
   total: cost,
   lines: z.array(
     z.object({
@@ -55,6 +63,7 @@ export const purchaseOrderSchema = z.object({
       pending: z.string(),
       trackBatch: z.boolean(),
       trackExpiry: z.boolean(),
+      salesOrderLineId: id.nullable(),
     }),
   ),
 });
@@ -463,3 +472,17 @@ export const smallSuppliersSchema = z.object({
   ),
 });
 export type SmallSuppliers = z.infer<typeof smallSuppliersSchema>;
+
+/** The supplier has sent the goods of an order straight to our customer. */
+export const directDeliverySchema = z.strictObject({
+  date: dateSchema,
+  /** The transporter or the supplier's delivery note. */
+  reference: documentTextSchema(50),
+  lines: z
+    .array(z.strictObject({ orderLineId: id, quantity: quantitySchema, batch: batchInputSchema.nullable() }))
+    .min(1)
+    .max(200)
+    .refine((lines) => new Set(lines.map((line) => line.orderLineId)).size === lines.length, { message: 'Twice' }),
+});
+export type DirectDeliveryInput = z.infer<typeof directDeliverySchema>;
+export const directDeliveryResultSchema = z.object({ receipt: z.string(), delivery: z.string() });

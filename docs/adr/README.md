@@ -41,3 +41,7 @@
 | [0035](0035-supplier-quote-link.md) | A supplier's link for sending a quote |
 | [0036](0036-credits-returns-and-self-invoices.md) | Credits without goods, returns without an invoice, set-off, self-invoices, and their papers |
 | [0037](0037-beside-the-main-path.md) | Freight billed later, late orders, small suppliers, changing orders, credit after 180 days, files, claims and trips |
+| [0038](0038-long-agreements.md) | Long agreements with prices and quantities |
+| [0039](0039-quality-check-on-arrival.md) | Holding goods until they pass a quality check |
+| [0040](0040-direct-shipping.md) | Goods sent straight from the supplier to the customer |
+| [0041](0041-serial-numbers.md) | Serial numbers and warranty |

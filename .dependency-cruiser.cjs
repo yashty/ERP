@@ -7,6 +7,7 @@ const allowed = {
   tax: ['identity', 'masters', 'accounting'],
   procurement: ['identity', 'masters', 'accounting', 'inventory', 'tax', 'production'],
   sales: ['identity', 'masters', 'accounting', 'inventory', 'tax'],
+  direct: ['identity', 'masters', 'accounting', 'inventory', 'procurement', 'sales'],
   production: ['identity', 'masters', 'accounting', 'inventory', 'tax'],
   reporting: ['identity', 'masters', 'accounting', 'inventory', 'procurement', 'production', 'sales', 'tax'],
   payroll: ['identity', 'masters', 'accounting', 'reporting'],

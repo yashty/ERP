@@ -98,7 +98,7 @@ describe('rules shared by forms and imports', () => {
   const unitId = '01a2a90d-75a2-719b-abbb-f8cd6a466486';
   const item: ItemInput = {
     name: 'Tea', sku: null, barcode: null, kind: 'stocked', hsnCode: null, groupId: null, unitId, packs: [],
-    mrp: null, salePrice: '10', trackBatch: false, trackExpiry: false, isActive: true,
+    mrp: null, salePrice: '10', trackBatch: false, trackExpiry: false, checkOnArrival: false, trackSerial: false, warrantyMonths: null, isActive: true,
   };
   const bad = (change: object) => itemInputSchema.safeParse({ ...item, ...change }).error?.issues[0]?.path[0];
   it('items', () => {

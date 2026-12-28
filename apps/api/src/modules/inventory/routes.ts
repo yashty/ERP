@@ -1,4 +1,14 @@
 import {
+  documentSerialsSchema,
+  missingSerialsSchema,
+  openingSerialsSchema,
+  saveSerialsSchema,
+  SERIAL_RECORDS,
+  serialListSchema,
+  serialQuerySchema,
+  qualityListSchema,
+  qualityQuerySchema,
+  qualityResultSchema,
   adjustmentSchema,
   cancelSchema,
   countListSchema,
@@ -55,6 +65,8 @@ import { itemLabels, shelfLabels } from './labels.ts';
 import { createShelves, listShelfMovements, listShelves, moveOnShelves, setWarehouseLevel, shelfStock, updateShelf } from './shelves.ts';
 import { changeStockSetting, expiring, exportStock, listMovements, listStock, setReorder, stockCard, stockSetting } from './views.ts';
 
+import { listChecks, recordResult } from './quality.ts';
+import { documentSerials, findSerials, missingSerials, saveOpeningSerials, saveSerials } from './serials.ts';
 const C = '/companies/{companyId}';
 const done = z.object({ ok: z.literal(true) });
 const OK = { ok: true } as const;
@@ -359,6 +371,70 @@ export const inventoryRoutes: RouteInfo[] = [
     params: z.object({ countId: z.uuid() }),
     response: postResultSchema,
     handler: async ({ params, ...ctx }) => submit(countCommand, { countId: params.countId, rowVersion: (await getCount(ctx, params.countId)).rowVersion }, ctx),
+  }),
+  companyRoute(loadPermissions, {
+    method: 'get',
+    path: `${C}/quality-checks`,
+    summary: 'Goods held on arrival until checked',
+    permission: 'stock.view',
+    query: qualityQuerySchema,
+    response: qualityListSchema,
+    handler: ({ query, ...ctx }) => listChecks(ctx, query.show),
+  }),
+  companyRoute(loadPermissions, {
+    method: 'post',
+    path: `${C}/quality-checks/{checkId}/results`,
+    summary: 'Pass or turn down held goods',
+    permission: 'goods_receipts.post',
+    params: z.object({ checkId: z.uuid() }),
+    body: qualityResultSchema,
+    response: done,
+    handler: async ({ params, body, ...ctx }) => { await recordResult(ctx, params.checkId, body); return OK; },
+  }),
+  companyRoute(loadPermissions, {
+    method: 'get',
+    path: `${C}/serials`,
+    summary: 'Find a serial number and its warranty',
+    permission: ['stock.view', 'invoices.view'],
+    query: serialQuerySchema,
+    response: serialListSchema,
+    handler: ({ query, ...ctx }) => findSerials(ctx, query.q),
+  }),
+  companyRoute(loadPermissions, {
+    method: 'get',
+    path: `${C}/serials/missing`,
+    summary: 'Recent documents that still lack serial numbers',
+    permission: ['stock.view', 'invoices.view'],
+    response: missingSerialsSchema,
+    handler: (ctx) => missingSerials(ctx),
+  }),
+  companyRoute(loadPermissions, {
+    method: 'post',
+    path: `${C}/serials/opening`,
+    summary: 'Numbers of pieces that were already in stock',
+    permission: 'stock.adjust',
+    body: openingSerialsSchema,
+    response: done,
+    handler: async ({ body, ...ctx }) => { await saveOpeningSerials(ctx, body); return OK; },
+  }),
+  companyRoute(loadPermissions, {
+    method: 'get',
+    path: `${C}/serials/{recordType}/{recordId}`,
+    summary: 'Serial numbers of one document',
+    permission: ['goods_receipts.view', 'bills.view', 'invoices.view', 'deliveries.view', 'credit_notes.view', 'purchase_returns.view'],
+    params: z.object({ recordType: z.enum(SERIAL_RECORDS), recordId: z.uuid() }),
+    response: documentSerialsSchema,
+    handler: ({ params, ...ctx }) => documentSerials(ctx, params.recordType, params.recordId),
+  }),
+  companyRoute(loadPermissions, {
+    method: 'put',
+    path: `${C}/serials/{recordType}/{recordId}`,
+    summary: 'Save the serial numbers of one item of a document',
+    permission: ['goods_receipts.post', 'bills.post', 'invoices.create', 'deliveries.post', 'credit_notes.create', 'purchase_returns.post'],
+    params: z.object({ recordType: z.enum(SERIAL_RECORDS), recordId: z.uuid() }),
+    body: saveSerialsSchema,
+    response: done,
+    handler: async ({ params, body, ...ctx }) => { await saveSerials(ctx, params.recordType, params.recordId, body); return OK; },
   }),
   companyRoute(loadPermissions, {
     method: 'post',

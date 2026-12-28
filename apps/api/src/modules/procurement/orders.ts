@@ -19,7 +19,7 @@ import { AppError, notFound } from '../../kernel/errors.ts';
 import { issueNumber } from '../../kernel/numbering.ts';
 import { postJournalIfAny } from '../accounting/index.ts';
 import { batchFor, planStock, undoPosted } from '../inventory/index.ts';
-import { readItemLines, readParty, readWarehouse } from '../masters/index.ts';
+import { type Drawn, drawOnAgreement, readItemLines, readParty, readWarehouse } from '../masters/index.ts';
 import { assertQuoteKept } from './quotes.ts';
 
 type Decimal = ReturnType<typeof decimal>;
@@ -48,6 +48,15 @@ export const orderCommand = defineCommand<PurchaseOrderInput>({
     const lines = await readItemLines(ctx, input.lines);
     const { supplierQuoteId } = input;
     if (supplierQuoteId) await assertQuoteKept(ctx, { ...input, supplierQuoteId });
+    if (input.salesOrderId) await checkDirect(ctx, { ...input, salesOrderId: input.salesOrderId });
+    if (input.agreementId) {
+      await drawOnAgreement(ctx, 'purchase', drawnByPurchases, {
+        agreementId: input.agreementId,
+        partyId: input.partyId,
+        date: input.date,
+        lines: input.lines.map((given, index) => ({ ...given, free: false, quantity: lines[index]?.quantity ?? '' })),
+      });
+    }
     const id = uuidv7();
     await tx.purchaseOrder.create({
       data: {
@@ -60,6 +69,8 @@ export const orderCommand = defineCommand<PurchaseOrderInput>({
         notes: input.notes,
         total: orderTotal(input),
         supplierQuoteId,
+        agreementId: input.agreementId ?? null,
+        salesOrderId: input.salesOrderId ?? null,
         choiceReason: supplierQuoteId ? input.choiceReason : null,
         createdBy: actor.userId,
       },
@@ -76,12 +87,30 @@ export const orderCommand = defineCommand<PurchaseOrderInput>({
         price: given.price,
         discount: given.discount,
         amount: lineAmount(given.quantity, given.price, given.discount).toString(),
+        salesOrderLineId: input.salesOrderId ? given.salesOrderLineId : null,
       })),
     });
     const { formatted } = await issueNumber(tx, tenantId, { type: 'purchase_order', id, date: input.date });
     return { id, number: formatted };
   },
 });
+
+/** A direct order repeats lines of an open order of a customer, and arrives where that order is from. */
+async function checkDirect({ tx, tenantId }: Ctx, input: PurchaseOrderInput & { salesOrderId: string }): Promise<void> {
+  const sale = await tx.salesOrder.findFirst({
+    where: { tenantId, id: input.salesOrderId, kind: 'order' },
+    include: { salesOrderLine_order: true },
+  });
+  if (!sale) throw invalid('salesOrderId', "Choose a customer's order");
+  if (sale.isCancelled || sale.isClosed) throw new AppError('nothing_to_post', "The customer's order is closed");
+  if (sale.warehouseId !== input.warehouseId) throw invalid('warehouseId', "Use the warehouse of the customer's order");
+  for (const [index, line] of input.lines.entries()) {
+    const sold = sale.salesOrderLine_order.find((l) => l.id === line.salesOrderLineId);
+    if (sold?.itemId !== line.itemId || sold.unitId !== line.unitId) {
+      throw invalid(`lines.${index}.itemId`, "Not on the customer's order");
+    }
+  }
+}
 
 /** Received so far by order line, in the item's unit. Cancelled receipts do not count. */
 async function receivedByLine({ tx, tenantId }: Ctx, orderIds: string[]): Promise<Map<string, Decimal>> {
@@ -92,6 +121,19 @@ async function receivedByLine({ tx, tenantId }: Ctx, orderIds: string[]): Promis
     GROUP BY l.order_line_id`;
   return new Map(rows.map((row) => [row.id, decimal(row.quantity)]));
 }
+
+/** What orders took of an agreement, by item. A closed order counts only what really came. */
+export const drawnByPurchases: Drawn = async ({ tx, tenantId }, agreementId) => {
+  const rows = await tx.$queryRaw<{ id: string; quantity: string }[]>`
+    SELECT l.item_id AS id, sum(CASE WHEN o.is_closed THEN (SELECT coalesce(sum(g.quantity), 0) FROM goods_receipt_line g
+          JOIN goods_receipt h ON h.tenant_id = g.tenant_id AND h.id = g.receipt_id AND NOT h.is_cancelled
+          WHERE g.tenant_id = l.tenant_id AND g.order_line_id = l.id)
+        ELSE l.quantity END)::text AS quantity
+    FROM purchase_order_line l JOIN purchase_order o ON o.tenant_id = l.tenant_id AND o.id = l.order_id AND NOT o.is_cancelled
+    WHERE l.tenant_id = ${tenantId}::uuid AND o.agreement_id = ${agreementId}::uuid
+    GROUP BY l.item_id`;
+  return new Map(rows.map((row) => [row.id, decimal(row.quantity)]));
+};
 
 const ORDER_STATE = sql`CASE WHEN o.is_cancelled THEN 'cancelled' WHEN o.is_closed THEN 'closed'
   WHEN got.received IS NULL THEN 'open' WHEN got.pending > 0 THEN 'part' ELSE 'done' END`;
@@ -123,6 +165,7 @@ export async function getOrder(ctx: Ctx, id: string): Promise<PurchaseOrder> {
       party: true,
       warehouse: true,
       purchaseOrderLine_order: { include: { item: true, unit: true }, orderBy: { lineNo: 'asc' } },
+      salesOrder: { include: { party: true } },
     },
   });
   if (!row) throw notFound();
@@ -144,8 +187,10 @@ export async function getOrder(ctx: Ctx, id: string): Promise<PurchaseOrder> {
       pending: line.item.kind === 'stocked' ? inLineUnit(pending, line) : '0',
       trackBatch: line.item.trackBatch,
       trackExpiry: line.item.trackExpiry,
+      salesOrderLineId: line.salesOrderLineId,
     };
   });
+  const saleNumber = row.salesOrderId ? await tx.documentNumber.findFirst({ where: { tenantId, documentId: row.salesOrderId } }) : null;
   const state = row.isCancelled
     ? 'cancelled'
     : row.isClosed
@@ -155,8 +200,12 @@ export async function getOrder(ctx: Ctx, id: string): Promise<PurchaseOrder> {
         : lines.some((line) => line.pending !== '0')
           ? 'part'
           : 'done';
+  const agreement = row.agreementId ? await tx.documentNumber.findFirst({ where: { tenantId, documentId: row.agreementId } }) : null;
   return {
     ...(await headOf(ctx, row)),
+    agreementId: row.agreementId,
+    agreement: agreement?.formatted ?? null,
+    salesOrder: row.salesOrder ? { id: row.salesOrder.id, number: saleNumber?.formatted ?? null, customer: row.salesOrder.party.name } : null,
     date: fromDate(row.orderDate),
     notes: row.notes,
     state,
@@ -197,7 +246,11 @@ export async function cancelOrder(ctx: Ctx, id: string): Promise<void> {
 
 // Goods receipts ----------------------------------------------------------------------
 
-export async function createReceipt(ctx: Ctx, input: GoodsReceiptInput): Promise<{ id: string; number: string }> {
+export async function createReceipt(
+  ctx: Ctx,
+  input: GoodsReceiptInput,
+  { direct = false }: { direct?: boolean } = {},
+): Promise<{ id: string; number: string }> {
   const { tx, tenantId, actor } = ctx;
   await readParty(ctx, input.partyId, 'supplier');
   await readWarehouse(ctx, input.warehouseId);
@@ -266,6 +319,7 @@ export async function createReceipt(ctx: Ctx, input: GoodsReceiptInput): Promise
       warehouseId: input.warehouseId,
       receiptDate: toDate(input.date),
       orderId: input.orderId,
+      isDirect: direct,
       reference: input.reference,
       notes: input.notes,
       total: total.toString(),

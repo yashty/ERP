@@ -224,6 +224,8 @@ export function ShareButtons(props: { resource: string; mayShare: boolean; state
 }
 
 export interface SalesOrderStart {
+  /** The long agreement the order draws from. */
+  agreementId?: string;
   party?: Picked;
   lines?: DraftItem[];
   quotationId?: string;
@@ -264,6 +266,7 @@ export function SalesOrderDialog({ kind, start, onClose, onDone }: FormProps & {
       kind,
       quotationId: start?.quotationId ?? null,
       replacesId: start?.replaces?.id ?? null,
+      agreementId: start?.agreementId ?? null,
       date: values.date,
       partyId: values.party?.id,
       warehouseId,

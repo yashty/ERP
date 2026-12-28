@@ -127,6 +127,11 @@ const itemFields = {
   salePrice: optional(price),
   trackBatch: z.boolean(),
   trackExpiry: z.boolean(),
+  /** Goods of this item are held on arrival until someone has checked them. */
+  checkOnArrival: z.boolean().default(false),
+  /** Each piece has a number of its own. */
+  trackSerial: z.boolean().default(false),
+  warrantyMonths: z.preprocess((v) => (v === '' ? null : v), z.coerce.number().int().min(1).max(600).nullable()).default(null),
   isActive: z.boolean(),
 };
 type ItemFields = z.infer<z.ZodObject<typeof itemFields>>;
@@ -134,6 +139,8 @@ const itemRules = <S extends z.ZodType<ItemFields>>(schema: S) =>
   schema
     .refine((i) => !i.trackExpiry || i.trackBatch, { path: ['trackExpiry'] })
     .refine((i) => i.kind === 'stocked' || !i.trackBatch, { path: ['trackBatch'] })
+    .refine((i) => i.kind === 'stocked' || !i.checkOnArrival, { path: ['checkOnArrival'] })
+    .refine((i) => i.kind === 'stocked' || !i.trackSerial, { path: ['trackSerial'] })
     .refine((i) => new Set([i.unitId, ...i.packs.map((p) => p.unitId)]).size === i.packs.length + 1, {
       path: ['packs'],
     });

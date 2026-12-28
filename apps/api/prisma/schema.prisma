@@ -142,6 +142,11 @@ model Tenant {
   supplierCreditLine      SupplierCreditLine[]
   selfInvoice             SelfInvoice[]
   selfInvoiceLine         SelfInvoiceLine[]
+  agreement Agreement[]
+  agreementLine AgreementLine[]
+  qualityCheck QualityCheck[]
+  qualityEntry QualityEntry[]
+  serialEvent SerialEvent[]
 
   @@map("tenant")
   freightCharges FreightCharge[]
@@ -452,6 +457,7 @@ model Warehouse {
   employee_warehouse            Employee[]            @relation("employee_warehouse_id")
   purchaseRequisition_warehouse PurchaseRequisition[] @relation("purchase_requisition_warehouse_id")
   rfq_warehouse                 Rfq[]                 @relation("rfq_warehouse_id")
+  qualityCheck_warehouse QualityCheck[] @relation("quality_check_warehouse_id")
 
   @@unique([tenantId, id])
   @@unique([tenantId, jobWorkerId])
@@ -486,6 +492,7 @@ model Unit {
   productionOrder_unit         ProductionOrder[]         @relation("production_order_unit_id")
   purchaseRequisitionLine_unit PurchaseRequisitionLine[] @relation("purchase_requisition_line_unit_id")
   rfqLine_unit                 RfqLine[]                 @relation("rfq_line_unit_id")
+  agreementLine_unit AgreementLine[] @relation("agreement_line_unit_id")
 
   @@unique([tenantId, id])
   @@unique([tenantId, code])
@@ -525,6 +532,9 @@ model Item {
   rowVersion  Int      @default(1) @map("row_version")
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   createdBy   String   @map("created_by") @db.Uuid
+  checkOnArrival Boolean @default(false) @map("check_on_arrival")
+  trackSerial    Boolean @default(false) @map("track_serial")
+  warrantyMonths Int?    @map("warranty_months")
 
   tenant                       Tenant                    @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   group                        ItemGroup?                @relation(fields: [tenantId, groupId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
@@ -564,6 +574,9 @@ model Item {
   purchaseRequisitionLine_item PurchaseRequisitionLine[] @relation("purchase_requisition_line_item_id")
   rfqLine_item                 RfqLine[]                 @relation("rfq_line_item_id")
   freightChargeLine_item FreightChargeLine[] @relation("freight_charge_line_item_id")
+  agreementLine_item AgreementLine[] @relation("agreement_line_item_id")
+  qualityCheck_item QualityCheck[] @relation("quality_check_item_id")
+  serialEvent_item SerialEvent[] @relation("serial_event_item_id")
 
   @@unique([tenantId, id])
   @@unique([tenantId, sku])
@@ -738,6 +751,7 @@ model Party {
   supplierCredit_party   SupplierCredit[]   @relation("supplier_credit_party_id")
   selfInvoice_party      SelfInvoice[]      @relation("self_invoice_party_id")
   claim_party Claim[] @relation("claim_party_id")
+  agreement_party Agreement[] @relation("agreement_party_id")
 
   @@unique([tenantId, id])
   @@index([tenantId, salespersonId], map: "party_salesperson_idx")
@@ -1202,6 +1216,7 @@ model Batch {
   pickLine_batch            PickLine[]            @relation("pick_line_batch_id")
   productionEntryLine_batch ProductionEntryLine[] @relation("production_entry_line_batch_id")
   jobWorkChallanLine_batch  JobWorkChallanLine[]  @relation("job_work_challan_line_batch_id")
+  qualityCheck_batch QualityCheck[] @relation("quality_check_batch_id")
 
   @@unique([tenantId, id])
   @@unique([tenantId, itemId, batchNumber])
@@ -1233,6 +1248,8 @@ model StockMovement {
   journal                Journal?        @relation("stock_movement_journal_id", fields: [tenantId, journalId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
   reverses               StockMovement?  @relation("stock_movement_reverses_id", fields: [tenantId, reversesId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
   stockMovement_reverses StockMovement[] @relation("stock_movement_reverses_id")
+  qualityCheck_movement QualityCheck[] @relation("quality_check_movement_id")
+  qualityEntry_movement QualityEntry[] @relation("quality_entry_movement_id")
 
   @@unique([tenantId, id])
   @@unique([tenantId, reversesId])
@@ -1458,6 +1475,8 @@ model PurchaseOrder {
   createdBy       String    @map("created_by") @db.Uuid
   supplierQuoteId String?   @map("supplier_quote_id") @db.Uuid
   choiceReason    String?   @map("choice_reason")
+  agreementId String? @map("agreement_id") @db.Uuid
+  salesOrderId String? @map("sales_order_id") @db.Uuid
 
   tenant                  Tenant              @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   party                   Party               @relation("purchase_order_party_id", fields: [tenantId, partyId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
@@ -1465,6 +1484,8 @@ model PurchaseOrder {
   purchaseOrderLine_order PurchaseOrderLine[] @relation("purchase_order_line_order_id")
   goodsReceipt_order      GoodsReceipt[]      @relation("goods_receipt_order_id")
   supplierQuote           SupplierQuote?      @relation("purchase_order_supplier_quote_id", fields: [tenantId, supplierQuoteId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  agreement Agreement? @relation("purchase_order_agreement_id", fields: [tenantId, agreementId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict, map: "purchase_order_agreement_fkey")
+  salesOrder SalesOrder? @relation("purchase_order_sales_order_id", fields: [tenantId, salesOrderId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict, map: "purchase_order_sales_order_fkey")
 
   @@unique([tenantId, id])
   @@index([tenantId, partyId], map: "purchase_order_party_idx")
@@ -1484,12 +1505,14 @@ model PurchaseOrderLine {
   price        Decimal @db.Decimal(18, 4)
   discount     Decimal @default(0) @db.Decimal(7, 4)
   amount       Decimal @db.Decimal(18, 2)
+  salesOrderLineId String? @map("sales_order_line_id") @db.Uuid
 
   tenant                     Tenant             @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   order                      PurchaseOrder      @relation("purchase_order_line_order_id", fields: [tenantId, orderId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
   item                       Item               @relation("purchase_order_line_item_id", fields: [tenantId, itemId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
   unit                       Unit               @relation("purchase_order_line_unit_id", fields: [tenantId, unitId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
   goodsReceiptLine_orderLine GoodsReceiptLine[] @relation("goods_receipt_line_order_line_id")
+  salesOrderLine SalesOrderLine? @relation("purchase_order_line_sales_line_id", fields: [tenantId, salesOrderLineId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict, map: "purchase_order_line_sales_line_fkey")
 
   @@unique([tenantId, id])
   @@unique([tenantId, orderId, lineNo])
@@ -1510,6 +1533,7 @@ model GoodsReceipt {
   isCancelled Boolean  @default(false) @map("is_cancelled")
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   createdBy   String   @map("created_by") @db.Uuid
+  isDirect    Boolean  @default(false) @map("is_direct")
 
   tenant                   Tenant             @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   party                    Party              @relation("goods_receipt_party_id", fields: [tenantId, partyId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
@@ -1764,6 +1788,7 @@ model SalesOrder {
   isCancelled   Boolean   @default(false) @map("is_cancelled")
   createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   createdBy     String    @map("created_by") @db.Uuid
+  agreementId String? @map("agreement_id") @db.Uuid
 
   tenant               Tenant           @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   quotation            SalesOrder?      @relation("sales_order_quotation_id", fields: [tenantId, quotationId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
@@ -1775,6 +1800,8 @@ model SalesOrder {
   salesInvoice_order   SalesInvoice[]   @relation("sales_invoice_order_id")
   salesperson          Salesperson?     @relation("sales_order_salesperson_id", fields: [tenantId, salespersonId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
   package_order        Package[]        @relation("package_order_id")
+  agreement Agreement? @relation("sales_order_agreement_id", fields: [tenantId, agreementId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict, map: "sales_order_agreement_fkey")
+  purchaseOrder_salesOrder PurchaseOrder[] @relation("purchase_order_sales_order_id")
 
   @@unique([tenantId, id])
   @@index([tenantId, salespersonId], map: "sales_order_salesperson_idx")
@@ -1803,6 +1830,7 @@ model SalesOrderLine {
   deliveryLine_orderLine     DeliveryLine[]     @relation("delivery_line_order_line_id")
   salesInvoiceLine_orderLine SalesInvoiceLine[] @relation("sales_invoice_line_order_line_id")
   pickLine_orderLine         PickLine[]         @relation("pick_line_order_line_id")
+  purchaseOrderLine_salesLine PurchaseOrderLine[] @relation("purchase_order_line_sales_line_id")
 
   @@unique([tenantId, id])
   @@unique([tenantId, orderId, lineNo])
@@ -3727,4 +3755,125 @@ model DispatchInvoice {
   @@unique([tenantId, dispatchId, invoiceId], map: "dispatch_invoice_once_key")
   @@index([tenantId, invoiceId], map: "dispatch_invoice_invoice_idx")
   @@map("dispatch_invoice")
+}
+
+model Agreement {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  tenantId      String   @map("tenant_id") @db.Uuid
+  side          String
+  partyId       String   @map("party_id") @db.Uuid
+  agreementDate DateTime @map("agreement_date") @db.Date
+  validFrom     DateTime @map("valid_from") @db.Date
+  validTo       DateTime @map("valid_to") @db.Date
+  reference     String?
+  notes         String?
+  total         Decimal  @db.Decimal(18, 2)
+  isClosed      Boolean  @default(false) @map("is_closed")
+  isCancelled   Boolean  @default(false) @map("is_cancelled")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy     String   @map("created_by") @db.Uuid
+
+  tenant                  Tenant          @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  party                   Party           @relation("agreement_party_id", fields: [tenantId, partyId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  lines                   AgreementLine[] @relation("agreement_line_agreement_id")
+  salesOrder_agreement    SalesOrder[]    @relation("sales_order_agreement_id")
+  purchaseOrder_agreement PurchaseOrder[] @relation("purchase_order_agreement_id")
+
+  @@unique([tenantId, id])
+  @@index([tenantId, partyId], map: "agreement_party_idx")
+  @@map("agreement")
+}
+
+model AgreementLine {
+  id           String  @id @default(uuid(7)) @db.Uuid
+  tenantId     String  @map("tenant_id") @db.Uuid
+  agreementId  String  @map("agreement_id") @db.Uuid
+  lineNo       Int     @map("line_no")
+  itemId       String  @map("item_id") @db.Uuid
+  unitId       String  @map("unit_id") @db.Uuid
+  unitQuantity Decimal @map("unit_quantity") @db.Decimal(18, 3)
+  quantity     Decimal @db.Decimal(18, 3)
+  price        Decimal @db.Decimal(18, 4)
+  discount     Decimal @default(0) @db.Decimal(7, 4)
+  amount       Decimal @db.Decimal(18, 2)
+
+  tenant    Tenant    @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  agreement Agreement @relation("agreement_line_agreement_id", fields: [tenantId, agreementId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  item      Item      @relation("agreement_line_item_id", fields: [tenantId, itemId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  unit      Unit      @relation("agreement_line_unit_id", fields: [tenantId, unitId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, agreementId, itemId], map: "agreement_line_item_key")
+  @@map("agreement_line")
+}
+
+model QualityCheck {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  tenantId    String   @map("tenant_id") @db.Uuid
+  sourceType  String   @map("source_type")
+  sourceId    String   @map("source_id") @db.Uuid
+  movementId  String   @map("movement_id") @db.Uuid
+  itemId      String   @map("item_id") @db.Uuid
+  warehouseId String   @map("warehouse_id") @db.Uuid
+  batchId     String?  @map("batch_id") @db.Uuid
+  arrivalDate DateTime @map("arrival_date") @db.Date
+  quantity    Decimal  @db.Decimal(18, 3)
+  pending     Decimal  @db.Decimal(18, 3)
+  rejected    Decimal  @default(0) @db.Decimal(18, 3)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy   String   @map("created_by") @db.Uuid
+
+  tenant    Tenant         @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  movement  StockMovement  @relation("quality_check_movement_id", fields: [tenantId, movementId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  item      Item           @relation("quality_check_item_id", fields: [tenantId, itemId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  warehouse Warehouse      @relation("quality_check_warehouse_id", fields: [tenantId, warehouseId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  batch     Batch?         @relation("quality_check_batch_id", fields: [tenantId, batchId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  entries   QualityEntry[] @relation("quality_entry_check_id")
+
+  @@unique([tenantId, id])
+  @@index([tenantId, movementId], map: "quality_check_movement_idx")
+  @@map("quality_check")
+}
+
+model QualityEntry {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  tenantId       String   @map("tenant_id") @db.Uuid
+  checkId        String   @map("check_id") @db.Uuid
+  kind           String
+  pendingChange  Decimal  @map("pending_change") @db.Decimal(18, 3)
+  rejectedChange Decimal  @map("rejected_change") @db.Decimal(18, 3)
+  movementId     String?  @map("movement_id") @db.Uuid
+  note           String?
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy      String   @map("created_by") @db.Uuid
+
+  tenant   Tenant         @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  check    QualityCheck   @relation("quality_entry_check_id", fields: [tenantId, checkId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  movement StockMovement? @relation("quality_entry_movement_id", fields: [tenantId, movementId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, id])
+  @@index([tenantId, checkId], map: "quality_entry_check_idx")
+  @@map("quality_entry")
+}
+
+model SerialEvent {
+  id            String    @id @default(uuid(7)) @db.Uuid
+  tenantId      String    @map("tenant_id") @db.Uuid
+  itemId        String    @map("item_id") @db.Uuid
+  serial        String
+  recordType    String    @map("record_type")
+  recordId      String?   @map("record_id") @db.Uuid
+  eventDate     DateTime  @map("event_date") @db.Date
+  happenedAt    DateTime  @map("happened_at") @db.Timestamptz(3)
+  warrantyUntil DateTime? @map("warranty_until") @db.Date
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy     String    @map("created_by") @db.Uuid
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  item   Item   @relation("serial_event_item_id", fields: [tenantId, itemId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, id])
+  @@index([tenantId, serial], map: "serial_event_serial_idx")
+  @@index([tenantId, itemId, serial], map: "serial_event_item_idx")
+  @@map("serial_event")
 }

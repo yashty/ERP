@@ -1,5 +1,6 @@
 'use client';
 import { Files } from './files.tsx';
+import { Serials } from './serials.tsx';
 import { cancelSchema, type DocumentRow, type DocumentState, type Permission, todayInIndia } from '@erp/shared';
 import { useTranslations } from 'next-intl';
 import { type FormEvent, type ReactNode, Suspense, useState } from 'react';
@@ -169,6 +170,7 @@ export function DocumentDialog<T extends Head>(props: {
           </div>
           {props.children(data, reload)}
           {data.notes ? <p>{data.notes}</p> : null}
+          <Serials document={props.path} />
           <Files document={props.path} />
           <p className="small muted">{t('journals.by', { name: data.createdBy })}</p>
         </div>

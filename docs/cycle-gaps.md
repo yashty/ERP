@@ -13,12 +13,12 @@ without goods, and claims. Numbers 1 to 6 would have been met in the first weeks
 
 | Cycle | Main path | Missing beside it |
 |---|---|---|
-| Buying to paying | Complete | 17, and what is still open below |
-| Selling to collecting | Complete | 18, 20 |
-| Stock and warehouse | Complete | 17, 19 |
+| Buying to paying | Complete | What is still open below |
+| Selling to collecting | Complete | 20 |
+| Stock and warehouse | Complete | What is still open below |
 | Books and closing | Complete for a trader | 20, 21, 22, 23 |
 | GST | Built. Waits for rules a CA has signed, and a real e-invoice provider | Interest on credit given back |
-| Making goods, job work | Complete for simple recipes | 17 |
+| Making goods, job work | Complete for simple recipes | A quality check of goods made |
 | Staff and salaries | Attendance to payment. Waits for rates a CA has signed | Hiring, leave requests, claims for expenses |
 
 ## Built: numbers 1 to 6
@@ -52,13 +52,20 @@ See [ADR 37](adr/0037-beside-the-main-path.md). Server tests cover all of them. 
 | 15 | GST credit after 180 days | Offered on *GST credit*, and claimed again after payment | The CA's word on T19. Interest |
 | 25 | E-invoice number for self-invoices | Typed in from the portal | Sending it to the portal |
 
+## Built later: numbers 17 to 19
+
+Server tests cover all of them, and one browser test goes through each once. **The screens for returns with serial numbers, opening numbers, a purchase agreement and batch goods sent straight were not tried.**
+
+| # | Was missing | Now | Still open |
+|---|---|---|---|
+| 17 | Checking quality on arrival | An item is marked, and its goods are held until passed: see [ADR 39](adr/0039-quality-check-on-arrival.md) | Test values, checks in production |
+| 18 | Long agreements, and goods sent straight from supplier to customer | *Agreements* that orders draw from, and *Buy from a supplier* on a customer's order: see [ADR 38](adr/0038-long-agreements.md) and [ADR 40](adr/0040-direct-shipping.md) | The CA's word on goods billed to one and sent to another |
+| 19 | Serial numbers and warranty | Entered on the document, with a page to look a piece up: see [ADR 41](adr/0041-serial-numbers.md) | They are not demanded before posting |
+
 ## Later, or when a customer asks
 
 | # | Missing | Who needs it |
 |---|---|---|
-| 17 | Checking quality on arrival, with goods kept apart until they pass. A separate warehouse can stand in | Food, medicine, makers of goods |
-| 18 | Long agreements with prices and quantities, drawn on by orders. Goods sent straight from supplier to customer | Few traders |
-| 19 | Serial numbers and warranty | Electronics, machines. **For them it belongs at the top** |
 | 20 | Interest on late payment, entries that repeat every month | Some |
 | 21 | Fixed assets with depreciation. Today a journal by the CA | All, but once a year |
 | 22 | Cost centres, budgets, profit by branch | Larger companies |

@@ -1,4 +1,6 @@
 import {
+  agreementSchema,
+  createAgreementSchema,
   billPhotoListSchema,
   claimDetailSchema,
   claimEntrySchema,
@@ -62,11 +64,13 @@ import { companyRoute, publicRoute, downloadSchema, type RouteInfo } from '../..
 import { printQuerySchema } from '../../kernel/print-words.ts';
 import { createShareLink } from '../../kernel/share-links.ts';
 import { loadPermissions } from '../identity/index.ts';
+import { cancelAgreement, closeAgreement, createAgreement, getAgreement, listAgreements } from '../masters/index.ts';
 import { billCommand, cancelBill, cancelReturn, createReturn, getBill, getReturn, listBills, listReturns, listUnbilledWork } from './bills.ts';
 import {
   cancelOrder,
   cancelReceipt,
   closeOrder,
+  drawnByPurchases,
   createReceipt,
   getOrder,
   getReceipt,
@@ -272,6 +276,53 @@ export const procurementRoutes: RouteInfo[] = [
     permission: 'stock.view',
     response: lowInWarehouseSchema,
     handler: (ctx) => lowInWarehouses(ctx),
+  }),
+  // Long agreements --------------------------------------------------------------------------
+  companyRoute(loadPermissions, {
+    method: 'get',
+    path: `${C}/purchase-agreements`,
+    summary: 'Long agreements with prices and quantities',
+    permission: 'purchase_orders.view',
+    query: documentQuerySchema,
+    response: documentPageSchema,
+    handler: ({ query, ...ctx }) => listAgreements(ctx, 'purchase', query, ctx.permissions.has('costs.view')),
+  }),
+  companyRoute(loadPermissions, {
+    method: 'post',
+    path: `${C}/purchase-agreements`,
+    summary: 'Save a long agreement',
+    permission: 'purchase_orders.post',
+    body: createAgreementSchema,
+    response: createdSchema,
+    status: 201,
+    handler: ({ body, ...ctx }) => createAgreement(ctx, 'purchase', body),
+  }),
+  companyRoute(loadPermissions, {
+    method: 'get',
+    path: `${C}/purchase-agreements/{agreementId}`,
+    summary: 'One agreement with what is left of it',
+    permission: 'purchase_orders.view',
+    params: z.object({ agreementId: z.uuid() }),
+    response: agreementSchema,
+    handler: ({ params, ...ctx }) => getAgreement(ctx, 'purchase', params.agreementId, drawnByPurchases, ctx.permissions.has('costs.view')),
+  }),
+  companyRoute(loadPermissions, {
+    method: 'post',
+    path: `${C}/purchase-agreements/{agreementId}/close`,
+    summary: 'Draw nothing more from the agreement',
+    permission: 'purchase_orders.post',
+    params: z.object({ agreementId: z.uuid() }),
+    response: z.object({ ok: z.literal(true) }),
+    handler: async ({ params, ...ctx }) => { await closeAgreement(ctx, 'purchase', params.agreementId); return { ok: true as const }; },
+  }),
+  companyRoute(loadPermissions, {
+    method: 'post',
+    path: `${C}/purchase-agreements/{agreementId}/cancel`,
+    summary: 'Cancel an agreement nothing was drawn from',
+    permission: 'purchase_orders.post',
+    params: z.object({ agreementId: z.uuid() }),
+    response: z.object({ ok: z.literal(true) }),
+    handler: async ({ params, ...ctx }) => { await cancelAgreement(ctx, 'purchase', params.agreementId); return { ok: true as const }; },
   }),
   companyRoute(loadPermissions, {
     method: 'get',

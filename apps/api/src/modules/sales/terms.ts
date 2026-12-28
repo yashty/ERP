@@ -125,7 +125,8 @@ export async function salePrice(
 /** In stock less what is promised, in each item's own unit. */
 export async function stockFree(ctx: Pick<Ctx, 'tx' | 'tenantId'>, itemIds: string[], warehouseId: string | null): Promise<Map<string, string>> {
   const rows = await ctx.tx.$queryRaw<{ id: string; there: string }[]>`
-    SELECT p.item_id AS id, sum(p.quantity)::text AS there FROM stock_position p
+    SELECT p.item_id AS id, sum(p.quantity - held_for_check(p.tenant_id, p.item_id, p.warehouse_id, p.batch_id))::text AS there
+    FROM stock_position p
     JOIN warehouse w ON w.tenant_id = p.tenant_id AND w.id = p.warehouse_id AND NOT w.is_transit
     WHERE p.tenant_id = ${ctx.tenantId}::uuid AND p.item_id = ANY (${itemIds}::uuid[])
       AND (${warehouseId}::uuid IS NULL OR p.warehouse_id = ${warehouseId}::uuid)
