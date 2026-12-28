@@ -14,15 +14,60 @@ export function useReturnTo(): string {
 
 export const useAppLocale = () => useLocale() as Locale;
 
-export function AuthPage({ title, children }: { title: string; children: ReactNode }) {
+const POINTS = ['pointBills', 'pointStock', 'pointReports'] as const;
+
+/** The form card. It sizes every control inside, so each screen need not. */
+export const authCard = [
+  'grid gap-4 rounded-xl border border-line bg-white p-5 shadow-sm sm:p-7 *:min-w-0',
+  '[&_input:not([type=checkbox])]:min-h-12 [&_input:not([type=checkbox])]:rounded-lg',
+  '[&_button]:min-h-12 [&_button]:rounded-lg [&_button]:font-semibold',
+].join(' ');
+
+export const authField = 'grid gap-1.5 font-semibold *:w-full *:font-normal';
+
+/** The mark from app/icon.svg, turned round for a dark background. */
+function Mark() {
   return (
-    <main id="main" className="max-w-[520px] pt-[12vh]">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1>{title}</h1>
-        <LanguagePicker />
+    <svg viewBox="0 0 32 32" className="size-10 shrink-0" aria-hidden="true">
+      <rect width="32" height="32" rx="6" className="fill-white" />
+      <path d="M9 8h14v3H12v4h9v3h-9v4h11v3H9z" className="fill-accent" />
+    </svg>
+  );
+}
+
+export function AuthPage({ title, children }: { title: string; children: ReactNode }) {
+  const t = useTranslations();
+  return (
+    <div className="grid min-h-dvh grid-rows-[auto_1fr] lg:grid-cols-[5fr_7fr] lg:grid-rows-1">
+      <div className="grid content-between gap-6 bg-accent px-5 py-6 text-white lg:p-12">
+        <div className="flex items-center gap-3">
+          <Mark />
+          <span className="text-xl font-bold">{t('app.name')}</span>
+        </div>
+        <div className="grid gap-6">
+          <p className="text-balance text-lg font-semibold lg:text-4xl lg:leading-tight">{t('app.tagline')}</p>
+          <ul className="m-0 hidden list-none gap-3 p-0 lg:grid">
+            {POINTS.map((point) => (
+              <li key={point} className="flex items-center gap-3">
+                <span aria-hidden="true">✓</span>
+                {t(`auth.${point}`)}
+              </li>
+            ))}
+          </ul>
+        </div>
+        {/* Holds the tagline in the middle of the tall panel. */}
+        <div className="hidden lg:block" />
       </div>
-      {children}
-    </main>
+      <main id="main" className="m-0 flex w-full max-w-none flex-col gap-0 px-5 pt-4 pb-10 lg:px-12 lg:pt-6">
+        <div className="flex justify-end">
+          <LanguagePicker />
+        </div>
+        <div className="m-auto grid w-full max-w-[420px] gap-5 pt-6 *:min-w-0">
+          <h1 className="text-balance text-[1.75rem]">{title}</h1>
+          {children}
+        </div>
+      </main>
+    </div>
   );
 }
 
@@ -42,7 +87,7 @@ export function PasswordField(props: {
   const [visible, setVisible] = useState(false);
   return (
     <div className="grid gap-1.5 *:min-w-0">
-      <label className="grid gap-1 font-semibold *:w-full *:font-normal">
+      <label className={authField}>
         {props.label}
         <input
           type={visible ? 'text' : 'password'}

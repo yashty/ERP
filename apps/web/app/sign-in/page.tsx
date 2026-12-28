@@ -1,7 +1,7 @@
 'use client';
 import { useTranslations } from 'next-intl';
 import { type FormEvent, Suspense, useState } from 'react';
-import { AuthLink, AuthPage, PasswordField, useReturnTo } from '../../components/auth.tsx';
+import { AuthLink, AuthPage, authCard, authField, PasswordField, useReturnTo } from '../../components/auth.tsx';
 import { ErrorNote } from '../../components/ui.tsx';
 import { useChange } from '../../lib/hooks.ts';
 
@@ -29,8 +29,8 @@ function SignIn() {
   if (error?.code === 'code_required' && !asksCode) setAsksCode(true);
   return (
     <AuthPage title={t('app.signIn')}>
-      <form className="grid gap-4 rounded-lg border border-line bg-white p-5 *:min-w-0" onSubmit={(event) => void submit(event)}>
-        <label className="grid gap-1 font-semibold *:w-full *:font-normal">
+      <form className={authCard} onSubmit={(event) => void submit(event)}>
+        <label className={authField}>
           {t('users.email')}
           <input
             type="email"
@@ -48,7 +48,7 @@ function SignIn() {
           onChange={setPassword}
         />
         {asksCode ? (
-          <label className="grid gap-1 font-semibold *:w-full *:font-normal">
+          <label className={authField}>
             {t('auth.code')}
             <input
               required

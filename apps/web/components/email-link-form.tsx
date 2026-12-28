@@ -4,7 +4,7 @@ import { useTranslations } from 'next-intl';
 import { type FormEvent, useState } from 'react';
 import { useChange } from '../lib/hooks.ts';
 import { INVITATION } from '../lib/invitation.ts';
-import { AuthLink, AuthPage, useAppLocale, useReturnTo } from './auth.tsx';
+import { AuthLink, AuthPage, authCard, authField, useAppLocale, useReturnTo } from './auth.tsx';
 import { Done, ErrorNote } from './ui.tsx';
 
 /** Sign-up and "forgot password" both end with a link in an email. */
@@ -28,9 +28,9 @@ export function EmailLinkForm({ kind }: { kind: 'sign-up' | 'forgot-password' })
     <AuthPage title={signUp ? t('app.signUp') : t('auth.forgotTitle')}>
       <Done>{sentTo ? t('auth.sent', { email: sentTo }) : undefined}</Done>
       {sentTo ? null : (
-        <form className="panel stack" onSubmit={(event) => void submit(event)}>
+        <form className={authCard} onSubmit={(event) => void submit(event)}>
           {signUp ? (
-            <label className="field">
+            <label className={authField}>
               {t('auth.yourName')}
               <input
                 required
@@ -43,7 +43,7 @@ export function EmailLinkForm({ kind }: { kind: 'sign-up' | 'forgot-password' })
               />
             </label>
           ) : null}
-          <label className="field">
+          <label className={authField}>
             {t('users.email')}
             <input
               type="email"
@@ -55,7 +55,7 @@ export function EmailLinkForm({ kind }: { kind: 'sign-up' | 'forgot-password' })
             />
           </label>
           {signUp ? (
-            <label className="check">
+            <label className="flex min-h-9 items-start gap-2.5 [&>input]:shrink-0">
               <input type="checkbox" required checked={agreed} onChange={(event) => setAgreed(event.target.checked)} />
               <span>
                 {t.rich('privacy.agree', {
@@ -74,7 +74,7 @@ export function EmailLinkForm({ kind }: { kind: 'sign-up' | 'forgot-password' })
           </button>
         </form>
       )}
-      <div>
+      <div className="text-center">
         <AuthLink to="sign-in">{t('auth.haveAccount')}</AuthLink>
       </div>
     </AuthPage>

@@ -169,6 +169,9 @@
     "serial_wrong": "A number does not fit what happened to the piece: for example it is not in stock, or is already there."
   },
   "auth": {
+    "pointBills": "GST bills for what you sell",
+    "pointStock": "Stock across your warehouses",
+    "pointReports": "Profit and loss and balance sheet",
     "password": "Password",
     "newPassword": "New password",
     "show": "Show password",
