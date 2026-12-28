@@ -77,7 +77,7 @@ Compared with TallyPrime, BUSY, Marg and Zoho Books (small distributors), and ER
 | Bank feeds and payments | TallyPrime connects to some banks; here a statement is uploaded |
 | Own logo and invoice layouts | Not found in the data model |
 | API keys and outgoing webhooks | There is an OpenAPI description, but only a browser session can call it |
-| Cash-flow report, fixed assets, serial numbers | See [cycle gaps](cycle-gaps.md) and [market gaps](market-gaps.md) |
+| Cash-flow report, fixed assets | See [cycle gaps](cycle-gaps.md) and [market gaps](market-gaps.md) |
 | Exports, SEZ paperwork, other currencies | Left out on purpose |
 
 Accessibility has no automated check. Add one before selling to larger buyers.

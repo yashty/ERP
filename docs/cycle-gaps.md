@@ -54,7 +54,7 @@ See [ADR 37](adr/0037-beside-the-main-path.md). Server tests cover all of them. 
 
 ## Built later: numbers 17 to 19
 
-Server tests cover all of them. **Their screens were not tried in a browser**, and no browser test was added.
+Server tests cover all of them, and one browser test goes through each once. **The screens for returns with serial numbers, opening numbers, a purchase agreement and batch goods sent straight were not tried.**
 
 | # | Was missing | Now | Still open |
 |---|---|---|---|
