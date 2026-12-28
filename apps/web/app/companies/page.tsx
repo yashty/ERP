@@ -12,9 +12,13 @@ import { useChange } from '../../lib/hooks.ts';
 export default function CompaniesPage() {
   return (
     <SessionGate>
-      <header className="top row between">
-        <strong>ERP</strong>
-        <Account />
+      <header className="top">
+        <div className="top-row">
+          <strong>ERP</strong>
+          <div className="tools">
+            <Account />
+          </div>
+        </div>
       </header>
       <Companies />
     </SessionGate>

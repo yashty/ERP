@@ -154,7 +154,10 @@ test('import items from Excel on a phone: match columns, fix a row, finish, and 
   test.setTimeout(180_000);
   const base = page.url().replace(/\/items.*/, '');
   for (const language of ['en', 'hi']) {
+    // The menu button's name changes with the language, so find it by what it opens.
+    await page.locator('button[popovertarget]').click();
     await page.locator('select').filter({ hasText: 'हिन्दी' }).selectOption(language);
+    await page.keyboard.press('Escape');
     await expect(page.locator('html')).toHaveAttribute('lang', language);
     for (const name of PAGES) {
       await page.goto(`${base}/${name}`);

@@ -60,11 +60,26 @@
   .muted { color: var(--muted); }
   .small { font-size: 0.875rem; }
 
-  .top { background: #fff; border-bottom: 1px solid var(--line); padding: 10px 20px; }
+  .top { background: #fff; border-bottom: 1px solid var(--line); padding: 0 16px; }
+  .top .top-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-height: 60px; }
+  .top .brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .top .brand strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .top .search { margin-inline: auto; }
+  .top .tools { display: flex; align-items: center; gap: 4px; margin-left: auto; }
+  .icon-link { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 8px; color: var(--muted); }
+  .icon-link:hover { background: var(--hover); color: var(--ink); }
+  .top .tools > div > button.avatar { width: 40px; min-height: 40px; height: 40px; padding: 0; border: 0; border-radius: 999px; background: var(--chosen); color: var(--accent-dark); font-weight: 700; font-size: 0.875rem; }
+  .menu { position: fixed; inset: 56px 12px auto auto; margin: 0; width: min(260px, calc(100vw - 24px)); padding: 8px; background: #fff; color: var(--ink); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 12px 32px rgb(20 28 38 / 0.14); }
+  .menu:popover-open { display: grid; gap: 4px; }
+  .menu > a, .menu > span { padding: 8px 10px; font-weight: 600; overflow-wrap: anywhere; }
+  .menu > a { border-radius: 8px; color: var(--ink); text-decoration: none; }
+  .menu > a:hover { background: var(--hover); }
+  .menu > button { justify-content: flex-start; padding-inline: 10px; }
   .top nav { display: flex; gap: 4px; overflow-x: auto; }
-  .top nav a { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; margin-top: 6px; border-radius: 8px; color: var(--muted); text-decoration: none; white-space: nowrap; }
-  .top nav a:hover { background: var(--hover); color: var(--ink); }
-  .top nav a[aria-current] { background: var(--chosen); color: var(--accent-dark); font-weight: 600; }
+  .top nav a { display: inline-flex; align-items: center; gap: 6px; padding: 10px 12px; border-bottom: 2px solid transparent; color: var(--muted); text-decoration: none; white-space: nowrap; }
+  .top nav a:hover { color: var(--ink); }
+  .top nav a[aria-current] { border-color: var(--accent); color: var(--ink); font-weight: 600; }
+  .top nav a:focus-visible { outline-offset: -3px; }
   main { display: grid; gap: 24px; align-content: start; padding: 28px 20px 64px; max-width: 1120px; margin: 0 auto; }
   main.narrow { max-width: 520px; padding-top: 12vh; }
 
@@ -249,11 +264,8 @@
   .lines { margin: 0; }
   .lines dd { margin: 0; }
 
-  /* On a phone the bell, language, name and sign out share one line. */
   @media (max-width: 640px) {
-    .top .tools { width: 100%; justify-content: flex-end; flex-wrap: nowrap; gap: 8px; }
-    .top .account { flex-wrap: nowrap; gap: 8px; min-width: 0; }
-    .top .account > a { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .top .account > button { padding-inline: 10px; white-space: nowrap; }
+    .top .brand { flex: 1; }
+    .top .search { padding-bottom: 4px; }
   }
 }

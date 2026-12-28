@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 import { codeAt, stepAt } from '../apps/api/src/kernel/totp.ts';
-import { failOnBrowserErrors, newCompany, PASSWORD } from './helpers.ts';
+import { failOnBrowserErrors, newCompany, PASSWORD, openMenu } from './helpers.ts';
 import { Inbox } from './inbox.ts';
 
 const inbox = new Inbox();
@@ -49,6 +49,7 @@ test('two-step login, and letting support look', async ({ page: start, browser }
   await expect(look.getByRole('button', { name: 'Sign in' })).toBeVisible();
 
   // Two-step login.
+  await openMenu(page);
   await page.getByRole('link', { name: 'Meena Gupta' }).click();
   const address = /meena-\S+/.exec(await page.getByText(/^meena-/).innerText())?.[0] ?? '';
   await page.locator('section').getByLabel('Your password').fill(PASSWORD);
@@ -60,6 +61,7 @@ test('two-step login, and letting support look', async ({ page: start, browser }
   const recovery = await page.getByRole('listitem').first().innerText();
   await page.getByRole('button', { name: 'I have saved them' }).click();
   await expect(page.getByText('8 recovery codes are left.')).toBeVisible();
+  await openMenu(page);
   await page.getByRole('button', { name: 'Sign out' }).click();
   await page.waitForURL(/\/$|sign-in/);
   await page.goto('/sign-in');

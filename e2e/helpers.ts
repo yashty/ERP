@@ -22,6 +22,9 @@ export async function register(inbox: Inbox, page: Page, email: string, name: st
   return tab;
 }
 
+/** Language, the account page and sign out are behind this button. */
+export const openMenu = (page: Page) => page.getByRole('button', { name: 'Account menu' }).click();
+
 export function failOnBrowserErrors(page: Page): string[] {
   const problems: string[] = [];
   page.context().on('weberror', (error) => problems.push(error.error().message));

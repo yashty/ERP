@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { failOnBrowserErrors, newEmail, PASSWORD, register } from './helpers.ts';
+import { failOnBrowserErrors, newEmail, PASSWORD, register, openMenu } from './helpers.ts';
 import { Inbox } from './inbox.ts';
 
 const inbox = new Inbox();
@@ -58,6 +58,7 @@ test('sign up, create a company, invite a colleague, and see what each may do', 
   await expect(page.getByText(/^Ravi Kumar added role of a person \(Ravi Kumar, Accountant\)/)).toBeVisible();
   await expect(page.getByText(`Asha Kumar added invitation (${clerk})`)).toBeVisible();
 
+  await openMenu(page);
   await page.getByRole('button', { name: 'Sign out' }).click();
   await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible();
   // Signed out, a page inside the app asks for sign-in and then returns to where you were going.
@@ -72,6 +73,7 @@ test('sign up, create a company, invite a colleague, and see what each may do', 
   await expect(page.getByRole('link', { name: 'Sharma Traders' })).toBeVisible();
 
   // Forgot password.
+  await openMenu(page);
   await page.getByRole('button', { name: 'Sign out' }).click();
   await page.getByRole('link', { name: 'Sign in' }).click();
   await page.getByRole('link', { name: 'Forgot password?' }).click();
@@ -109,6 +111,7 @@ test('add a number series by keyboard, then switch to Hindi', async ({ page: sta
   await expect(page.getByText('Series saved.')).toBeVisible();
   await expect(page.getByText(/^B2C\//)).toBeVisible();
 
+  await openMenu(page);
   await page.getByLabel('Language').selectOption('hi');
   await expect(page.getByRole('heading', { name: 'नंबर सीरीज़' })).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('lang', 'hi');

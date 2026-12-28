@@ -1,6 +1,6 @@
 'use client';
 import type { Company, Permission } from '@erp/shared';
-import { ArrowLeftRight, BookOpen, ChartColumn, CircleCheck, Factory, House, type LucideIcon, Package, Percent, Receipt, Settings, ShoppingBag, Users } from 'lucide-react';
+import { BookOpen, ChartColumn, ChevronsUpDown, CircleCheck, Factory, House, type LucideIcon, Package, Percent, Receipt, Settings, ShoppingBag, Users } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useParams, usePathname, useRouter } from 'next/navigation';
@@ -76,16 +76,17 @@ function Shell({ children }: { children: ReactNode }) {
   return (
     <>
       <header className="top">
-        <div className="row between">
-          <div className="row">
+        <div className="top-row">
+          <div className="brand">
+            {/* The name beside it says where you are. */}
+            <img src="/icon.svg" alt="" className="size-7" />
             <strong>{company?.name}</strong>
-            <Link href="/companies" className="small inline-flex items-center gap-1">
-              <ArrowLeftRight aria-hidden className="size-3.5" />
-              {t('companies.switch')}
+            <Link href="/companies" className="icon-link" aria-label={t('companies.switch')} title={t('companies.switch')}>
+              <ChevronsUpDown aria-hidden className="size-4" />
             </Link>
           </div>
           {company ? <GlobalSearch companyId={companyId} /> : null}
-          <div className="row tools">
+          <div className="tools">
             {company ? <Bell companyId={companyId} /> : null}
             <Account />
           </div>
