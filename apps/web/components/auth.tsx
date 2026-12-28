@@ -14,46 +14,30 @@ export function useReturnTo(): string {
 
 export const useAppLocale = () => useLocale() as Locale;
 
+/** The form. It sizes every control inside, so each screen need not. */
+export const authCard = [
+  'grid gap-4 *:min-w-0',
+  '[&_input:not([type=checkbox])]:min-h-12 [&_input:not([type=checkbox])]:rounded-lg',
+  '[&_button]:min-h-12 [&_button]:rounded-lg [&_button]:font-semibold',
+].join(' ');
+
+export const authField = 'grid gap-1.5 text-[0.9375rem] font-semibold *:w-full *:text-base *:font-normal';
+
 export function AuthPage({ title, children }: { title: string; children: ReactNode }) {
+  const t = useTranslations('app');
   return (
-    <main id="main" className="narrow">
-      <div className="row between">
-        <h1>{title}</h1>
+    <div className="flex min-h-dvh flex-col bg-white px-5 py-4">
+      <div className="flex justify-end">
         <LanguagePicker />
       </div>
-      {children}
-    </main>
-  );
-}
-
-/**
- * Sign-up is the first page a new company sees, so it says what they are signing up for. On a phone the
- * form comes first and the list follows it.
- */
-export function WelcomePage({ title, children }: { title: string; children: ReactNode }) {
-  const t = useTranslations();
-  return (
-    <main id="main" className="welcome">
-      <section className="welcome-brand">
-        <p className="welcome-name">{t('app.name')}</p>
-        <p className="welcome-line">{t('app.tagline')}</p>
-      </section>
-      <div className="welcome-form">
-        <div className="row between">
-          <h1>{title}</h1>
-          <LanguagePicker />
+      <main id="main" className="m-auto flex w-full max-w-[360px] flex-col gap-6 px-0 py-8">
+        <div className="grid justify-items-center gap-4 text-center">
+          <img src="/icon.svg" alt={t('name')} className="size-12" />
+          <h1 className="text-balance">{title}</h1>
         </div>
         {children}
-      </div>
-      <ul className="welcome-points">
-        {(['gst', 'stock', 'money', 'language'] as const).map((point) => (
-          <li key={point}>
-            <strong>{t(`welcome.${point}`)}</strong>
-            <span>{t(`welcome.${point}Text`)}</span>
-          </li>
-        ))}
-      </ul>
-    </main>
+      </main>
+    </div>
   );
 }
 
@@ -72,8 +56,8 @@ export function PasswordField(props: {
   const t = useTranslations('auth');
   const [visible, setVisible] = useState(false);
   return (
-    <div className="stack tight">
-      <label className="field">
+    <div className="grid gap-1.5 *:min-w-0">
+      <label className={authField}>
         {props.label}
         <input
           type={visible ? 'text' : 'password'}
@@ -86,11 +70,11 @@ export function PasswordField(props: {
         />
       </label>
       {props.hint ? (
-        <p id="password-hint" className="small muted">
+        <p id="password-hint" className="text-[0.875rem] text-muted">
           {props.hint}
         </p>
       ) : null}
-      <label className="check">
+      <label className="flex min-h-9 items-center gap-2.5">
         <input type="checkbox" checked={visible} onChange={(event) => setVisible(event.target.checked)} />
         {t('show')}
       </label>

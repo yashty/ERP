@@ -1,5 +1,6 @@
 'use client';
 import { GST_PARTS, type SalesInvoice } from '@erp/shared';
+import { Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useState } from 'react';
@@ -22,6 +23,7 @@ export default function InvoicesPage() {
       action={
         can('invoices.create') ? (
           <Link className="button primary" href={`/c/${company.id}/invoices/new`}>
+            <Plus aria-hidden className="size-4" />
             {t('sales.addInvoice')}
           </Link>
         ) : null

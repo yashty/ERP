@@ -9,6 +9,7 @@ import {
   type RfqQuote,
   todayInIndia,
 } from '@erp/shared';
+import { X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { type FormEvent, useState } from 'react';
 import { useChange } from '../lib/hooks.ts';
@@ -18,7 +19,7 @@ import { QuoteForm } from './quote-form.tsx';
 import { type DraftItem, ItemLines, useWarehouses, WarehouseField } from './item-lines.tsx';
 import { PartyField, type Picked } from './pickers.tsx';
 import { useSavedMessage } from './purchases.tsx';
-import { Cross, Dialog, ErrorNote } from './ui.tsx';
+import { Dialog, ErrorNote } from './ui.tsx';
 
 interface FormProps {
   onClose: () => void;
@@ -115,7 +116,7 @@ export function RfqDialog({ start, onClose, onDone }: FormProps & { start?: RfqS
               aria-label={t('documents.removeLine', { name: supplier.name })}
               onClick={() => set({ suppliers: values.suppliers.filter((other) => other.id !== supplier.id) })}
             >
-              <Cross />
+              <X aria-hidden className="size-5" />
             </button>
           </div>
         ))}

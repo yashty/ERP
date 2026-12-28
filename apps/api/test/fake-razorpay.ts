@@ -49,6 +49,8 @@ export class FakeRazorpay {
         const reply = (status: number, body: unknown) => {
           res.writeHead(status, { 'Content-Type': 'application/json' }).end(JSON.stringify(body));
         };
+        // Browsers ask for this by themselves on the payment page. A refusal would count as a page error.
+        if (url.pathname === '/favicon.ico') return void res.writeHead(204).end();
         const page = /^\/pay\/(\w+)(\/done)?$/.exec(url.pathname);
         if (page?.[1]) {
           if (!page[2]) {

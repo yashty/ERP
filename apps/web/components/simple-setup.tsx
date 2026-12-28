@@ -1,5 +1,6 @@
 'use client';
 import type { Permission } from '@erp/shared';
+import { Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { type FormEvent, type ReactNode, useState } from 'react';
 import { useChange, useLoad } from '../lib/hooks.ts';
@@ -43,6 +44,7 @@ export function SimpleSetup<T extends Row, V extends object>(props: {
         <Heading>{props.title}</Heading>
         {manage ? (
           <button type="button" className="primary" onClick={() => setEditing('new')}>
+            <Plus aria-hidden className="size-4" />
             {props.addLabel}
           </button>
         ) : null}

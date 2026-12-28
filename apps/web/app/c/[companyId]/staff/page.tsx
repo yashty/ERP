@@ -1,5 +1,6 @@
 'use client';
 import type { Advance, Employee, EmployeeList, Leaving, PayrollSetting } from '@erp/shared';
+import { Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -46,6 +47,7 @@ export default function StaffPage() {
         <h1>{t('nav.staff')}</h1>
         {can('payroll.manage') && setting.data ? (
           <button type="button" className="primary" onClick={() => setAdding(true)}>
+            <Plus aria-hidden className="size-4" />
             {t('payroll.addEmployee')}
           </button>
         ) : null}

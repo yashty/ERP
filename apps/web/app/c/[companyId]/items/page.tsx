@@ -1,5 +1,6 @@
 'use client';
 import type { Item, ItemGroup } from '@erp/shared';
+import { Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Suspense, useState } from 'react';
 import { useCompany } from '../../../../components/company.tsx';
@@ -48,6 +49,7 @@ function Items() {
         action={
           can('items.manage') ? (
             <button type="button" className="primary" onClick={() => show('new')}>
+              <Plus aria-hidden className="size-4" />
               {t('items.add')}
             </button>
           ) : null

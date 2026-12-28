@@ -19,6 +19,7 @@ import {
 } from '@erp/shared';
 import { useLocale, useTranslations } from 'next-intl';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { api, type ApiError, toApiError } from '../lib/api.ts';
 import { rupees } from '../lib/format.ts';
 import { useChange, useLoad } from '../lib/hooks.ts';
@@ -40,8 +41,9 @@ export function useSalePrice(partyId: string | undefined, warehouseId: string | 
   return (item: { id: string }, key: string) => {
     const query = new URLSearchParams({ itemId: item.id, ...(partyId ? { partyId } : {}), ...(warehouseId ? { warehouseId } : {}) });
     api<SalePrice>(`${path}/sale-price?${query}`).then(
-      // Never over a price that was typed meanwhile.
-      ({ price, available }) => patch(key, (line) => ({ stock: available, price: line.price || (price ?? '') })),
+      // Never over a price that was typed meanwhile. Drawn at once: a key pressed before the next drawing
+      // would otherwise save the lines as they were, without this price.
+      ({ price, available }) => flushSync(() => patch(key, (line) => ({ stock: available, price: line.price || (price ?? '') }))),
       () => undefined, // The price can still be typed. Saving checks everything again.
     );
   };

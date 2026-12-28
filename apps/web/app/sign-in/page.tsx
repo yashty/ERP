@@ -1,7 +1,7 @@
 'use client';
 import { useTranslations } from 'next-intl';
 import { type FormEvent, Suspense, useState } from 'react';
-import { AuthLink, AuthPage, PasswordField, useReturnTo } from '../../components/auth.tsx';
+import { AuthLink, AuthPage, authCard, authField, PasswordField, useReturnTo } from '../../components/auth.tsx';
 import { ErrorNote } from '../../components/ui.tsx';
 import { useChange } from '../../lib/hooks.ts';
 
@@ -29,8 +29,8 @@ function SignIn() {
   if (error?.code === 'code_required' && !asksCode) setAsksCode(true);
   return (
     <AuthPage title={t('app.signIn')}>
-      <form className="panel stack" onSubmit={(event) => void submit(event)}>
-        <label className="field">
+      <form className={authCard} onSubmit={(event) => void submit(event)}>
+        <label className={authField}>
           {t('users.email')}
           <input
             type="email"
@@ -48,7 +48,7 @@ function SignIn() {
           onChange={setPassword}
         />
         {asksCode ? (
-          <label className="field">
+          <label className={authField}>
             {t('auth.code')}
             <input
               required
@@ -57,7 +57,7 @@ function SignIn() {
               value={code}
               onChange={(event) => setCode(event.target.value)}
             />
-            <span className="small muted">{t('auth.codeHint')}</span>
+            <span className="text-[0.875rem] text-muted">{t('auth.codeHint')}</span>
           </label>
         ) : null}
         {error?.code === 'code_required' ? null : <ErrorNote error={error} />}
@@ -65,7 +65,7 @@ function SignIn() {
           {t('app.signIn')}
         </button>
       </form>
-      <div className="row between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <AuthLink to="forgot-password">{t('auth.forgot')}</AuthLink>
         <AuthLink to="sign-up">{t('app.signUp')}</AuthLink>
       </div>

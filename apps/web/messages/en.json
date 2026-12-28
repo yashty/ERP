@@ -9,6 +9,7 @@
     "close": "Close",
     "signIn": "Sign in",
     "signUp": "Create an account",
+    "accountMenu": "Account menu",
     "signOut": "Sign out",
     "language": "Language",
     "reference": "Reference: {id}",
@@ -216,7 +217,6 @@
       "changes": "Stock changes",
       "setup": "Set-up"
     },
-    "closeMenu": "Close menu",
     "users": "Users",
     "series": "Number series",
     "audit": "Audit log",
@@ -3407,16 +3407,5 @@
     "accepted": "Accepted. Receipt {number}.",
     "registered": "Accepted. The cheque is in the register.",
     "refused": "Refused."
-  },
-  "welcome": {
-    "gst": "GST invoices",
-    "gstText": "Invoices, returns, credit notes and a summary of GST for the month.",
-    "stock": "Stock you can trust",
-    "stockText": "Warehouses, batches, expiry dates and counts.",
-    "money": "Money and accounts",
-    "moneyText": "What customers owe, what you owe, bank matching and your books.",
-    "language": "In English and Hindi",
-    "languageText": "Works on a computer and on a phone.",
-    "next": "We will email you a link to choose your password."
   }
 }

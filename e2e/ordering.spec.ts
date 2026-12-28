@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { failOnBrowserErrors, newCompany, newEmail, register } from './helpers.ts';
+import { failOnBrowserErrors, newCompany, newEmail, register, openMenu, openSection } from './helpers.ts';
 import { Inbox } from './inbox.ts';
 
 const inbox = new Inbox();
@@ -7,7 +7,7 @@ test.beforeAll(() => inbox.start());
 test.afterAll(() => inbox.stop());
 
 const go = async (page: Page, section: string, name: string) => {
-  await page.getByRole('navigation', { name: 'Menu' }).getByRole('link', { name: section, exact: true }).click();
+  await openSection(page, section);
   await page.getByRole('navigation', { name: section }).getByRole('link', { name, exact: true }).click();
   await expect(page.getByRole('heading', { level: 1, name, exact: true })).toBeVisible();
 };
@@ -29,7 +29,7 @@ test('orders from the shop: a salesman on a phone, and a customer with a link', 
 
   // A new salesman joins on a phone, and sees only that one page.
   const email = newEmail('sunil');
-  await page.getByRole('navigation', { name: 'Menu' }).getByRole('link', { name: 'Settings', exact: true }).click();
+  await openSection(page, 'Settings');
   await page.getByRole('link', { name: 'Users' }).click();
   await page.getByRole('button', { name: 'Invite a person' }).click();
   await page.getByLabel('Email').fill(email);
@@ -98,11 +98,10 @@ test('orders from the shop: a salesman on a phone, and a customer with a link', 
   await expect(sunil.getByText('Green tea 5')).toBeVisible();
   await fits(sunil);
   // The sign-out would lose it, so it asks.
-  await sunil.getByRole('button', { name: 'Menu' }).click();
+  await openMenu(sunil);
   await sunil.getByRole('button', { name: 'Sign out' }).click();
   await expect(sunil.getByText('1 order is still on this phone')).toBeVisible();
   await sunil.getByRole('button', { name: 'Stay signed in' }).click();
-  await sunil.keyboard.press('Escape');
   // Meanwhile the price goes up.
   await go(page, 'Stock', 'Items');
   await page.getByRole('button', { name: 'Green tea' }).click();
@@ -154,7 +153,7 @@ test('orders from the shop: a salesman on a phone, and a customer with a link', 
   await expect(sunil.getByText('Not sent yet')).toBeHidden();
   await sell(true);
   // Signed out, nothing is left on the phone.
-  await sunil.getByRole('button', { name: 'Menu' }).click();
+  await openMenu(sunil);
   await sunil.getByRole('button', { name: 'Sign out' }).click();
   await expect(sunil.getByRole('link', { name: 'Sign in' })).toBeVisible();
   expect(await sunil.evaluate(() => caches.keys())).toEqual([]);

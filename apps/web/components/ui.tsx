@@ -1,16 +1,8 @@
 'use client';
+import { X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { type ReactNode, useEffect, useRef } from 'react';
 import type { ApiError } from '../lib/api.ts';
-
-/** The mark on a button that closes or removes. The button names what it does. */
-export function Cross() {
-  return (
-    <svg aria-hidden width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-      <path d="M6 6l12 12M18 6L6 18" />
-    </svg>
-  );
-}
 
 /** Errors that can say what is short, and by how much. */
 const DETAILED = ['not_enough_stock', 'quantity_left', 'total_differs', 'gst_rate_missing', 'office_number_missing'] as const;
@@ -81,7 +73,7 @@ export function Dialog(props: {
       <header className="row between">
         <h2>{props.title}</h2>
         <button type="button" className="plain" onClick={props.onClose} aria-label={t('close')}>
-          <Cross />
+          <X aria-hidden className="size-5" />
         </button>
       </header>
       {props.children}

@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import ExcelJS from 'exceljs';
-import { failOnBrowserErrors, newCompany } from './helpers.ts';
+import { failOnBrowserErrors, newCompany, openSection } from './helpers.ts';
 import { Inbox } from './inbox.ts';
 
 const inbox = new Inbox();
@@ -92,7 +92,7 @@ test('add a customer and an item by keyboard, find them, and give a special pric
   await page.keyboard.press('Escape');
 
   // GST details of the company itself, then the trail of it all.
-  await page.getByRole('link', { name: 'Settings' }).click();
+  await openSection(page, 'Settings');
   await page.getByLabel('GST registration').selectOption({ label: 'Regular' });
   await page.getByLabel('GSTIN').fill('27AAPFU0939F1ZV');
   await page.getByRole('button', { name: 'Save' }).click();
@@ -114,8 +114,7 @@ test('import items from Excel on a phone: match columns, fix a row, finish, and 
     ['Shampoo', 'Barrel', 99, 3305],
     ['Brush', 'PCS', 5, ''],
   ]);
-  await page.getByRole('button', { name: 'Menu' }).click();
-  await page.getByRole('link', { name: 'Settings' }).click();
+  await openSection(page, 'Settings');
   await page.getByRole('link', { name: 'Excel import' }).click();
   await page.getByLabel('What is in the file?').selectOption({ label: 'Items' });
   await page.getByLabel('Excel file (.xlsx)').setInputFiles({
@@ -155,11 +154,12 @@ test('import items from Excel on a phone: match columns, fix a row, finish, and 
   test.setTimeout(180_000);
   const base = page.url().replace(/\/items.*/, '');
   for (const language of ['en', 'hi']) {
-    await page.locator('.menu-button').click();
+    // The menu button's name changes with the language, so find it by what it opens.
+    await page.locator('button[popovertarget]').click();
     await page.locator('select').filter({ hasText: 'हिन्दी' }).selectOption(language);
+    await page.keyboard.press('Escape');
     await expect(page.locator('html')).toHaveAttribute('lang', language);
     await expectFits(page);
-    await page.keyboard.press('Escape');
     for (const name of PAGES) {
       await page.goto(`${base}/${name}`);
       await expect(page.locator('h1')).toBeVisible();

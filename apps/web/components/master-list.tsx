@@ -1,5 +1,6 @@
 'use client';
 import { STATUS_FILTERS } from '@erp/shared';
+import { Download } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { type ReactNode, useEffect, useState } from 'react';
@@ -78,6 +79,7 @@ export function MasterList<T extends { id: string; name: string; isActive: boole
         <div className="row">
           {can('data.export') ? (
             <button type="button" onClick={() => void exportFile()}>
+              <Download aria-hidden className="size-4" />
               {t('masters.export')}
             </button>
           ) : null}

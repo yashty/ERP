@@ -11,6 +11,7 @@ import {
   type Voucher,
   type VoucherKind,
 } from '@erp/shared';
+import { Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { type FormEvent, useEffect, useState } from 'react';
 import { api, type ApiError, toApiError } from '../lib/api.ts';
@@ -42,6 +43,7 @@ export function VoucherPage({ kind }: { kind: VoucherKind }) {
         <h1>{t(TITLE[kind])}</h1>
         {mayAdd ? (
           <button type="button" className="primary" onClick={() => setAdding(true)}>
+            <Plus aria-hidden className="size-4" />
             {t(ADD[kind])}
           </button>
         ) : null}
