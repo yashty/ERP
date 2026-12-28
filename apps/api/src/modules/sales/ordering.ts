@@ -142,14 +142,14 @@ const salespersonOf = ({ tx, tenantId, actor }: Ctx) => tx.salesperson.findFirst
  * Whose customers this person may order for. Who may write any order may do it here too, which is how
  * the counter goes on when the internet is gone.
  */
-async function scopeOf(ctx: Ctx) {
+export async function scopeOf(ctx: Ctx) {
   const me = await salespersonOf(ctx);
   const all = ctx.permissions.has('sales_orders.post');
   return { me, all, mine: me || all ? { tenantId: ctx.tenantId, isCustomer: true, isActive: true, ...(all ? {} : { salespersonId: me?.id ?? null }) } : null };
 }
 
 /** One of those customers. Others look as if they were not there. */
-async function ownCustomer(ctx: Ctx, partyId: string): Promise<{ salespersonId?: string }> {
+export async function ownCustomer(ctx: Ctx, partyId: string): Promise<{ salespersonId?: string }> {
   const { me, all, mine } = await scopeOf(ctx);
   if (!mine || !(await ctx.tx.party.findFirst({ where: { ...mine, id: partyId } }))) throw notFound();
   return me && !all ? { salespersonId: me.id } : {};
@@ -230,7 +230,7 @@ export async function fieldPrice(ctx: Ctx, { partyId, lines }: { partyId: string
 
 /** An order that waited on a phone keeps its day, within reason: the phone's clock can be wrong. */
 const OLDEST_DAYS = 30;
-function dayOf(takenOn: string | undefined): string {
+export function dayOf(takenOn: string | undefined): string {
   const today = todayInIndia();
   const oldest = addDays(today, -OLDEST_DAYS);
   if (!takenOn || takenOn > today) return today;

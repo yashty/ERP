@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { randomUUID } from 'node:crypto';
@@ -6,6 +7,7 @@ import request, { type Response } from 'supertest';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { routes } from '../../src/app.ts';
 import { createConsole } from '../../src/console/app.ts';
+import { valuesFrom } from '../../src/console/rule-forms.ts';
 import { config } from '../../src/kernel/config.ts';
 import { redis } from '../../src/kernel/redis.ts';
 import { readSession } from '../../src/kernel/session.ts';
@@ -104,6 +106,37 @@ describe('the staff console', () => {
     operator('off', other.email);
     expect((await other.get('/')).text).toContain('Code from your phone');
     expect((await other.signIn({}, 1)).status).toBe(401);
+  });
+
+  it('adds rules for every company, after they were checked, and never changes them', async () => {
+    const listed = await staff.get('/rules').expect(200);
+    expect(listed.text).toContain('FICTIONAL-1');
+    const blank = await staff.get('/rules/tax/new').expect(200);
+    expect(blank.text).toContain('name="rates"');
+    const copy = await staff.get('/rules/tax/new?from=FICTIONAL-1').expect(200);
+    expect(copy.text).toContain('&quot;sez&quot;');
+    expect(copy.text).not.toContain('value="FICTIONAL-1"');
+
+    const rules = JSON.parse(await readFile(new URL('../fixtures/fictional-rules.json', import.meta.url), 'utf8')) as object;
+    // Far off, so that no other test is touched.
+    const form = { ...valuesFrom('tax', rules), code: 'CONSOLE-1', effectiveFrom: '2099-04-01', confirmedBy: 'A <CA>', confirmedOn: '2026-12-01', fictional: 'yes' };
+    const wrong = await staff.post('/rules/tax/check', { ...form, rates: '[', code: 'FICTIONAL-1' }).expect(400);
+    expect(wrong.text).toContain('not valid JSON');
+    const checked = await staff.post('/rules/tax/check', { ...form, rates: '["5"]' }).expect(200);
+    expect(checked.text).toContain('What differs from FICTIONAL-1');
+    expect(checked.text).toContain('A &lt;CA&gt;');
+    // Without the tick nothing is added.
+    await staff.post('/rules/tax', form).expect(400);
+    expect((await staff.get('/rules')).text).not.toContain('CONSOLE-1');
+    await staff.post('/rules/tax', { ...form, checked: 'yes' }).expect(303);
+    expect((await staff.get('/rules/tax/CONSOLE-1').expect(200)).text).toContain('2099-04-01');
+    expect((await staff.get('/actions')).text).toContain('tax CONSOLE-1, in force from 2099-04-01');
+    // The same code or first day again.
+    expect((await staff.post('/rules/tax', { ...form, checked: 'yes' }).expect(400)).text).toContain('Used already');
+    expect((await staff.post('/rules/tax/check', { ...form, code: 'CONSOLE-2' }).expect(400)).text).toContain('Another set starts on this day');
+    // Not without signing in, and not from another site.
+    expect((await request(console).get('/rules')).text).toContain('Code from your phone');
+    await request(console).post('/rules/tax').set('Cookie', staff.cookie).set('Origin', 'https://evil.example').type('form').send({ ...form, csrf: staff.csrf }).expect(403);
   });
 
   it('nobody can change what the log says', async () => {

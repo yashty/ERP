@@ -16,7 +16,7 @@ touches the database).
 | direct | nothing: one step that saves a supplier's receipt and the customer's delivery together | `directDelivery` | Own any data |
 | production | recipes, Make goods, production orders, work in progress, goods with job workers | `doneWork`: what a job worker may bill | Set the cost of goods other than what it made |
 | payroll | employees, salaries, attendance, leave, advances, pay runs, payslips, payments to staff and offices | none: only its own pages | Show one person's pay outside its own pages and files |
-| accounting | accounts, journals, periods, open items, receipts, payments, bank reconciliation | `postJournal`, `openItem`, `allocate`, `assertPeriodOpen` | Decide which accounts a sale uses without a posting rule |
+| accounting | accounts, journals, periods, open items, receipts, payments, money collected by salespeople, bank reconciliation | `postJournal`, `openItem`, `allocate`, `assertPeriodOpen` | Decide which accounts a sale uses without a posting rule |
 | tax | rates, place of supply, tax calculation, GSTR data, 2B reconciliation, e-invoice, e-way bill | `calculate`, `submitEInvoice` | Post stock |
 | reporting | read-only report queries, exports, Tally export, global search, tracing of batches | `runReport`, `requestExport` | Write business data |
 | settings | nothing: screens over kernel data (number series, audit log) | none | Hold business rules |

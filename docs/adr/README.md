@@ -45,3 +45,5 @@
 | [0039](0039-quality-check-on-arrival.md) | Holding goods until they pass a quality check |
 | [0040](0040-direct-shipping.md) | Goods sent straight from the supplier to the customer |
 | [0041](0041-serial-numbers.md) | Serial numbers and warranty |
+| [0042](0042-field-collections.md) | Dues and money on the salesperson's phone |
+| [0043](0043-rules-in-the-console.md) | Tax and payroll rules in the staff console |

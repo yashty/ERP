@@ -14,6 +14,7 @@ const PAGES: Partial<Record<Notification['type'], string>> = {
   payment_late: 'billing',
   account_read_only: 'billing',
   order_request: 'order-requests',
+  collection_waiting: 'collections',
   supplier_quote: 'rfqs',
   pay_run_waiting: 'payroll',
   pay_run_approved: 'payroll',

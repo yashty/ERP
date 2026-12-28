@@ -24,7 +24,8 @@
         "bank_matching",
         "gst_matching",
         "production",
-        "payroll"
+        "payroll",
+        "salesman_pro"
       ],
       "razorpayPlanId": "plan_test_full",
       "isActive": true

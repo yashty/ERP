@@ -30,3 +30,4 @@ export * from './claims.ts';
 export * from './serials.ts';
 export * from './agreements.ts';
 export * from './dispatch.ts';
+export * from './collections.ts';

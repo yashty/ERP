@@ -1,9 +1,10 @@
 'use client';
-import { bookCustomers, bookOffers, bookPrice, type FieldCustomers, type FieldOrders, type Offers, type OrderBook, type PricedCart, todayInIndia } from '@erp/shared';
+import { bookCustomers, bookOffers, bookPrice, type FieldCustomers, type FieldDueList, type FieldOrders, type Offers, type OrderBook, type PricedCart, todayInIndia } from '@erp/shared';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import { Cart } from '../../../../components/cart.tsx';
 import { useCompany } from '../../../../components/company.tsx';
+import { FieldMoney, MyCollections } from '../../../../components/field-money.tsx';
 import { StateTag } from '../../../../components/documents.tsx';
 import { useSession } from '../../../../components/session.tsx';
 import { ErrorNote, Loading } from '../../../../components/ui.tsx';
@@ -12,10 +13,10 @@ import { api, ApiError, isAway, toApiError } from '../../../../lib/api.ts';
 import { readDraft, writeDraft } from '../../../../lib/drafts.ts';
 import { rupees, useFormat } from '../../../../lib/format.ts';
 import { useLoad } from '../../../../lib/hooks.ts';
-import { dropUnsent, keepPage, saveUnsent, type Unsent, type Wanted } from '../../../../lib/offline.ts';
+import { dropUnsent, keepPage, saveUnsent, type UnsentOrder, type Wanted } from '../../../../lib/offline.ts';
 import { postOrder, sendOrders, tellSent } from '../../../../lib/send-orders.ts';
 
-type Customer = Pick<FieldCustomers['customers'][number], 'id' | 'name'>;
+type Customer = Pick<FieldCustomers['customers'][number], 'id' | 'name'> & { phone?: string | null };
 const WAIT_MS = 8000;
 const REST_MS = 30_000;
 
@@ -57,17 +58,20 @@ function useBook() {
 export default function FieldPage() {
   const t = useTranslations();
   const format = useFormat();
-  const { path, company } = useCompany();
+  const { path, company, can } = useCompany();
   const { user } = useSession();
   const { book, away, ready, ask } = useBook();
+  const collects = can('field.collect') && company.account.features.includes('salesman_pro');
+  const [view, setView] = useState<'order' | 'money'>('order');
   const [customer, setCustomer] = useState<Customer>();
   const draftOf = (partyId: string) => `${company.id}:${user.id}:field:${partyId}`;
-  const edit = async ({ id, order, customer: name, lines }: Unsent) => {
+  const edit = async ({ id, order, customer: name, lines }: UnsentOrder) => {
     // What was begun for this customer meanwhile is kept with it.
     const begun = readDraft(draftOf(order.partyId));
     const others = Array.isArray(begun) ? (begun as Wanted[]).filter((line) => !lines.some(({ itemId }) => itemId === line.itemId)) : [];
     writeDraft(draftOf(order.partyId), [...lines, ...others]);
     await dropUnsent(id);
+    setView('order');
     setCustomer({ id: order.partyId, name });
   };
   const note = away && book ? <p className="note">{t('field.away', { time: format.moment(book.takenAt) })}</p> : null;
@@ -77,7 +81,15 @@ export default function FieldPage() {
         <h1>{t('nav.field')}</h1>
         {note}
         <UnsentOrders onEdit={(row) => void edit(row)} />
-        <Customers book={book} onPick={setCustomer} />
+        <Customers
+          book={book}
+          collects={collects}
+          onPick={(picked) => {
+            setView('order');
+            setCustomer(picked);
+          }}
+        />
+        {collects ? <MyCollections /> : null}
         {ready ? <p className="small muted">{t(book?.more ? 'field.readyPart' : 'field.ready')}</p> : null}
       </>
     );
@@ -91,6 +103,17 @@ export default function FieldPage() {
         </button>
       </div>
       {note}
+      {collects ? (
+        <div className="row">
+          {(['order', 'money'] as const).map((tab) => (
+            <button key={tab} type="button" aria-pressed={view === tab} className={view === tab ? 'primary' : undefined} onClick={() => setView(tab)}>
+              {t(tab === 'order' ? 'collect.order' : 'collect.money')}
+            </button>
+          ))}
+        </div>
+      ) : null}
+      {collects && view === 'money' ? <FieldMoney key={customer.id} customer={customer} /> : null}
+      {collects && view === 'money' ? null : (
       <Cart
         draftKey={draftOf(customer.id)}
         find={(q) =>
@@ -106,7 +129,7 @@ export default function FieldPage() {
           )
         }
         send={async ({ id, notes, lines }, shown) => {
-          const row: Unsent = {
+          const row: UnsentOrder = {
             id,
             owner: `${company.id}:${user.id}`,
             customer: customer.name,
@@ -134,11 +157,12 @@ export default function FieldPage() {
         }}
         sendLabel={t('field.send')}
       />
+      )}
     </>
   );
 }
 
-function Customers({ book, onPick }: { book: OrderBook | undefined; onPick: (customer: Customer) => void }) {
+function Customers({ book, collects, onPick }: { book: OrderBook | undefined; collects: boolean; onPick: (customer: Customer) => void }) {
   const t = useTranslations();
   const format = useFormat();
   const { path } = useCompany();
@@ -155,6 +179,9 @@ function Customers({ book, onPick }: { book: OrderBook | undefined; onPick: (cus
   const error = phone ? undefined : answer.error;
   const { reload } = answer;
   const orders = useLoad<FieldOrders>(`${path}/field/orders`);
+  // Not kept on the phone: what people owe stays on the server.
+  const dues = useLoad<FieldDueList>(collects ? `${path}/field/dues` : null);
+  const overdue = new Map(dues.data?.map((row) => [row.partyId, row.overdue]));
   if (data?.salesperson === null && !data.all) return <p>{t('field.notLinked')}</p>;
   return (
     <>
@@ -169,6 +196,7 @@ function Customers({ book, onPick }: { book: OrderBook | undefined; onPick: (cus
               {customer.name}
             </button>
             <div className="small muted">{[customer.route, customer.city, customer.phone].filter(Boolean).join(', ')}</div>
+            {Number(overdue.get(customer.id) ?? 0) > 0 ? <div className="small hint-error">{t('collect.overdue', { amount: rupees(overdue.get(customer.id) ?? '0') })}</div> : null}
           </li>
         ))}
       </ul>

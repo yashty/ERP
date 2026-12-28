@@ -14,7 +14,8 @@ import { readCookie } from '../kernel/session.ts';
 import { reportError } from '../kernel/report-error.ts';
 import { createPass } from '../kernel/support.ts';
 import { checkCode } from '../kernel/totp.ts';
-import { actionsPage, companiesPage, companyPage, errorPage, passPage, signInPage, type Viewer } from './pages.ts';
+import { actionsPage, companiesPage, companyPage, type Draft, errorPage, passPage, ruleFormPage, ruleReviewPage, ruleSetPage, rulesPage, signInPage, type Viewer } from './pages.ts';
+import { changes, FIELDS, isPast, KINDS, readForm, valuesFrom } from './rule-forms.ts';
 import * as store from './store.ts';
 
 /**
@@ -69,6 +70,71 @@ async function signIn(req: Request, res: Response): Promise<void> {
 
 const companyId = (req: Request) => z.uuid().parse(req.params.id);
 
+/** Rules for all companies: start from an earlier set, check, then add. */
+function addRulePages(app: Express, viewer: (res: Response) => Viewer): void {
+  const mayMakeUp = config.NODE_ENV !== 'production';
+  const kindOf = (req: Request) => z.enum(KINDS).parse(req.params.kind);
+  const draftOf = (req: Request): Draft => {
+    const form = z.record(z.string(), z.string()).parse(req.body);
+    const kind = kindOf(req);
+    // Browsers send line ends as two characters.
+    const values = Object.fromEntries(FIELDS[kind].map(({ path }) => [path, (form[path] ?? '').replaceAll('\r\n', '\n')]));
+    return { kind, values, fictional: mayMakeUp && form.fictional === 'yes', mayMakeUp };
+  };
+
+  app.get('/rules', async (req, res) => {
+    const added = z.string().regex(/^[A-Z0-9-]{3,40}$/).nullable().catch(null).parse(req.query.added ?? null);
+    res.send(rulesPage(viewer(res), { tax: await store.listRules('tax'), payroll: await store.listRules('payroll') }, added));
+  });
+  app.get('/rules/:kind/new', async (req, res) => {
+    const kind = kindOf(req);
+    const from = (await store.listRules(kind)).find((row) => row.code === req.query.from);
+    const values = from ? valuesFrom(kind, from.rules) : {};
+    res.send(ruleFormPage(viewer(res), { kind, values, fictional: false, mayMakeUp }, []));
+  });
+  app.get('/rules/:kind/:code', async (req, res) => {
+    const kind = kindOf(req);
+    const row = (await store.listRules(kind)).find((one) => one.code === req.params.code);
+    if (!row) throw new AppError('not_found', 'There is no such set.');
+    res.send(ruleSetPage(viewer(res), kind, row));
+  });
+  app.post('/rules/:kind/edit', (req, res) => void res.send(ruleFormPage(viewer(res), draftOf(req), [])));
+
+  /** The set, or what is wrong with it, including a code or a day that is taken. */
+  const read = async ({ kind, values, fictional }: Draft) => {
+    const sets = await store.listRules(kind);
+    const result = readForm(kind, values, fictional);
+    if (!result.rules) return { sets, rules: null, problems: result.problems };
+    const problems = [
+      ...(sets.some((row) => row.code === result.rules.code) ? [{ label: 'Code', message: 'Used already. Give a new one.' }] : []),
+      ...(sets.some((row) => row.effective_from === result.rules.effectiveFrom) ? [{ label: 'In force from', message: 'Another set starts on this day.' }] : []),
+    ];
+    return { sets, rules: problems.length > 0 ? null : result.rules, problems };
+  };
+  app.post('/rules/:kind/check', async (req, res) => {
+    const draft = draftOf(req);
+    const { sets, rules, problems } = await read(draft);
+    if (!rules) return void res.status(400).send(ruleFormPage(viewer(res), draft, problems));
+    const previous = sets.find((row) => row.effective_from < rules.effectiveFrom);
+    res.send(
+      ruleReviewPage(viewer(res), draft, {
+        code: rules.code,
+        effectiveFrom: rules.effectiveFrom,
+        previous: previous?.code ?? null,
+        changes: changes(draft.kind, previous?.rules, rules),
+        past: isPast(rules.effectiveFrom),
+      }),
+    );
+  });
+  app.post('/rules/:kind', async (req, res) => {
+    const draft = draftOf(req);
+    const { rules, problems } = await read(draft);
+    if (!rules || (req.body as { checked?: unknown }).checked !== 'yes') return void res.status(400).send(ruleFormPage(viewer(res), draft, problems));
+    await store.addRules(viewer(res).staff, draft.kind, rules);
+    res.redirect(303, `/rules?added=${rules.code}`);
+  });
+}
+
 export function createConsole(): Express {
   const app = express();
   app.set('trust proxy', config.TRUST_PROXY_HOPS);
@@ -84,6 +150,8 @@ export function createConsole(): Express {
     await Promise.all([store.pingStore(), redis.ping()]);
     res.json({ ok: true });
   });
+  // A set of rules is longer than any other form.
+  app.use('/rules', express.urlencoded({ extended: false, limit: '200kb' }));
   app.use(express.urlencoded({ extended: false, limit: '10kb' }));
   app.use((req, _res, next) => {
     // Browsers send this with every form. A form on another site cannot pretend.
@@ -114,6 +182,7 @@ export function createConsole(): Express {
     res.send(companiesPage(viewer(res), await store.listCompanies(q), q));
   });
   app.get('/actions', async (_req, res) => void res.send(actionsPage(viewer(res), await store.listActions(null))));
+  addRulePages(app, viewer);
   app.get('/companies/:id', async (req, res) => void res.send(companyPage(viewer(res), await store.getCompany(companyId(req)))));
   app.post('/companies/:id/trial', async (req, res) => {
     const { days, reason } = z.object({ days: z.enum(['7', '14', '30']), reason: z.string().trim().min(3).max(200) }).parse(req.body);

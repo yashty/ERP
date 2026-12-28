@@ -37,6 +37,11 @@ export async function assertPaid(tx: Tx, tenantId: string, feature?: Feature): P
   if (feature && !features.includes(feature)) throw new AppError('feature_not_in_plan', 'Your plan does not include this');
 }
 
+/** For reading what only some plans include. Writing is checked by `assertPaid`. */
+export async function assertFeature(tx: Tx, tenantId: string, feature: Feature): Promise<void> {
+  if (!(await entitlement(tx, tenantId)).features.includes(feature)) throw new AppError('feature_not_in_plan', 'Your plan does not include this');
+}
+
 /** People in the company plus invitations that can still be accepted. */
 export async function seatsTaken(tx: Tx, tenantId: string): Promise<number> {
   const [members, invited] = [

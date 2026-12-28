@@ -18,7 +18,7 @@ const VIEW: Record<ChequeDirection, Permission> = { received: 'receipts.view', i
 const KEEP: Record<ChequeDirection, Permission[]> = { received: ['receipts.create', 'receipts.post'], issued: ['payments.post'] };
 
 /** Cheques by number are taken one at a time, so the same one cannot be entered twice at once. */
-export async function createCheques(ctx: Ctx, input: CreateCheques): Promise<void> {
+export async function createCheques(ctx: Ctx, input: CreateCheques): Promise<string[]> {
   const { tx, tenantId, actor } = ctx;
   const { direction, partyId, bankName, notes, cheques } = input;
   const received = direction === 'received';
@@ -38,7 +38,8 @@ export async function createCheques(ctx: Ctx, input: CreateCheques): Promise<voi
           ELSE money_account_id = ${account?.id ?? null}::uuid END`;
     if (same) throw invalid(`cheques.${index}.number`, 'This cheque was entered already');
   }
-  await tx.postDatedCheque.createMany({
+  const made = await tx.postDatedCheque.createManyAndReturn({
+    select: { id: true },
     data: cheques.map((cheque) => ({
       tenantId,
       direction,
@@ -52,6 +53,7 @@ export async function createCheques(ctx: Ctx, input: CreateCheques): Promise<voi
       createdBy: actor.userId,
     })),
   });
+  return made.map((row) => row.id);
 }
 
 const BOUNCED = sql`EXISTS (SELECT 1 FROM journal j JOIN journal r ON r.tenant_id = j.tenant_id AND r.reverses_id = j.id

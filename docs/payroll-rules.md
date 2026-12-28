@@ -13,6 +13,8 @@ rate file that a CA has signed, it refuses to work out a salary. The status word
 npm run payroll:load -- path/to/payroll-rules.json
 ```
 
+Our staff can also add them in the staff console, under *Tax and payroll rules* ([ADR 43](adr/0043-rules-in-the-console.md)).
+
 The [test file](../apps/api/test/fixtures/fictional-payroll-rules.json) shows the layout. Its values are made up, and production refuses
 it. **No real file exists yet.** A change of law is a new file with a new code and the first day of the month it starts.
 If a rate changes inside a month, as the PF limit did on 17 September 2026, the CA decides which month it starts in.

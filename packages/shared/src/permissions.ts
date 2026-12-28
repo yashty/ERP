@@ -85,6 +85,8 @@ export const PERMISSIONS = [
   'support.manage',
   'salespeople.manage',
   'field.order',
+  /** See what one's customers owe, and take money from them. */
+  'field.collect',
   'reminders.manage',
   'production.view',
   'production.manage',
@@ -179,6 +181,7 @@ export const ROLE_PERMISSIONS: Record<RoleCode, readonly Permission[]> = {
     'credit_notes.approve',
     'salespeople.manage',
     'field.order',
+    'field.collect',
     'reminders.manage',
     'production.view',
     'production.manage',
@@ -233,9 +236,10 @@ export const ROLE_PERMISSIONS: Record<RoleCode, readonly Permission[]> = {
     'credit_notes.view',
     'credit_notes.create',
     'field.order',
+    'field.collect',
   ],
   /** Out selling. Sees only the customers that were given to them. */
-  field: ['field.order'],
+  field: ['field.order', 'field.collect'],
   purchase: [
     'requisitions.create',
     'rfqs.manage',

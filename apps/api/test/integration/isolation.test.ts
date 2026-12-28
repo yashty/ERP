@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { daysInMonth, REPORTS, todayInIndia } from '@erp/shared';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { routes } from '../../src/app.ts';
 import { withTenant } from '../../src/kernel/db.ts';
 import { issueNumber } from '../../src/kernel/numbering.ts';
@@ -111,6 +111,9 @@ const RECIPE = {
 };
 const MAKE = { date: TODAY, warehouseId: NIL, recipeId: NIL, unitId: NIL, quantity: '1', notes: null };
 const BODIES: Record<string, object> = {
+  [`post ${C}/collections/{collectionId}/accept`]: { date: TODAY, moneyAccountId: NIL },
+  [`post ${C}/collections/{collectionId}/refuse`]: { reason: 'Taken over' },
+  [`post ${C}/field/collections`]: { id: NIL, partyId: NIL, mode: 'cash', amount: '1', reference: null, bankName: null, chequeNumber: null, chequeDate: null, notes: null },
   'put /companies/{companyId}': { name: 'Taken over', rowVersion: 1 },
   'put /companies/{companyId}/members/{memberId}': { roles: ['sales'] },
   'post /companies/{companyId}/invitations': { email: 'x@example.test', roles: ['owner'] },
@@ -527,6 +530,8 @@ beforeAll(async () => {
   await b.send('post', 'vouchers', receipt);
   await b.send('post', 'cheques', { direction: 'received', partyId, bankName: 'Secret bank', notes: null, cheques: [{ number: '123456', date: TODAY, amount: '25' }] });
   const cheque = (await b.get<{ items: { id: string }[] }>('cheques?direction=received')).items[0];
+  const collectionId = randomUUID();
+  await b.send('post', 'field/collections', { id: collectionId, partyId, mode: 'upi', amount: '7', reference: 'Secret', bankName: null, chequeNumber: null, chequeDate: null, notes: 'Secret' });
   const before = await b.get<{ booksFrom: string }>('opening');
   const billDate = `${Number(before.booksFrom.slice(0, 4)) - 1}-12-01`;
   await b.send('post', 'opening', {
@@ -724,6 +729,7 @@ beforeAll(async () => {
     registrationId: registration.id,
     photoId: await pick('SELECT id FROM bill_photo'),
     claimId: claim.id,
+    collectionId,
     checkId: held?.id ?? '',
     agreementId: agreement.id,
     dispatchId: trip.id,
@@ -797,6 +803,9 @@ beforeAll(async () => {
 const companyRoutes = routes.filter((route) => route.scope === 'company');
 
 describe('every company endpoint keeps companies apart', () => {
+  // More calls than one person may make in a minute. The limit is not what is tested here.
+  beforeEach(() => redis.del(`rate:user:${alice.userId}`));
+
   it('the generated list covers real endpoints, each with a body where needed', () => {
     expect(companyRoutes.length).toBeGreaterThanOrEqual(12);
     for (const route of companyRoutes) {
