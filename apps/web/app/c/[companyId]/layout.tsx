@@ -4,7 +4,7 @@ import { BookOpen, ChartColumn, ChevronsUpDown, CircleCheck, Factory, House, typ
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useParams, usePathname, useRouter } from 'next/navigation';
-import { type ReactNode, useEffect } from 'react';
+import { Fragment, type ReactNode, useEffect } from 'react';
 import { Account } from '../../../components/account.tsx';
 import { AccountNote, SupportNote } from '../../../components/account-note.tsx';
 import { Bell } from '../../../components/bell.tsx';
@@ -113,17 +113,27 @@ function Shell({ children }: { children: ReactNode }) {
               aria-label={t(`nav.sections.${current.section}`)}
               className="flex gap-1 overflow-x-auto px-3 py-2 lg:sticky lg:top-0 lg:max-h-dvh lg:flex-col lg:overflow-y-auto lg:py-5"
             >
-              {current.pages.map((page) => {
+              {current.pages.map((page, at) => {
                 const href = `/c/${companyId}/${page.key}`;
+                const group = 'group' in page ? page.group : undefined;
+                const before = current.pages[at - 1];
+                const starts = group !== undefined && (before === undefined || !('group' in before) || before.group !== group);
                 return (
-                  <Link
-                    key={page.key}
+                  <Fragment key={page.key}>
+                    {starts ? (
+                      // In the row on a phone, headings would only take room.
+                      <h2 className="hidden px-3 pt-4 pb-1 text-[0.8125rem] font-semibold text-muted first:pt-0 lg:block">
+                        {t(`nav.groups.${group}`)}
+                      </h2>
+                    ) : null}
+                    <Link
                     href={href}
                     aria-current={`${path}/`.startsWith(`${href}/`) ? 'page' : undefined}
                     className="shrink-0 rounded-lg px-3 py-2 text-[0.9375rem] whitespace-nowrap text-muted no-underline hover:bg-hover hover:text-ink aria-[current]:bg-chosen aria-[current]:font-semibold aria-[current]:text-accent-dark"
                   >
                     {t(`nav.${'label' in page ? page.label : page.key}`)}
-                  </Link>
+                    </Link>
+                  </Fragment>
                 );
               })}
             </nav>

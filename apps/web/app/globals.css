@@ -200,7 +200,9 @@
   .cells label.wide { flex-basis: 220px; max-width: none; }
   .cells input, .cells select { width: 100%; min-width: 0; }
   .cells label.check input { width: auto; }
-  .cells .amount { margin-left: auto; padding: 10px 0; font-weight: 600; }
+  .cells .amount { margin-left: auto; min-height: 44px; display: flex; align-items: center; font-weight: 600; }
+  .cells label.check { min-height: 44px; }
+  .add-item .search { order: 0; }
   .totals { margin: 0; justify-self: end; min-width: min(320px, 100%); display: grid; gap: 4px; }
   .totals > div { display: flex; justify-content: space-between; gap: 24px; }
   .totals dd { margin: 0; }
@@ -208,6 +210,8 @@
   .wide-form { flex-basis: 100%; }
   .bar .total { font-size: 1.25rem; font-weight: 600; font-variant-numeric: tabular-nums; }
   .bar { z-index: 2; }
+  /* A box that gets the focus scrolls clear of the bar at the bottom. */
+  html:has(.bar) { scroll-padding-bottom: 104px; }
   .break { overflow-wrap: anywhere; }
   h1:focus { outline: none; }
   textarea { font: inherit; padding: 8px 14px; border: 1px solid #8b96a3; border-radius: 8px; width: 100%; min-height: 96px; }
@@ -224,7 +228,7 @@
   .statement .strong td { border-top: 2px solid var(--ink); background: var(--page); }
   .statement tr:not(.sum) > td:first-child { padding-left: 28px; }
   .list:empty { display: none; }
-  @media (max-width: 640px) { .cards td:empty { display: none; } }
+  @media (max-width: 640px) { .cards td:empty, .cards td.blank { display: none; } }
   .note.strong { background: var(--error-bg); }
   .note { border: 1px solid var(--line); }
   .stepper { gap: 6px; flex-wrap: nowrap; }

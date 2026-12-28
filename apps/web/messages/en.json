@@ -202,6 +202,21 @@
     "missing": "This link is not complete. Open it again from your email."
   },
   "nav": {
+    "groups": {
+      "billing": "Billing",
+      "orders": "Orders and quotations",
+      "delivery": "Delivery",
+      "customers": "Customers and staff",
+      "money": "Money",
+      "suppliers": "Suppliers",
+      "ordering": "Ordering",
+      "receiving": "Receiving and bills",
+      "returns": "Returns and claims",
+      "goods": "Goods",
+      "warehouse": "Warehouse work",
+      "changes": "Stock changes",
+      "setup": "Set-up"
+    },
     "users": "Users",
     "series": "Number series",
     "audit": "Audit log",
@@ -678,6 +693,8 @@
     "system": "The system"
   },
   "fields": {
+    "customer": "Customer",
+    "supplier": "Supplier",
     "name": "Name",
     "gstin": "GSTIN",
     "gstTreatment": "GST type",
@@ -893,6 +910,8 @@
     "findSerial": "Serial number"
   },
   "hints": {
+    "customer": "Choose from the list.",
+    "supplier": "Choose from the list.",
     "name": "Enter a name of 2 to 200 letters.",
     "gstin": "Enter the 15-character GSTIN, or choose Unregistered.",
     "gstTreatment": "Use Registered, Composition, SEZ or Unregistered.",

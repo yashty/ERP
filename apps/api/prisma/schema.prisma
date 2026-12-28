@@ -1133,6 +1133,7 @@ model FieldCollection {
   voucher     MoneyVoucher?    @relation("field_collection_voucher_id", fields: [tenantId, voucherId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
   cheque      PostDatedCheque? @relation("field_collection_cheque_id", fields: [tenantId, chequeId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
 
+  @@index([tenantId, createdBy, createdAt], map: "field_collection_mine_idx")
   @@unique([tenantId, id])
   @@map("field_collection")
 }

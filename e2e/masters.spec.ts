@@ -159,6 +159,7 @@ test('import items from Excel on a phone: match columns, fix a row, finish, and 
     await page.locator('select').filter({ hasText: 'हिन्दी' }).selectOption(language);
     await page.keyboard.press('Escape');
     await expect(page.locator('html')).toHaveAttribute('lang', language);
+    await expectFits(page);
     for (const name of PAGES) {
       await page.goto(`${base}/${name}`);
       await expect(page.locator('h1')).toBeVisible();

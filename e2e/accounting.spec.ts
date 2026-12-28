@@ -33,7 +33,7 @@ test('opening dues, a receipt, a large payment with approval, bank matching and 
   await page.getByLabel('Account, Line 2').selectOption({ label: 'Capital' });
   await page.getByLabel('Credit (₹), Line 2').fill('90000');
   await page.getByRole('button', { name: 'Add a bill' }).click();
-  await page.getByRole('combobox', { name: 'Customer or supplier' }).fill('asha');
+  await page.getByRole('combobox', { name: 'Customer' }).fill('asha');
   await page.getByRole('option', { name: /Asha Stores/ }).click();
   await page.getByLabel('Bill number').fill('OLD-7');
   await page.getByLabel('Amount (₹)').fill('12500');
@@ -99,7 +99,7 @@ test('opening dues, a receipt, a large payment with approval, bank matching and 
   await openSection(ravi, 'Purchases');
   await ravi.getByRole('link', { name: 'Money paid' }).click();
   await ravi.getByRole('button', { name: 'Record a payment' }).click();
-  await ravi.getByRole('combobox', { name: 'Customer or supplier' }).fill('bharat');
+  await ravi.getByRole('combobox', { name: 'Supplier' }).fill('bharat');
   await expect(ravi.getByRole('option', { name: /Bharat Mills/ })).toBeVisible();
   await ravi.keyboard.press('Enter');
   await ravi.getByLabel('Amount (₹)').fill('60000');

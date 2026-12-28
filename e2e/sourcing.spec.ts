@@ -44,7 +44,7 @@ test('ask for goods, compare two suppliers and order from one', async ({ page: s
   await page.getByRole('button', { name: /^REQ\// }).click();
   await page.getByRole('button', { name: 'Ask suppliers' }).click();
   for (const name of ['Anand', 'Bharat']) {
-    await page.getByRole('combobox', { name: 'Customer or supplier' }).fill(name);
+    await page.getByRole('combobox', { name: 'Supplier' }).fill(name);
     await page.getByRole('option', { name: new RegExp(`${name} Mills`) }).click();
   }
   await page.getByRole('button', { name: 'Save' }).click();

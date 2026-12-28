@@ -202,6 +202,21 @@
     "missing": "यह लिंक अधूरा है। इसे अपने ईमेल से फिर खोलें।"
   },
   "nav": {
+    "groups": {
+      "billing": "बिलिंग",
+      "orders": "ऑर्डर और कोटेशन",
+      "delivery": "डिलीवरी",
+      "customers": "ग्राहक और विक्रेता",
+      "money": "पैसा",
+      "suppliers": "सप्लायर",
+      "ordering": "माल मँगाना",
+      "receiving": "माल आना और बिल",
+      "returns": "वापसी और क्लेम",
+      "goods": "माल",
+      "warehouse": "गोदाम का काम",
+      "changes": "स्टॉक में बदलाव",
+      "setup": "सेटअप"
+    },
     "users": "लोग",
     "series": "नंबर सीरीज़",
     "audit": "बदलाव का रिकॉर्ड",
@@ -678,6 +693,8 @@
     "system": "सिस्टम"
   },
   "fields": {
+    "customer": "ग्राहक",
+    "supplier": "सप्लायर",
     "name": "नाम",
     "gstin": "GSTIN",
     "gstTreatment": "GST का प्रकार",
@@ -893,6 +910,8 @@
     "findSerial": "सीरियल नंबर"
   },
   "hints": {
+    "customer": "सूची में से चुनें।",
+    "supplier": "सूची में से चुनें।",
     "name": "2 से 200 अक्षर का नाम लिखें।",
     "gstin": "15 अक्षर का GSTIN लिखें, या अनरजिस्टर्ड चुनें।",
     "gstTreatment": "Registered, Composition, SEZ या Unregistered लिखें।",

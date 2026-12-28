@@ -163,7 +163,7 @@ test('send cloth to a tailor, take in the shirts, get cloth back, and enter the 
   // The bill knows the work and the agreed price.
   await go(page, 'Purchases', 'Bills');
   await page.getByRole('button', { name: 'Enter a bill' }).click();
-  await dialog.getByRole('combobox', { name: 'Customer or supplier' }).fill('shar');
+  await dialog.getByRole('combobox', { name: 'Supplier' }).fill('shar');
   await page.getByRole('option', { name: /Sharma/ }).click();
   await expect(dialog.getByRole('heading', { name: 'Work done, not billed yet' })).toBeVisible();
   await expect(dialog.getByLabel('Quantity, Shirt')).toHaveValue('20');

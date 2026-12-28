@@ -66,7 +66,7 @@ test('papers, credits, old returns, set-off and self-invoices', async ({ page: s
   // The order goes to the supplier on paper.
   await go(page, 'Purchases', 'Orders');
   await page.getByRole('button', { name: 'New order' }).click();
-  await pick(page, 'Customer or supplier', 'Bharat Mills');
+  await pick(page, 'Supplier', 'Bharat Mills');
   await addItem(page);
   await page.getByLabel('Quantity, Basmati rice').fill('10');
   await page.getByLabel('Price (₹), Basmati rice').fill('100');
@@ -79,7 +79,7 @@ test('papers, credits, old returns, set-off and self-invoices', async ({ page: s
   // A bill, then the supplier lowers the price.
   await go(page, 'Purchases', 'Bills');
   await page.getByRole('button', { name: 'Enter a bill' }).click();
-  await pick(page, 'Customer or supplier', 'Bharat Mills');
+  await pick(page, 'Supplier', 'Bharat Mills');
   await page.getByLabel("Supplier's bill number").fill('BM/7');
   await dialog.getByText('Goods that came with this bill').click();
   await addItem(page);
@@ -103,7 +103,7 @@ test('papers, credits, old returns, set-off and self-invoices', async ({ page: s
   // Goods sold before this app come back. The customer is the supplier too.
   await go(page, 'Sales', 'Credit and debit notes');
   await page.getByRole('button', { name: 'Return without an invoice' }).click();
-  await pick(page, 'Customer or supplier', 'Bharat Mills');
+  await pick(page, 'Customer', 'Bharat Mills');
   await addItem(page);
   await page.getByLabel('Quantity, Basmati rice').fill('1');
   await page.getByLabel('Price (₹), Basmati rice').fill('120');
@@ -121,7 +121,7 @@ test('papers, credits, old returns, set-off and self-invoices', async ({ page: s
   // They owe 480 for goods, and we owe them 950.
   await go(page, 'Sales', 'Invoices');
   await page.keyboard.press('Alt+n');
-  await page.getByRole('combobox', { name: 'Customer or supplier' }).fill('Bharat');
+  await page.getByRole('combobox', { name: 'Customer' }).fill('Bharat');
   await page.getByRole('option', { name: /Bharat Mills/ }).click();
   await page.getByRole('combobox', { name: 'Find an item to add' }).fill('basm');
   await page.getByRole('option', { name: /Basmati rice/ }).click();
@@ -149,7 +149,7 @@ test('papers, credits, old returns, set-off and self-invoices', async ({ page: s
   // A lorry owner without a GSTIN: we pay the GST, and make the invoice.
   await go(page, 'Purchases', 'Bills');
   await page.getByRole('button', { name: 'Enter a bill' }).click();
-  await pick(page, 'Customer or supplier', 'Ramu Transport');
+  await pick(page, 'Supplier', 'Ramu Transport');
   await page.getByLabel("Supplier's bill number").fill('LR-9');
   await dialog.getByText('Services and expenses').click();
   await dialog.getByRole('button', { name: 'Add an expense' }).click();

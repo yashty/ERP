@@ -55,6 +55,6 @@ export async function newCompany(inbox: Inbox, page: Page, name: string): Promis
   await expect(tab.getByRole('heading', { name: 'Get started' })).toBeVisible();
   await tab.getByRole('link', { name: 'Sales', exact: true }).click();
   await tab.getByRole('link', { name: 'Customers', exact: true }).click();
-  await expect(tab.getByRole('heading', { name: 'Customers' })).toBeVisible();
+  await expect(tab.getByRole('heading', { level: 1, name: 'Customers' })).toBeVisible();
   return tab;
 }

@@ -272,20 +272,20 @@ export function ItemLines(props: {
       {[...props.wrong].some((at) => at.startsWith(`${prefix}.`)) ? <p className="hint-error">{t('masters.fixFields')}</p> : null}
       {props.fixed ? null : (
         <>
-          <SuggestBox
-            {...(props.onFinish ? { onEmptyEnter: props.onFinish } : {})}
-            label={t('documents.addItem')}
-            find={async (q) => {
-              const page = await api<{ items: Item[] }>(`${path}/items?${new URLSearchParams({ q, limit: '8' })}`);
-              for (const item of page.items) found.current.set(item.id, item);
-              return page.items.map((item) => ({ kind: 'item' as const, id: item.id, name: item.name, detail: item.sku ?? '' }));
-            }}
-            onPick={({ id }, text) => {
-              const item = found.current.get(id);
-              if (item) add(item, item.barcode !== null && item.barcode === text);
-            }}
-          />
-          <div className="row">
+          <div className="row add-item">
+            <SuggestBox
+              {...(props.onFinish ? { onEmptyEnter: props.onFinish } : {})}
+              label={t('documents.addItem')}
+              find={async (q) => {
+                const page = await api<{ items: Item[] }>(`${path}/items?${new URLSearchParams({ q, limit: '8' })}`);
+                for (const item of page.items) found.current.set(item.id, item);
+                return page.items.map((item) => ({ kind: 'item' as const, id: item.id, name: item.name, detail: item.sku ?? '' }));
+              }}
+              onPick={({ id }, text) => {
+                const item = found.current.get(id);
+                if (item) add(item, item.barcode !== null && item.barcode === text);
+              }}
+            />
             <CameraScan once onCode={(code) => void scan(code)} />
             {unknown ? (
               <span className="hint-error" role="alert">

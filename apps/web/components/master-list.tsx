@@ -144,8 +144,8 @@ export function MasterList<T extends { id: string; name: string; isActive: boole
                     {row.isActive ? null : <span className="tag">{t('masters.off')}</span>}
                   </td>
                   {props.columns.map((column) => (
-                    <td key={column.label} data-label={column.label} className={column.number ? 'num' : undefined}>
-                      {column.cell(row) ?? '–'}
+                    <td key={column.label} data-label={column.label} className={[column.number ? 'num' : '', column.cell(row) ? '' : 'blank'].join(' ').trim() || undefined}>
+                      {column.cell(row) || '–'}
                     </td>
                   ))}
                 </tr>
