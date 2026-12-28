@@ -32,7 +32,7 @@ export function Account() {
     await signOut();
   };
   return (
-    <div className="row">
+    <div className="row account">
       <LanguagePicker signedIn={!support} />
       {support ? <span className="muted">{user.name}</span> : <Link href="/account">{user.name}</Link>}
       <button type="button" disabled={busy} onClick={() => void ask()}>

@@ -52,6 +52,7 @@ function Shell({ children }: { children: ReactNode }) {
     return () => document.removeEventListener('keydown', jump);
   }, [sells, companyId, router]);
   const current = sections.find(({ pages }) => pages.some((page) => `${path}/`.startsWith(`/c/${companyId}/${page.key}/`)));
+  const side = current !== undefined && current.pages.length > 1;
   return (
     <>
       <header className="top">
@@ -63,7 +64,7 @@ function Shell({ children }: { children: ReactNode }) {
             </Link>
           </div>
           {company ? <GlobalSearch companyId={companyId} /> : null}
-          <div className="row">
+          <div className="row tools">
             {company ? <Bell companyId={companyId} /> : null}
             <Account />
           </div>
@@ -79,33 +80,45 @@ function Shell({ children }: { children: ReactNode }) {
             </Link>
           ))}
         </nav>
-        {current && current.pages.length > 1 ? (
-          <nav className="second" aria-label={t(`nav.sections.${current.section}`)}>
-            {current.pages.map((page) => {
-              const href = `/c/${companyId}/${page.key}`;
-              return (
-                <Link key={page.key} href={href} aria-current={`${path}/`.startsWith(`${href}/`) ? 'page' : undefined}>
-                  {t(`nav.${'label' in page ? page.label : page.key}`)}
-                </Link>
-              );
-            })}
-          </nav>
-        ) : null}
       </header>
-      <main id="main">
-        {company ? (
-          <CompanyContext value={{ company, can, path: `/companies/${companyId}` }}>
-            <SupportNote />
-            <AccountNote />
-            <UnsentNote />
-            {children}
-          </CompanyContext>
-        ) : error ? (
-          <ErrorNote error={error} onRetry={reload} />
-        ) : (
-          <Loading />
-        )}
-      </main>
+      <div className={side ? 'lg:grid lg:grid-cols-[220px_minmax(0,1fr)]' : undefined}>
+        {side && current ? (
+          <div className="border-b border-line bg-white lg:border-r lg:border-b-0">
+            <nav
+              aria-label={t(`nav.sections.${current.section}`)}
+              className="flex gap-1 overflow-x-auto px-3 py-2 lg:sticky lg:top-0 lg:max-h-dvh lg:flex-col lg:overflow-y-auto lg:py-5"
+            >
+              {current.pages.map((page) => {
+                const href = `/c/${companyId}/${page.key}`;
+                return (
+                  <Link
+                    key={page.key}
+                    href={href}
+                    aria-current={`${path}/`.startsWith(`${href}/`) ? 'page' : undefined}
+                    className="shrink-0 rounded-lg px-3 py-2 text-[0.9375rem] whitespace-nowrap text-muted no-underline hover:bg-hover hover:text-ink aria-[current]:bg-chosen aria-[current]:font-semibold aria-[current]:text-accent-dark"
+                  >
+                    {t(`nav.${'label' in page ? page.label : page.key}`)}
+                  </Link>
+                );
+              })}
+            </nav>
+          </div>
+        ) : null}
+        <main id="main" className="w-full min-w-0">
+          {company ? (
+            <CompanyContext value={{ company, can, path: `/companies/${companyId}` }}>
+              <SupportNote />
+              <AccountNote />
+              <UnsentNote />
+              {children}
+            </CompanyContext>
+          ) : error ? (
+            <ErrorNote error={error} onRetry={reload} />
+          ) : (
+            <Loading />
+          )}
+        </main>
+      </div>
     </>
   );
 }
