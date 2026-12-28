@@ -17,9 +17,13 @@ export default function AccountPage() {
   const t = useTranslations('account');
   return (
     <SessionGate>
-      <header className="top row between">
-        <Link href="/companies">{t('back')}</Link>
-        <Account />
+      <header className="top">
+        <div className="top-row">
+          <Link href="/companies">{t('back')}</Link>
+          <div className="tools">
+            <Account />
+          </div>
+        </div>
       </header>
       <main id="main" className="narrow">
         <h1>{t('title')}</h1>

@@ -3,7 +3,7 @@ import { MIN_PASSWORD_LENGTH } from '@erp/shared';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { type FormEvent, useEffect, useState } from 'react';
-import { AuthPage, PasswordField } from '../../components/auth.tsx';
+import { AuthPage, authCard, PasswordField } from '../../components/auth.tsx';
 import { ErrorNote, Loading } from '../../components/ui.tsx';
 import { authUrl } from '../../lib/api.ts';
 import { useChange } from '../../lib/hooks.ts';
@@ -32,7 +32,7 @@ export default function SetPasswordPage() {
       {token === undefined ? (
         <Loading />
       ) : (
-        <form className="panel stack" onSubmit={(event) => void submit(event)}>
+        <form className={authCard} onSubmit={(event) => void submit(event)}>
           <PasswordField
             label={t('auth.newPassword')}
             autoComplete="new-password"

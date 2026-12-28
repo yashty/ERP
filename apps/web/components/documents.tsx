@@ -2,6 +2,7 @@
 import { Files } from './files.tsx';
 import { Serials } from './serials.tsx';
 import { cancelSchema, type DocumentRow, type DocumentState, type Permission, todayInIndia } from '@erp/shared';
+import { Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { type FormEvent, type ReactNode, Suspense, useState } from 'react';
 import { rupees, useFormat } from '../lib/format.ts';
@@ -76,6 +77,7 @@ function List(props: ListProps) {
           {props.extra?.(done)}
           {props.add && can(props.add.permission) ? (
             <button type="button" className="primary" onClick={() => setAdding(true)}>
+              <Plus aria-hidden className="size-4" />
               {props.add.label}
             </button>
           ) : null}

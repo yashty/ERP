@@ -1,5 +1,6 @@
 'use client';
 import { createPayRunSchema, nextMonth, type PayRun, type PayRunPage, type PayrollSetting, todayInIndia } from '@erp/shared';
+import { Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
 import { type FormEvent, useState } from 'react';
@@ -50,6 +51,7 @@ function List({ onOpen }: { onOpen: (id: string) => void }) {
         <h1>{t('nav.payroll')}</h1>
         {can('payroll.manage') ? (
           <button type="button" className="primary" onClick={() => setStarting(true)}>
+            <Plus aria-hidden className="size-4" />
             {t('payroll.startRun')}
           </button>
         ) : null}

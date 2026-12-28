@@ -10,6 +10,7 @@ import {
   seriesFits,
   todayInIndia,
 } from '@erp/shared';
+import { Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { type FormEvent, useState } from 'react';
 import { useCompany } from '../../../../components/company.tsx';
@@ -34,6 +35,7 @@ export default function SeriesPage() {
         <h1>{t('title')}</h1>
         {manage ? (
           <button type="button" className="primary" onClick={() => setEditing('new')}>
+            <Plus aria-hidden className="size-4" />
             {t('add')}
           </button>
         ) : null}

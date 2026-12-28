@@ -1,17 +1,15 @@
 import { expect, type Page, test } from '@playwright/test';
 import ExcelJS from 'exceljs';
-import { failOnBrowserErrors, newCompany, newEmail, register } from './helpers.ts';
+import { failOnBrowserErrors, newCompany, newEmail, register, openSection } from './helpers.ts';
 import { Inbox } from './inbox.ts';
 
 const inbox = new Inbox();
 test.beforeAll(() => inbox.start());
 test.afterAll(() => inbox.stop());
 
-const section = (page: Page, name: string) =>
-  page.getByRole('navigation', { name: 'Menu' }).getByRole('link', { name, exact: true }).click();
 
 async function addParty(page: Page, area: 'Sales' | 'Purchases', button: string, name: string) {
-  await section(page, area);
+  await openSection(page, area);
   if (area === 'Sales') await page.getByRole('link', { name: 'Customers', exact: true }).click();
   await page.getByRole('button', { name: button }).click();
   await page.getByLabel('Name', { exact: true }).fill(name);
@@ -28,7 +26,7 @@ test('opening dues, a receipt, a large payment with approval, bank matching and 
   await addParty(page, 'Purchases', 'Add supplier', 'Bharat Mills');
 
   // Opening balances: money in the bank, one unpaid bill, and the capital that balances them.
-  await section(page, 'Accounts');
+  await openSection(page, 'Accounts');
   await page.getByRole('link', { name: 'Opening balances' }).click();
   await page.getByLabel('Account, Line 1').selectOption({ label: 'Bank account' });
   await page.getByLabel('Debit (₹), Line 1').fill('80000');
@@ -48,7 +46,7 @@ test('opening dues, a receipt, a large payment with approval, bank matching and 
   await expect(page.getByText('Everything you entered is in balance.')).toBeVisible();
 
   // The customer pays part of it, from the dues list.
-  await section(page, 'Sales');
+  await openSection(page, 'Sales');
   await page.getByRole('link', { name: 'Customer dues' }).click();
   await expect(page.getByRole('row', { name: /Asha Stores.*12,500\.00/ })).toBeVisible();
   await page.getByRole('button', { name: 'Asha Stores' }).click();
@@ -86,7 +84,7 @@ test('opening dues, a receipt, a large payment with approval, bank matching and 
 
   // An accountant joins, and a payment above the limit waits for the owner.
   const email = newEmail('ravi');
-  await section(page, 'Settings');
+  await openSection(page, 'Settings');
   await page.getByRole('link', { name: 'Users' }).click();
   await page.getByRole('button', { name: 'Invite a person' }).click();
   await page.getByLabel('Email').fill(email);
@@ -98,7 +96,7 @@ test('opening dues, a receipt, a large payment with approval, bank matching and 
   await ravi.getByRole('link', { name: 'Create an account' }).click();
   ravi = await register(inbox, ravi, email, 'Ravi Kumar');
   await ravi.getByRole('button', { name: 'Join' }).click();
-  await section(ravi, 'Purchases');
+  await openSection(ravi, 'Purchases');
   await ravi.getByRole('link', { name: 'Money paid' }).click();
   await ravi.getByRole('button', { name: 'Record a payment' }).click();
   await ravi.getByRole('combobox', { name: 'Supplier' }).fill('bharat');
@@ -109,12 +107,12 @@ test('opening dues, a receipt, a large payment with approval, bank matching and 
   await ravi.getByRole('button', { name: 'Save' }).click();
   await expect(ravi.getByText(/^Sent for approval/)).toBeVisible();
 
-  await section(page, 'Approvals');
+  await openSection(page, 'Approvals');
   await expect(page.getByText('Payment: Bharat Mills')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Notifications (1 new)' })).toBeVisible();
   await page.getByRole('button', { name: 'Approve' }).click();
   await expect(page.getByText('Nothing waits for you.')).toBeVisible();
-  await section(ravi, 'Purchases');
+  await openSection(ravi, 'Purchases');
   await ravi.getByRole('link', { name: 'Money paid' }).click();
   await expect(ravi.getByRole('row', { name: /^PAY\/.*Bharat Mills.*60,000\.00/ })).toBeVisible();
   await ravi.getByRole('button', { name: /^Notifications/ }).click();
@@ -122,7 +120,7 @@ test('opening dues, a receipt, a large payment with approval, bank matching and 
   await other.close();
 
   // The bank statement: two lines match on their own, and the charge is recorded from it.
-  await section(page, 'Accounts');
+  await openSection(page, 'Accounts');
   await page.getByRole('link', { name: 'Bank matching' }).click();
   const today = new Date().toLocaleDateString('en-GB', { timeZone: 'Asia/Kolkata' });
   const book = new ExcelJS.Workbook();

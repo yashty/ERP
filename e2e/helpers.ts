@@ -22,6 +22,20 @@ export async function register(inbox: Inbox, page: Page, email: string, name: st
   return tab;
 }
 
+/** Language, the account page and sign out are behind this button. */
+export const openMenu = (page: Page) => page.getByRole('button', { name: 'Account menu' }).click();
+
+/** Opens a section of the company's menu. Settings is in the account menu. */
+export async function openSection(page: Page, name: string): Promise<void> {
+  if (name === 'Settings') {
+    // Other screens have an account menu too, without Settings: wait for the company's own.
+    await page.getByRole('navigation', { name: 'Menu' }).waitFor();
+    await openMenu(page);
+  }
+  const within = name === 'Settings' ? page : page.getByRole('navigation', { name: 'Menu' });
+  await within.getByRole('link', { name, exact: true }).click();
+}
+
 export function failOnBrowserErrors(page: Page): string[] {
   const problems: string[] = [];
   page.context().on('weberror', (error) => problems.push(error.error().message));

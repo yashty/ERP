@@ -1,5 +1,6 @@
 'use client';
 import { createCountSchema, decimal, type ItemGroup, type PostResult, saveCountSchema, type Shelf, type StockCount, type StockCountRow, todayInIndia } from '@erp/shared';
+import { Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { type FormEvent, Suspense, useState } from 'react';
 import { useCompany } from '../../../../components/company.tsx';
@@ -55,6 +56,7 @@ function List({ title, onOpen }: { title: string; onOpen: (id: string) => void }
         <h1>{title}</h1>
         {can('stock.count') ? (
           <button type="button" className="primary" onClick={() => setStarting(true)}>
+            <Plus aria-hidden className="size-4" />
             {t('counts.start')}
           </button>
         ) : null}

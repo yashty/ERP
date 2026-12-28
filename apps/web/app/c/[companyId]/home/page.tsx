@@ -1,5 +1,6 @@
 'use client';
 import type { Home } from '@erp/shared';
+import { Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -39,6 +40,7 @@ export default function HomePage() {
         <h1>{t('nav.home')}</h1>
         {can('invoices.create') ? (
           <Link className="button primary" href={`/c/${company.id}/invoices/new`}>
+            <Plus aria-hidden className="size-4" />
             {t('sales.newInvoice')}
           </Link>
         ) : null}

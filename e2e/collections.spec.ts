@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { expect, type Page, test } from '@playwright/test';
-import { failOnBrowserErrors, newCompany, newEmail, register } from './helpers.ts';
+import { failOnBrowserErrors, newCompany, newEmail, register, openSection } from './helpers.ts';
 import { Inbox } from './inbox.ts';
 
 const inbox = new Inbox();
@@ -8,7 +8,7 @@ test.beforeAll(() => inbox.start());
 test.afterAll(() => inbox.stop());
 
 const go = async (page: Page, section: string, name: string) => {
-  await page.getByRole('navigation', { name: 'Menu' }).getByRole('link', { name: section, exact: true }).click();
+  await openSection(page, section);
   await page.getByRole('navigation', { name: section }).getByRole('link', { name, exact: true }).click();
   await expect(page.getByRole('heading', { level: 1, name, exact: true })).toBeVisible();
 };
@@ -43,7 +43,7 @@ test('a salesman sees dues and takes money, and the office books it', async ({ b
   const page = await newCompany(inbox, start, 'Patel Agencies');
 
   const email = newEmail('sunil');
-  await page.getByRole('navigation', { name: 'Menu' }).getByRole('link', { name: 'Settings', exact: true }).click();
+  await openSection(page, 'Settings');
   await page.getByRole('link', { name: 'Users' }).click();
   await page.getByRole('button', { name: 'Invite a person' }).click();
   await page.getByLabel('Email').fill(email);

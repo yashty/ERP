@@ -14,6 +14,7 @@ import {
   stateOfGstin,
   todayInIndia,
 } from '@erp/shared';
+import { Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { type FormEvent, Suspense, useState } from 'react';
@@ -54,6 +55,7 @@ function Parties({ kind }: { kind: PartyKind }) {
         action={
           manage ? (
             <button type="button" className="primary" onClick={() => show('new')}>
+              <Plus aria-hidden className="size-4" />
               {t(isCustomer ? 'parties.addCustomer' : 'parties.addSupplier')}
             </button>
           ) : null

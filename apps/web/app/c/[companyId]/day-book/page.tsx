@@ -1,5 +1,6 @@
 'use client';
 import type { Journal } from '@erp/shared';
+import { Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useCompany } from '../../../../components/company.tsx';
@@ -24,6 +25,7 @@ export default function DayBookPage() {
         <h1>{t('nav.dayBook')}</h1>
         {can('journals.post') ? (
           <button type="button" className="primary" onClick={() => setAdding(true)}>
+            <Plus aria-hidden className="size-4" />
             {t('journals.add')}
           </button>
         ) : null}
