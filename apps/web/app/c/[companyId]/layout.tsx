@@ -58,6 +58,8 @@ function Shell({ children }: { children: ReactNode }) {
         !(page.key === 'billing' && company.account.state === 'off'),
     ),
   })).filter(({ pages }) => pages.length > 0);
+  // Settings is in the account menu, not among the tabs.
+  const settings = sections.find(({ section }) => section === 'settings')?.pages[0];
   const router = useRouter();
   const sells = can('invoices.create');
   useEffect(() => {
@@ -88,11 +90,11 @@ function Shell({ children }: { children: ReactNode }) {
           {company ? <GlobalSearch companyId={companyId} /> : null}
           <div className="tools">
             {company ? <Bell companyId={companyId} /> : null}
-            <Account />
+            <Account {...(settings ? { settingsHref: `/c/${companyId}/${settings.key}`, inSettings: current?.section === 'settings' } : {})} />
           </div>
         </div>
         <nav aria-label={t('nav.menu')}>
-          {sections.map(({ section, pages }) => (
+          {sections.filter(({ section }) => section !== 'settings').map(({ section, pages }) => (
             <Link
               key={section}
               href={`/c/${companyId}/${pages[0]?.key}`}

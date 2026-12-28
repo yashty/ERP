@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { failOnBrowserErrors, newCompany } from './helpers.ts';
+import { failOnBrowserErrors, newCompany, openSection } from './helpers.ts';
 import { Inbox } from './inbox.ts';
 
 const inbox = new Inbox();
@@ -7,7 +7,7 @@ test.beforeAll(() => inbox.start());
 test.afterAll(() => inbox.stop());
 
 const go = async (page: Page, area: string, link: string) => {
-  await page.getByRole('navigation', { name: 'Menu' }).getByRole('link', { name: area, exact: true }).click();
+  await openSection(page, area);
   await page.getByRole('navigation', { name: area }).getByRole('link', { name: link, exact: true }).click();
   await expect(page.getByRole('heading', { level: 1, name: link })).toBeVisible();
 };
@@ -24,7 +24,7 @@ test('write a recipe, make goods, run a production order, and trace a batch', as
 
   // Nobody sees any of it before the company wants it.
   const menu = page.getByRole('navigation', { name: 'Menu' });
-  await expect(menu.getByRole('link', { name: 'Settings', exact: true })).toBeVisible();
+  await expect(menu.getByRole('link', { name: 'Home', exact: true })).toBeVisible();
   await expect(menu.getByRole('link', { name: 'Production', exact: true })).toHaveCount(0);
   await go(page, 'Settings', 'Company');
   await page.getByLabel('This company makes, packs or takes goods apart').click();

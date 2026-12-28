@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 import { codeAt, stepAt } from '../apps/api/src/kernel/totp.ts';
-import { failOnBrowserErrors, newCompany, PASSWORD, openMenu } from './helpers.ts';
+import { failOnBrowserErrors, newCompany, PASSWORD, openMenu, openSection } from './helpers.ts';
 import { Inbox } from './inbox.ts';
 
 const inbox = new Inbox();
@@ -26,7 +26,7 @@ test('two-step login, and letting support look', async ({ page: start, browser }
   await staff.getByRole('link', { name: 'Iyer Traders' }).first().click();
   await expect(staff.getByText('Not allowed.')).toBeVisible();
 
-  await page.getByRole('link', { name: 'Settings', exact: true }).click();
+  await openSection(page, 'Settings');
   await page.getByRole('link', { name: 'Support access' }).click();
   await page.getByLabel('What should they look at?').fill('The total on my invoice');
   await page.getByRole('button', { name: 'Allow support to look' }).click();

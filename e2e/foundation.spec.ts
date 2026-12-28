@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { failOnBrowserErrors, newEmail, PASSWORD, register, openMenu } from './helpers.ts';
+import { failOnBrowserErrors, newEmail, PASSWORD, register, openMenu, openSection } from './helpers.ts';
 import { Inbox } from './inbox.ts';
 
 const inbox = new Inbox();
@@ -20,7 +20,7 @@ test('sign up, create a company, invite a colleague, and see what each may do', 
   await page.getByLabel('Company name').fill('Sharma Traders');
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { name: 'Get started' })).toBeVisible();
-  await page.getByRole('link', { name: 'Settings' }).click();
+  await openSection(page, 'Settings');
   await page.getByRole('link', { name: 'Users' }).click();
   await expect(page.getByRole('heading', { name: 'Users' })).toBeVisible();
   await expect(page.getByRole('cell', { name: 'Asha Kumar (you)' })).toBeVisible();
@@ -43,7 +43,7 @@ test('sign up, create a company, invite a colleague, and see what each may do', 
   ravi = await register(inbox, ravi, clerk, 'Ravi Kumar');
   await ravi.getByRole('button', { name: 'Join' }).click();
   await expect(ravi.getByRole('heading', { name: 'Home' })).toBeVisible();
-  await ravi.getByRole('link', { name: 'Settings' }).click();
+  await openSection(ravi, 'Settings');
   await ravi.getByRole('link', { name: 'Number series' }).click();
   await expect(ravi.getByRole('heading', { name: 'Number series' })).toBeVisible();
   await expect(ravi.getByText(/^INV\/\d\d-\d\d\/00001$/)).toBeVisible();
@@ -95,7 +95,7 @@ test('add a number series by keyboard, then switch to Hindi', async ({ page: sta
   page = await register(inbox, page, newEmail('meena'), 'Meena Gupta');
   await page.getByLabel('Company name').fill('Gupta Agencies');
   await page.keyboard.press('Enter');
-  await page.getByRole('link', { name: 'Settings' }).click();
+  await openSection(page, 'Settings');
   await page.getByRole('link', { name: 'Number series' }).click();
 
   await page.getByRole('button', { name: 'Add series' }).press('Enter');

@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { failOnBrowserErrors, newCompany } from './helpers.ts';
+import { failOnBrowserErrors, newCompany, openSection } from './helpers.ts';
 import { Inbox } from './inbox.ts';
 
 const inbox = new Inbox();
@@ -7,7 +7,7 @@ test.beforeAll(() => inbox.start());
 test.afterAll(() => inbox.stop());
 
 const go = async (page: Page, section: string, name: string) => {
-  await page.getByRole('navigation', { name: 'Menu' }).getByRole('link', { name: section, exact: true }).click();
+  await openSection(page, section);
   await page.getByRole('navigation', { name: section }).getByRole('link', { name, exact: true }).click();
   await expect(page.getByRole('heading', { level: 1, name, exact: true })).toBeVisible();
 };
@@ -36,7 +36,7 @@ test('a photo of a bill fills the form, and a person saves it', async ({ page: s
   await page.getByRole('button', { name: 'From a photo' }).click();
   await expect(page.getByText('Reading bills from photos is switched off.')).toBeVisible();
   await page.getByRole('button', { name: 'Close' }).click();
-  await page.getByRole('navigation', { name: 'Menu' }).getByRole('link', { name: 'Settings', exact: true }).click();
+  await openSection(page, 'Settings');
   await page.getByRole('navigation', { name: 'Settings' }).getByRole('link', { name: 'Company', exact: true }).click();
   await expect(page.getByText(/The photo goes to Anthropic, an AI company outside India/)).toBeVisible();
   // It is ticked once the server has saved it, not at the click.

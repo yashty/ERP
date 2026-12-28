@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { failOnBrowserErrors, newCompany } from './helpers.ts';
+import { failOnBrowserErrors, newCompany, openSection } from './helpers.ts';
 import { Inbox } from './inbox.ts';
 
 const inbox = new Inbox();
@@ -7,7 +7,7 @@ test.beforeAll(() => inbox.start());
 test.afterAll(() => inbox.stop());
 
 const go = async (page: Page, area: string, link: string) => {
-  await page.getByRole('navigation', { name: 'Menu' }).getByRole('link', { name: area, exact: true }).click();
+  await openSection(page, area);
   await page.getByRole('navigation', { name: area }).getByRole('link', { name: link, exact: true }).click();
   await expect(page.getByRole('heading', { level: 1, name: link, exact: true })).toBeVisible();
 };
@@ -21,7 +21,7 @@ test('add a second GSTIN, put a warehouse under it, and send goods there with a 
   test.setTimeout(120_000);
   const problems = failOnBrowserErrors(start);
   const page = await newCompany(inbox, start, 'Two State Traders');
-  await page.getByRole('navigation', { name: 'Menu' }).getByRole('link', { name: 'Settings', exact: true }).click();
+  await openSection(page, 'Settings');
   await page.getByLabel('GST registration').selectOption({ label: 'Regular' });
   await page.getByLabel('GSTIN').fill('27AAPFU0939F1ZV');
   await page.getByRole('button', { name: 'Save' }).click();

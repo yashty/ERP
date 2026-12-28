@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { failOnBrowserErrors, newCompany } from './helpers.ts';
+import { failOnBrowserErrors, newCompany, openSection } from './helpers.ts';
 import { Inbox } from './inbox.ts';
 
 const inbox = new Inbox();
@@ -7,7 +7,7 @@ test.beforeAll(() => inbox.start());
 test.afterAll(() => inbox.stop());
 
 const go = async (page: Page, area: string, link: string, title = link) => {
-  await page.getByRole('navigation', { name: 'Menu' }).getByRole('link', { name: area, exact: true }).click();
+  await openSection(page, area);
   await page.getByRole('navigation', { name: area }).getByRole('link', { name: link, exact: true }).click();
   await expect(page.getByRole('heading', { level: 1, name: title, exact: true })).toBeVisible();
 };
@@ -38,7 +38,7 @@ test('papers, credits, old returns, set-off and self-invoices', async ({ page: s
   const page = await newCompany(inbox, start, 'Gupta Traders');
   const dialog = page.getByRole('dialog');
   const save = dialog.getByRole('button', { name: 'Save' });
-  await page.getByRole('navigation', { name: 'Menu' }).getByRole('link', { name: 'Settings', exact: true }).click();
+  await openSection(page, 'Settings');
   await page.getByLabel('GST registration').selectOption({ label: 'Regular' });
   await page.getByLabel('GSTIN').fill('27AAPFU0939F1ZV');
   await page.getByRole('button', { name: 'Save' }).click();
@@ -161,7 +161,7 @@ test('papers, credits, old returns, set-off and self-invoices', async ({ page: s
   await dialog.getByLabel('Reverse charge: we pay this GST to the government').check();
   await dialog.getByLabel('Total on the bill (₹)').fill('1000');
   await save.click();
-  await page.getByRole('navigation', { name: 'Menu' }).getByRole('link', { name: 'Home', exact: true }).click();
+  await openSection(page, 'Home');
   await page.getByRole('link', { name: '1 purchase needs a self-invoice' }).click();
   await expect(page.getByText(/^Make it by /)).toBeVisible();
   await page.getByRole('button', { name: 'Make the invoice for Ramu Transport, LR-9' }).click();

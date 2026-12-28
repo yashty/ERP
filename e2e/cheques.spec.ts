@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { failOnBrowserErrors, newCompany } from './helpers.ts';
+import { failOnBrowserErrors, newCompany, openSection } from './helpers.ts';
 import { Inbox } from './inbox.ts';
 
 const inbox = new Inbox();
@@ -7,7 +7,7 @@ test.beforeAll(() => inbox.start());
 test.afterAll(() => inbox.stop());
 
 const go = async (page: Page, area: string, link: string) => {
-  await page.getByRole('navigation', { name: 'Menu' }).getByRole('link', { name: area, exact: true }).click();
+  await openSection(page, area);
   await page.getByRole('link', { name: link, exact: true }).click();
 };
 

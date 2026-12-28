@@ -1,5 +1,5 @@
 'use client';
-import { LogOut } from 'lucide-react';
+import { LogOut, Settings } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useId, useState } from 'react';
@@ -11,8 +11,9 @@ import { LanguagePicker } from './language.tsx';
 import { useSession } from './session.tsx';
 import { Dialog, ErrorNote } from './ui.tsx';
 
-export function Account() {
+export function Account({ settingsHref, inSettings }: { settingsHref?: string; inSettings?: boolean }) {
   const t = useTranslations('app');
+  const nav = useTranslations('nav.sections');
   const { user, support } = useSession();
   const { busy, error, run } = useChange();
   const signOut = async () => {
@@ -47,6 +48,17 @@ export function Account() {
       {/* The browser closes it on Escape and on a click outside. */}
       <div id={menu} popover="auto" className="menu">
         {support ? <span className="muted">{user.name}</span> : <Link href="/account">{user.name}</Link>}
+        {settingsHref ? (
+          <Link
+            href={settingsHref}
+            aria-current={inSettings ? 'true' : undefined}
+            // The menu stays on the page between company screens, so it has to be closed.
+            onClick={(event) => event.currentTarget.closest<HTMLElement>('[popover]')?.hidePopover()}
+          >
+            <Settings aria-hidden className="size-4" />
+            {nav('settings')}
+          </Link>
+        ) : null}
         <LanguagePicker signedIn={!support} />
         <button type="button" className="plain" disabled={busy} onClick={() => void ask()}>
           <LogOut aria-hidden className="size-4" />
