@@ -110,6 +110,7 @@ as root. [Backup](docs/backup.md).
 - [Permission matrix](docs/design/04-permissions.md)
 - [Screens](docs/design/05-screens.md)
 - [Open questions](docs/design/06-open-questions.md)
+- [Salesman Pro add-on: plan](docs/design/07-salesman-pro.md)
 - [Tax rules and sources](docs/tax-rules.md)
 - [Payroll rules and sources](docs/payroll-rules.md)
 - [Runbook: set up, release, roll back, alerts](docs/runbook.md)
