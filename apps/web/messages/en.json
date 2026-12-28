@@ -164,7 +164,8 @@
     "self_invoice_not_needed": "This bill does not need a self-invoice, or already has one.",
     "file_not_document": "Send a PDF, JPEG or PNG file.",
     "too_many_files": "This document already has 10 files. Remove one first.",
-    "held_for_check": "Some of these goods are waiting for a quality check, or failed it."
+    "held_for_check": "Some of these goods are waiting for a quality check, or failed it.",
+    "credit_blocked": "This customer is over the credit limit. Someone who may approve it must record this."
   },
   "auth": {
     "password": "Password",
@@ -3292,5 +3293,13 @@
     "rejected": "Turned down: {quantity} {unit}",
     "record": "Record result",
     "saved": "Result saved."
+  },
+  "direct": {
+    "buy": "Buy from a supplier, sent to the customer",
+    "buyHelp": "The supplier sends these goods straight to {customer}. The order prints with the customer’s address.",
+    "for": "Goes straight to {customer}, for order {number}",
+    "sent": "Sent to the customer",
+    "sentHelp": "Use this when the supplier has sent the goods to the customer. It saves a goods receipt and a delivery together. Make the invoice from the customer’s order, and enter the supplier’s bill as usual.",
+    "saved": "Saved as {receipt} and {delivery}."
   }
 }

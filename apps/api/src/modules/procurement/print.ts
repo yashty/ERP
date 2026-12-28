@@ -35,7 +35,10 @@ async function orderSheet(ctx: PaperReader, id: string, language: PrintLanguage)
       billToLabel: 'supplier',
       billTo: await partyAddress(ctx, order.partyId),
       shipToLabel: 'deliverTo',
-      shipTo: { name: warehouse.name, gstin: null, lines: addressLines({ ...warehouse, line2: null }), stateCode: warehouse.stateCode as StateCode | null, phone: seller.phone },
+      // Goods for a customer go to the customer, not to us.
+      shipTo: order.salesOrder
+        ? await partyAddress(ctx, (await ctx.tx.salesOrder.findUniqueOrThrow({ where: { tenantId_id: { tenantId: ctx.tenantId, id: order.salesOrder.id } } })).partyId)
+        : { name: warehouse.name, gstin: null, lines: addressLines({ ...warehouse, line2: null }), stateCode: warehouse.stateCode as StateCode | null, phone: seller.phone },
       facts: [
         ['number', order.number],
         ['date', day(order.date)],

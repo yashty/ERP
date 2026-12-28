@@ -288,6 +288,7 @@ export async function orderFromQuote(ctx: Ctx, rfqId: string, input: RfqOrderInp
       supplierQuoteId: quote.id,
       replacesId: null,
       agreementId: null,
+      salesOrderId: null,
       choiceReason: input.reason,
       lines: quote.supplierQuoteLine_quote
         .toSorted((a, b) => a.rfqLine.lineNo - b.rfqLine.lineNo)
@@ -297,6 +298,7 @@ export async function orderFromQuote(ctx: Ctx, rfqId: string, input: RfqOrderInp
           quantity: plain(line.rfqLine.unitQuantity),
           price: plain(line.price),
           discount: plain(line.discount),
+          salesOrderLineId: null,
         })),
     },
     ctx,

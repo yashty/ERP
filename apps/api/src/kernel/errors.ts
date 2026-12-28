@@ -68,6 +68,7 @@ const STATUS: Record<ErrorCode, number> = {
   not_on_shelf: 409,
   kept_for_orders: 409,
   held_for_check: 409,
+  credit_blocked: 409,
   more_than_asked: 409,
   more_than_picked: 409,
   nothing_to_pick: 409,

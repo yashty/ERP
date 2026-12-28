@@ -1472,6 +1472,7 @@ model PurchaseOrder {
   supplierQuoteId String?   @map("supplier_quote_id") @db.Uuid
   choiceReason    String?   @map("choice_reason")
   agreementId String? @map("agreement_id") @db.Uuid
+  salesOrderId String? @map("sales_order_id") @db.Uuid
 
   tenant                  Tenant              @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   party                   Party               @relation("purchase_order_party_id", fields: [tenantId, partyId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
@@ -1480,6 +1481,7 @@ model PurchaseOrder {
   goodsReceipt_order      GoodsReceipt[]      @relation("goods_receipt_order_id")
   supplierQuote           SupplierQuote?      @relation("purchase_order_supplier_quote_id", fields: [tenantId, supplierQuoteId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
   agreement Agreement? @relation("purchase_order_agreement_id", fields: [tenantId, agreementId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict, map: "purchase_order_agreement_fkey")
+  salesOrder SalesOrder? @relation("purchase_order_sales_order_id", fields: [tenantId, salesOrderId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict, map: "purchase_order_sales_order_fkey")
 
   @@unique([tenantId, id])
   @@index([tenantId, partyId], map: "purchase_order_party_idx")
@@ -1499,12 +1501,14 @@ model PurchaseOrderLine {
   price        Decimal @db.Decimal(18, 4)
   discount     Decimal @default(0) @db.Decimal(7, 4)
   amount       Decimal @db.Decimal(18, 2)
+  salesOrderLineId String? @map("sales_order_line_id") @db.Uuid
 
   tenant                     Tenant             @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   order                      PurchaseOrder      @relation("purchase_order_line_order_id", fields: [tenantId, orderId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
   item                       Item               @relation("purchase_order_line_item_id", fields: [tenantId, itemId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
   unit                       Unit               @relation("purchase_order_line_unit_id", fields: [tenantId, unitId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
   goodsReceiptLine_orderLine GoodsReceiptLine[] @relation("goods_receipt_line_order_line_id")
+  salesOrderLine SalesOrderLine? @relation("purchase_order_line_sales_line_id", fields: [tenantId, salesOrderLineId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict, map: "purchase_order_line_sales_line_fkey")
 
   @@unique([tenantId, id])
   @@unique([tenantId, orderId, lineNo])
@@ -1525,6 +1529,7 @@ model GoodsReceipt {
   isCancelled Boolean  @default(false) @map("is_cancelled")
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   createdBy   String   @map("created_by") @db.Uuid
+  isDirect    Boolean  @default(false) @map("is_direct")
 
   tenant                   Tenant             @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   party                    Party              @relation("goods_receipt_party_id", fields: [tenantId, partyId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
@@ -1792,6 +1797,7 @@ model SalesOrder {
   salesperson          Salesperson?     @relation("sales_order_salesperson_id", fields: [tenantId, salespersonId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
   package_order        Package[]        @relation("package_order_id")
   agreement Agreement? @relation("sales_order_agreement_id", fields: [tenantId, agreementId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict, map: "sales_order_agreement_fkey")
+  purchaseOrder_salesOrder PurchaseOrder[] @relation("purchase_order_sales_order_id")
 
   @@unique([tenantId, id])
   @@index([tenantId, salespersonId], map: "sales_order_salesperson_idx")
@@ -1820,6 +1826,7 @@ model SalesOrderLine {
   deliveryLine_orderLine     DeliveryLine[]     @relation("delivery_line_order_line_id")
   salesInvoiceLine_orderLine SalesInvoiceLine[] @relation("sales_invoice_line_order_line_id")
   pickLine_orderLine         PickLine[]         @relation("pick_line_order_line_id")
+  purchaseOrderLine_salesLine PurchaseOrderLine[] @relation("purchase_order_line_sales_line_id")
 
   @@unique([tenantId, id])
   @@unique([tenantId, orderId, lineNo])

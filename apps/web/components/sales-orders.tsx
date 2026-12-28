@@ -9,6 +9,7 @@ import { useChange } from '../lib/hooks.ts';
 import { useCompany } from './company.tsx';
 import { DocumentDialog, DocumentPage, LinesTable, Totals } from './documents.tsx';
 import { type DraftItem, draftsFrom, draftsToSend } from './item-lines.tsx';
+import { OrderDialog } from './purchases.tsx';
 import { DeliveryDialog, SalesOrderDialog, ShareButtons } from './sales.tsx';
 import { ErrorNote } from './ui.tsx';
 
@@ -47,8 +48,12 @@ function View({ id, onClose, onDone }: ViewProps) {
   const { path, can, company } = useCompany();
   const { busy, error, run } = useChange();
   const [failed, setFailed] = useState<ApiError>();
-  const [next, setNext] = useState<{ task: 'deliver' | 'order' | 'copy' | 'change'; order: SalesOrder; lines: DraftItem[] }>();
+  const [next, setNext] = useState<{ task: 'deliver' | 'order' | 'copy' | 'change' | 'buy'; order: SalesOrder; lines: DraftItem[] }>();
   if (next?.task === 'deliver') return <DeliveryDialog start={next} onClose={onClose} onDone={onDone} />;
+  if (next?.task === 'buy') {
+    const { order, lines } = next;
+    return <OrderDialog start={{ direct: { salesOrderId: order.id, customer: order.party }, warehouseId: order.warehouseId, lines }} onClose={onClose} onDone={onDone} />;
+  }
   if (next) {
     const { order, lines, task } = next;
     return (
@@ -77,9 +82,16 @@ function View({ id, onClose, onDone }: ViewProps) {
       />
     );
   }
-  const open = async (task: 'deliver' | 'order' | 'copy' | 'change', order: SalesOrder) => {
+  const open = async (task: 'deliver' | 'order' | 'copy' | 'change' | 'buy', order: SalesOrder) => {
     try {
       const lines =
+        task === 'buy'
+          ? // What is still to go, without our selling prices.
+            (await draftsFrom(path, order.lines)).flatMap((line, i) => {
+              const quantity = order.lines[i]?.pending ?? '0';
+              return quantity === '0' || order.lines[i]?.service ? [] : [{ ...line, quantity, price: '', discount: '', free: false }];
+            })
+          :
         task === 'change'
           ? // What is still to go, as it was agreed. An order keeps its prices until someone edits them.
             (await draftsFrom(path, order.lines)).flatMap((line, i) => {
@@ -134,6 +146,11 @@ function View({ id, onClose, onDone }: ViewProps) {
               {pending && !isOrder && manage ? (
                 <button type="button" className="primary" onClick={() => void open('order', order)}>
                   {t(isRequest ? 'sales.accept' : 'sales.makeOrder')}
+                </button>
+              ) : null}
+              {pending && isOrder && can('purchase_orders.post') ? (
+                <button type="button" onClick={() => void open('buy', order)}>
+                  {t('direct.buy')}
                 </button>
               ) : null}
               {pending && isOrder && can('deliveries.post') ? (

@@ -178,6 +178,7 @@ const BODIES: Record<string, object> = {
   [`post ${C}/sales-agreements`]: AGREEMENT,
   [`post ${C}/purchase-agreements`]: AGREEMENT,
   [`post ${C}/quality-checks/{checkId}/results`]: { passed: '1', rejected: '0', note: null },
+  [`post ${C}/purchase-orders/{orderId}/direct-delivery`]: { date: TODAY, reference: null, lines: [{ orderLineId: NIL, quantity: '1', batch: null }] },
   [`post ${C}/claims`]: { partyId: NIL, kind: 'other', date: TODAY, amount: '1', details: 'Taken over' },
   [`post ${C}/claims/{claimId}/entries`]: { kind: 'received', date: TODAY, amount: '1', reference: null },
   [`post ${C}/gst-credit-back`]: { documentId: NIL, date: TODAY },

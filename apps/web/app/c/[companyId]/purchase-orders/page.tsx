@@ -3,6 +3,7 @@ import { todayInIndia, type PurchaseOrder } from '@erp/shared';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useCompany } from '../../../../components/company.tsx';
+import { DirectDialog } from '../../../../components/direct.tsx';
 import { DocumentDialog, DocumentPage, LinesTable, Totals } from '../../../../components/documents.tsx';
 import { type DraftItem, draftsFrom } from '../../../../components/item-lines.tsx';
 import { OrderDialog, ReceiptDialog } from '../../../../components/purchases.tsx';
@@ -39,7 +40,9 @@ function Order({ id, onClose, onDone }: ViewProps) {
   const { path, can } = useCompany();
   const { busy, error, run } = useChange();
   const [failed, setFailed] = useState<ApiError>();
+  const [direct, setDirect] = useState<PurchaseOrder>();
   const [next, setNext] = useState<{ task: 'receive' | 'copy' | 'change'; order: PurchaseOrder; lines: DraftItem[] }>();
+  if (direct) return <DirectDialog order={direct} onClose={onClose} onDone={onDone} />;
   if (next?.task === 'receive') return <ReceiptDialog start={next} onClose={onClose} onDone={onDone} />;
   if (next) {
     const { partyId, party, warehouseId, expectedDate, notes } = next.order;
@@ -80,6 +83,7 @@ function Order({ id, onClose, onDone }: ViewProps) {
             <p>
               {[order.warehouse, order.expectedDate ? `${t('fields.expectedDate')} ${format.date(order.expectedDate)}` : null].filter(Boolean).join('. ')}
             </p>
+            {order.salesOrder ? <p>{t('direct.for', { customer: order.salesOrder.customer, number: order.salesOrder.number ?? '' })}</p> : null}
             {order.agreement ? <p>{t('agreements.from', { number: order.agreement })}</p> : null}
             <LinesTable
               lines={order.lines}
@@ -100,13 +104,18 @@ function Order({ id, onClose, onDone }: ViewProps) {
                   {t('purchases.receive')}
                 </button>
               ) : null}
+              {waiting && order.salesOrder && can('goods_receipts.post') && can('deliveries.post') ? (
+                <button type="button" onClick={() => setDirect(order)}>
+                  {t('direct.sent')}
+                </button>
+              ) : null}
               <ShareButtons resource="purchase-orders" mayShare={order.state !== 'cancelled' && order.total !== null && can('purchase_orders.post')} document={order} />
               {can('purchase_orders.post') ? (
                 <button type="button" onClick={() => void open('copy', order)}>
                   {t('documents.copy')}
                 </button>
               ) : null}
-              {waiting && order.total !== null && can('purchase_orders.post') ? (
+              {waiting && !order.salesOrder && order.total !== null && can('purchase_orders.post') ? (
                 <button type="button" onClick={() => void open('change', order)}>
                   {t('documents.change')}
                 </button>

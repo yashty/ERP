@@ -48,6 +48,7 @@ export const orderCommand = defineCommand<PurchaseOrderInput>({
     const lines = await readItemLines(ctx, input.lines);
     const { supplierQuoteId } = input;
     if (supplierQuoteId) await assertQuoteKept(ctx, { ...input, supplierQuoteId });
+    if (input.salesOrderId) await checkDirect(ctx, { ...input, salesOrderId: input.salesOrderId });
     if (input.agreementId) {
       await drawOnAgreement(ctx, 'purchase', drawnByPurchases, {
         agreementId: input.agreementId,
@@ -69,6 +70,7 @@ export const orderCommand = defineCommand<PurchaseOrderInput>({
         total: orderTotal(input),
         supplierQuoteId,
         agreementId: input.agreementId ?? null,
+        salesOrderId: input.salesOrderId ?? null,
         choiceReason: supplierQuoteId ? input.choiceReason : null,
         createdBy: actor.userId,
       },
@@ -85,12 +87,30 @@ export const orderCommand = defineCommand<PurchaseOrderInput>({
         price: given.price,
         discount: given.discount,
         amount: lineAmount(given.quantity, given.price, given.discount).toString(),
+        salesOrderLineId: input.salesOrderId ? given.salesOrderLineId : null,
       })),
     });
     const { formatted } = await issueNumber(tx, tenantId, { type: 'purchase_order', id, date: input.date });
     return { id, number: formatted };
   },
 });
+
+/** A direct order repeats lines of an open order of a customer, and arrives where that order is from. */
+async function checkDirect({ tx, tenantId }: Ctx, input: PurchaseOrderInput & { salesOrderId: string }): Promise<void> {
+  const sale = await tx.salesOrder.findFirst({
+    where: { tenantId, id: input.salesOrderId, kind: 'order' },
+    include: { salesOrderLine_order: true },
+  });
+  if (!sale) throw invalid('salesOrderId', "Choose a customer's order");
+  if (sale.isCancelled || sale.isClosed) throw new AppError('nothing_to_post', "The customer's order is closed");
+  if (sale.warehouseId !== input.warehouseId) throw invalid('warehouseId', "Use the warehouse of the customer's order");
+  for (const [index, line] of input.lines.entries()) {
+    const sold = sale.salesOrderLine_order.find((l) => l.id === line.salesOrderLineId);
+    if (sold?.itemId !== line.itemId || sold.unitId !== line.unitId) {
+      throw invalid(`lines.${index}.itemId`, "Not on the customer's order");
+    }
+  }
+}
 
 /** Received so far by order line, in the item's unit. Cancelled receipts do not count. */
 async function receivedByLine({ tx, tenantId }: Ctx, orderIds: string[]): Promise<Map<string, Decimal>> {
@@ -145,6 +165,7 @@ export async function getOrder(ctx: Ctx, id: string): Promise<PurchaseOrder> {
       party: true,
       warehouse: true,
       purchaseOrderLine_order: { include: { item: true, unit: true }, orderBy: { lineNo: 'asc' } },
+      salesOrder: { include: { party: true } },
     },
   });
   if (!row) throw notFound();
@@ -166,8 +187,10 @@ export async function getOrder(ctx: Ctx, id: string): Promise<PurchaseOrder> {
       pending: line.item.kind === 'stocked' ? inLineUnit(pending, line) : '0',
       trackBatch: line.item.trackBatch,
       trackExpiry: line.item.trackExpiry,
+      salesOrderLineId: line.salesOrderLineId,
     };
   });
+  const saleNumber = row.salesOrderId ? await tx.documentNumber.findFirst({ where: { tenantId, documentId: row.salesOrderId } }) : null;
   const state = row.isCancelled
     ? 'cancelled'
     : row.isClosed
@@ -182,6 +205,7 @@ export async function getOrder(ctx: Ctx, id: string): Promise<PurchaseOrder> {
     ...(await headOf(ctx, row)),
     agreementId: row.agreementId,
     agreement: agreement?.formatted ?? null,
+    salesOrder: row.salesOrder ? { id: row.salesOrder.id, number: saleNumber?.formatted ?? null, customer: row.salesOrder.party.name } : null,
     date: fromDate(row.orderDate),
     notes: row.notes,
     state,
@@ -222,7 +246,11 @@ export async function cancelOrder(ctx: Ctx, id: string): Promise<void> {
 
 // Goods receipts ----------------------------------------------------------------------
 
-export async function createReceipt(ctx: Ctx, input: GoodsReceiptInput): Promise<{ id: string; number: string }> {
+export async function createReceipt(
+  ctx: Ctx,
+  input: GoodsReceiptInput,
+  { direct = false }: { direct?: boolean } = {},
+): Promise<{ id: string; number: string }> {
   const { tx, tenantId, actor } = ctx;
   await readParty(ctx, input.partyId, 'supplier');
   await readWarehouse(ctx, input.warehouseId);
@@ -291,6 +319,7 @@ export async function createReceipt(ctx: Ctx, input: GoodsReceiptInput): Promise
       warehouseId: input.warehouseId,
       receiptDate: toDate(input.date),
       orderId: input.orderId,
+      isDirect: direct,
       reference: input.reference,
       notes: input.notes,
       total: total.toString(),

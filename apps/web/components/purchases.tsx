@@ -51,6 +51,8 @@ export interface OrderStart {
   lines?: DraftItem[];
   /** The long agreement the order draws from. */
   agreementId?: string;
+  /** The customer's order, when the supplier sends the goods straight to the customer. */
+  direct?: { salesOrderId: string; customer: string };
   /** The order being changed. */
   replaces?: { id: string; expectedDate: string; notes: string };
 }
@@ -79,7 +81,15 @@ export function OrderDialog({ start, onClose, onDone }: FormProps & { start?: Or
       notes: values.notes,
       replacesId: start?.replaces?.id ?? null,
       agreementId: start?.agreementId ?? null,
-      lines: values.lines.map(({ itemId, unitId, quantity, price, discount }) => ({ itemId, unitId, quantity, price, discount: discount || '0' })),
+      salesOrderId: start?.direct?.salesOrderId ?? null,
+      lines: values.lines.map(({ itemId, unitId, quantity, price, discount, sourceId }) => ({
+        itemId,
+        unitId,
+        quantity,
+        price,
+        discount: discount || '0',
+        salesOrderLineId: start?.direct ? sourceId : null,
+      })),
     };
     if (!check(createPurchaseOrderSchema, input)) return;
     const result = await run<PostResult>('POST', `${path}/purchase-orders`, input);
@@ -90,7 +100,8 @@ export function OrderDialog({ start, onClose, onDone }: FormProps & { start?: Or
       <form className="stack" noValidate onSubmit={(event) => void submit(event)}>
         {start?.replaces ? <p className="note">{t('documents.changeHelp')}</p> : null}
         <PartyField kind="supplier" value={values.party} wrong={wrong.has('partyId')} onPick={(party) => set({ party })} />
-        <ItemLines lines={values.lines} wrong={wrong} show={['price', 'discount']} onChange={(lines) => set({ lines })} />
+        {start?.direct ? <p className="note">{t('direct.buyHelp', { customer: start.direct.customer })}</p> : null}
+        <ItemLines lines={values.lines} wrong={wrong} show={['price', 'discount']} fixed={start?.direct !== undefined} onChange={(lines) => set({ lines })} />
         <div className="grid2">
           <TextField name="date" type="date" value={values.date} wrong={wrong.has('date')} onText={(date) => set({ date })} />
           <TextField name="expectedDate" type="date" min={values.date} value={values.expectedDate} wrong={wrong.has('expectedDate')} onText={(expectedDate) => set({ expectedDate })} />

@@ -8,6 +8,7 @@ import { buildOpenApi } from './kernel/openapi.ts';
 import { redis } from './kernel/redis.ts';
 import { accountingRoutes } from './modules/accounting/index.ts';
 import { billingRoutes } from './modules/billing/index.ts';
+import { directRoutes } from './modules/direct/index.ts';
 import { identityRoutes } from './modules/identity/index.ts';
 import { inventoryRoutes } from './modules/inventory/index.ts';
 import { mastersRoutes } from './modules/masters/index.ts';
@@ -27,6 +28,7 @@ export const routes: RouteInfo[] = [
   ...inventoryRoutes,
   ...procurementRoutes,
   ...salesRoutes,
+  ...directRoutes,
   ...productionRoutes,
   ...payrollRoutes,
   ...taxRoutes,

@@ -13,6 +13,7 @@ touches the database).
 | procurement | requisition, request for quotation, supplier quote, purchase order, goods receipt, supplier bill, purchase return, 3-way match | `postGoodsReceipt`, `postBill` | Write journals or stock rows directly |
 | sales | quotation, sales order, pick list, boxes, delivery, invoice, credit note, debit note, credit-limit check | `postInvoice`, `postCreditNote` | Same |
 | inventory | stock movements, stock positions, batches, transfers, adjustments, counts, costing | `issue`, `receive`, `revalue`, `getAvailability` | Know about invoices or tax |
+| direct | nothing: one step that saves a supplier's receipt and the customer's delivery together | `directDelivery` | Own any data |
 | production | recipes, Make goods, production orders, work in progress, goods with job workers | `doneWork`: what a job worker may bill | Set the cost of goods other than what it made |
 | payroll | employees, salaries, attendance, leave, advances, pay runs, payslips, payments to staff and offices | none: only its own pages | Show one person's pay outside its own pages and files |
 | accounting | accounts, journals, periods, open items, receipts, payments, bank reconciliation | `postJournal`, `openItem`, `allocate`, `assertPeriodOpen` | Decide which accounts a sale uses without a posting rule |
