@@ -14,7 +14,12 @@ import {
   documentPageSchema,
   documentQuerySchema,
   eWayBillSchema,
+  collectionsSchema,
+  collectSchema,
   fieldCartSchema,
+  fieldDueListSchema,
+  fieldDuesSchema,
+  fieldPaySchema,
   fieldCustomersSchema,
   fieldOrderSchema,
   fieldOrdersSchema,
@@ -100,6 +105,7 @@ import {
   shopOrder,
   shopPrice,
 } from './ordering.ts';
+import { fieldCollect, fieldCollections, fieldDueList, fieldDues, fieldPayDetails } from './field-money.ts';
 import { oldReturnCommand } from './old-returns.ts';
 import { PRINT_COPIES, printed } from './print.ts';
 import { printedStatement } from './statement.ts';
@@ -668,6 +674,50 @@ export const salesRoutes: RouteInfo[] = [
     response: fieldSavedSchema,
     status: 201,
     handler: ({ body, ...ctx }) => fieldOrder(ctx, body),
+  }),
+  companyRoute(loadPermissions, {
+    method: 'get',
+    path: `${C}/field/dues`,
+    summary: 'What the customers of the salesperson owe',
+    permission: 'field.collect',
+    response: fieldDueListSchema,
+    handler: (ctx) => fieldDueList(ctx),
+  }),
+  companyRoute(loadPermissions, {
+    method: 'get',
+    path: `${C}/field/customers/{partyId}/dues`,
+    summary: 'What one of them owes, bill by bill',
+    permission: 'field.collect',
+    params: z.object({ partyId: z.uuid() }),
+    response: fieldDuesSchema,
+    handler: ({ params, ...ctx }) => fieldDues(ctx, params.partyId),
+  }),
+  companyRoute(loadPermissions, {
+    method: 'get',
+    path: `${C}/field/pay-details`,
+    summary: 'Where a customer can pay by UPI',
+    permission: 'field.collect',
+    response: fieldPaySchema,
+    handler: (ctx) => fieldPayDetails(ctx),
+  }),
+  companyRoute(loadPermissions, {
+    method: 'get',
+    path: `${C}/field/collections`,
+    summary: 'Money the salesperson has entered',
+    permission: 'field.collect',
+    response: collectionsSchema,
+    handler: (ctx) => fieldCollections(ctx),
+  }),
+  companyRoute(loadPermissions, {
+    method: 'post',
+    path: `${C}/field/collections`,
+    summary: 'Money taken in a shop',
+    permission: 'field.collect',
+    feature: 'salesman_pro',
+    body: collectSchema,
+    response: z.object({ id: z.uuid() }),
+    status: 201,
+    handler: ({ body, ...ctx }) => fieldCollect(ctx, body),
   }),
   companyRoute(loadPermissions, {
     method: 'get',

@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { authUrl, type ErrorKey } from '../lib/api.ts';
 import { rupees, useFormat } from '../lib/format.ts';
-import { dropUnsent, onUnsentChange, type Unsent, unsentOf } from '../lib/offline.ts';
+import { dropUnsent, onUnsentChange, type Unsent, type UnsentOrder, unsentOf } from '../lib/offline.ts';
 import { onSent, type Sent, sendOrders } from '../lib/send-orders.ts';
 import { useCompany } from './company.tsx';
 import { useSession } from './session.tsx';
@@ -47,17 +47,22 @@ export function UnsentNote() {
   }, [send]);
   const [first] = rows;
   const refused = rows.filter((row) => row.problem).length;
+  const money = rows.some((row) => row.money);
   return (
     <>
       {sent.length > 0 ? (
         <div className="note row between" role="status">
           <div>
-            {sent.map(({ order, result }) => (
-              <div key={order.id}>
-                <span>{t('saved', { number: result.number ?? '', name: order.customer })}</span>
-                {result.total === order.total ? null : <strong className="block">{t('otherTotal', { before: rupees(order.total), now: rupees(result.total) })}</strong>}
-              </div>
-            ))}
+            {sent.map(({ order, result }) =>
+              result ? (
+                <div key={order.id}>
+                  <span>{t('saved', { number: result.number ?? '', name: order.customer })}</span>
+                  {result.total === order.total ? null : <strong className="block">{t('otherTotal', { before: rupees(order.total), now: rupees(result.total) })}</strong>}
+                </div>
+              ) : (
+                <div key={order.id}>{t('moneySent', { amount: rupees(order.money.amount), name: order.customer })}</div>
+              ),
+            )}
           </div>
           <button type="button" onClick={() => setSent([])}>
             {t('seen')}
@@ -66,7 +71,7 @@ export function UnsentNote() {
       ) : null}
       {first ? (
         <div className="note strong" role="status">
-          {refused > 0 ? t('refused', { count: refused }) : t('waiting', { count: rows.length })}{' '}
+          {refused > 0 ? t(money ? 'refusedAny' : 'refused', { count: refused }) : t(money ? 'waitingAny' : 'waiting', { count: rows.length })}{' '}
           {signIn ? (
             <a href={authUrl('sign-in', path)}>{t('signIn')}</a>
           ) : path === `/c/${company.id}/field` ? null : (
@@ -78,8 +83,8 @@ export function UnsentNote() {
   );
 }
 
-/** The orders of this company that are still on the phone. */
-export function UnsentOrders({ onEdit }: { onEdit: (row: Unsent) => void }) {
+/** The orders and money of this company that are still on the phone. */
+export function UnsentOrders({ onEdit }: { onEdit: (row: UnsentOrder) => void }) {
   const t = useTranslations();
   const format = useFormat();
   const { company } = useCompany();
@@ -104,20 +109,22 @@ export function UnsentOrders({ onEdit }: { onEdit: (row: Unsent) => void }) {
                 <strong>{row.customer}</strong>
                 <span className="small muted block">{format.moment(row.takenAt)}</span>
               </span>
-              <span className="code">₹{rupees(row.total)}</span>
+              <span className="code">₹{rupees(row.money ? row.money.amount : row.total)}</span>
             </div>
-            <span className="small">{row.lines.map((line) => `${line.name} ${line.quantity} ${line.unit}`).join(', ')}</span>
+            <span className="small">
+              {row.money ? `${t('collect.title')}: ${t(`money.modes.${row.money.mode}`)}` : row.lines.map((line) => `${line.name} ${line.quantity} ${line.unit}`).join(', ')}
+            </span>
             {row.problem ? <p className="hint-error">{why(row.problem)}</p> : null}
             {/* One that may have arrived already cannot be taken back here. */}
             {row.problem || !row.tried ? (
               <div className="row">
-                {row.problem === 'too_old' ? null : (
+                {row.money || row.problem === 'too_old' ? null : (
                   <button type="button" className="link" onClick={() => onEdit(row)}>
                     {t('field.edit')}
                   </button>
                 )}
                 <button type="button" className="link" onClick={() => setAsked(row)}>
-                  {t('field.drop')}
+                  {t(row.money ? 'collect.drop' : 'field.drop')}
                 </button>
               </div>
             ) : null}
@@ -125,8 +132,8 @@ export function UnsentOrders({ onEdit }: { onEdit: (row: Unsent) => void }) {
         ))}
       </ul>
       {asked ? (
-        <Dialog title={t('field.drop')} onClose={() => setAsked(undefined)}>
-          <p>{t('field.dropAsk', { name: asked.customer })}</p>
+        <Dialog title={t(asked.money ? 'collect.drop' : 'field.drop')} onClose={() => setAsked(undefined)}>
+          <p>{t(asked.money ? 'collect.dropAsk' : 'field.dropAsk', { name: asked.customer })}</p>
           <button
             type="button"
             onClick={() => {
@@ -134,7 +141,7 @@ export function UnsentOrders({ onEdit }: { onEdit: (row: Unsent) => void }) {
               setAsked(undefined);
             }}
           >
-            {t('field.drop')}
+            {t(asked.money ? 'collect.drop' : 'field.drop')}
           </button>
         </Dialog>
       ) : null}

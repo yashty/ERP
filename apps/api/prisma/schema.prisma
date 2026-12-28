@@ -147,6 +147,7 @@ model Tenant {
   qualityCheck QualityCheck[]
   qualityEntry QualityEntry[]
   serialEvent SerialEvent[]
+  fieldCollections FieldCollection[]
 
   @@map("tenant")
   freightCharges FreightCharge[]
@@ -688,6 +689,7 @@ model Salesperson {
   parties              Party[]        @relation("party_salesperson_id")
   salesOrders          SalesOrder[]   @relation("sales_order_salesperson_id")
   salesInvoices        SalesInvoice[] @relation("sales_invoice_salesperson_id")
+  fieldCollections     FieldCollection[] @relation("field_collection_salesperson_id")
   employee_salesperson Employee[]     @relation("employee_salesperson_id")
 
   @@unique([tenantId, id])
@@ -735,6 +737,7 @@ model Party {
   paymentReminder_party  PaymentReminder[]  @relation("payment_reminder_party_id")
   postDatedCheque_party  PostDatedCheque[]  @relation("post_dated_cheque_party_id")
   orderLink_party        OrderLink[]        @relation("order_link_party_id")
+  fieldCollection_party  FieldCollection[]  @relation("field_collection_party_id")
   salesOrder_party       SalesOrder[]       @relation("sales_order_party_id")
   delivery_party         Delivery[]         @relation("delivery_party_id")
   salesInvoice_party     SalesInvoice[]     @relation("sales_invoice_party_id")
@@ -1066,6 +1069,7 @@ model MoneyVoucher {
   party        Party?   @relation("money_voucher_party_id", fields: [tenantId, partyId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
 
   postDatedCheque PostDatedCheque? @relation("post_dated_cheque_voucher_id")
+  fieldCollections FieldCollection[] @relation("field_collection_voucher_id")
 
   @@unique([tenantId, id])
   @@index([tenantId, kind, voucherDate], map: "money_voucher_date_idx")
@@ -1093,12 +1097,44 @@ model PostDatedCheque {
   party        Party         @relation("post_dated_cheque_party_id", fields: [tenantId, partyId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
   moneyAccount Account?      @relation("post_dated_cheque_money_account_id", fields: [tenantId, moneyAccountId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
   voucher      MoneyVoucher? @relation("post_dated_cheque_voucher_id", fields: [tenantId, voucherId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  fieldCollections FieldCollection[] @relation("field_collection_cheque_id")
 
   @@unique([tenantId, id])
   @@unique([tenantId, voucherId], map: "post_dated_cheque_voucher_key")
   @@index([tenantId, direction, chequeDate], map: "post_dated_cheque_date_idx")
   @@index([tenantId, partyId], map: "post_dated_cheque_party_idx")
   @@map("post_dated_cheque")
+}
+
+model FieldCollection {
+  id            String    @id @db.Uuid
+  tenantId      String    @map("tenant_id") @db.Uuid
+  partyId       String    @map("party_id") @db.Uuid
+  salespersonId String?   @map("salesperson_id") @db.Uuid
+  collectedOn   DateTime  @map("collected_on") @db.Date
+  mode          String
+  amount        Decimal   @db.Decimal(18, 2)
+  reference     String?
+  bankName      String?   @map("bank_name")
+  chequeNumber  String?   @map("cheque_number")
+  chequeDate    DateTime? @map("cheque_date") @db.Date
+  notes         String?
+  voucherId     String?   @map("voucher_id") @db.Uuid
+  chequeId      String?   @map("cheque_id") @db.Uuid
+  refusedReason String?   @map("refused_reason")
+  decidedAt     DateTime? @map("decided_at") @db.Timestamptz(3)
+  decidedBy     String?   @map("decided_by") @db.Uuid
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy     String    @map("created_by") @db.Uuid
+
+  tenant      Tenant           @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  party       Party            @relation("field_collection_party_id", fields: [tenantId, partyId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  salesperson Salesperson?     @relation("field_collection_salesperson_id", fields: [tenantId, salespersonId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  voucher     MoneyVoucher?    @relation("field_collection_voucher_id", fields: [tenantId, voucherId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  cheque      PostDatedCheque? @relation("field_collection_cheque_id", fields: [tenantId, chequeId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, id])
+  @@map("field_collection")
 }
 
 model PartyBank {

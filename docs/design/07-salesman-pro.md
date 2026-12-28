@@ -1,6 +1,7 @@
 # Salesman Pro: plan
 
-**Status:** proposed, nothing built. It starts with dues and collecting money on the route. Targets, visits and product
+**Status:** steps 1 to 3 are built, see [ADR 42](../adr/0042-field-collections.md). Not built: suggested bills, targets,
+visits and product pictures. It starts with dues and collecting money on the route. Targets, visits and product
 pictures come later and are not planned here.
 
 ## What it is for
@@ -26,7 +27,7 @@ entry, fails if one is paid meanwhile, has no handover total, and does not fit a
 |---|---|---|
 | Salesperson | *Take orders*, customer list | Amount overdue beside each customer |
 | Salesperson | A customer | *Dues*: each open bill with date, due date, days late and amount. Money on account, cheques held, and collections not yet accepted |
-| Salesperson | A customer | *Collect*: amount, how, reference or cheque details, note. The oldest bills are suggested |
+| Salesperson | A customer | *Collect*: amount, how, reference or cheque details, note. The office chooses the bills when accepting |
 | Salesperson | After saving | A slip to send by WhatsApp: amount, date, who took it. It says that it is **not a receipt** |
 | Salesperson | *Take orders* | *My collections*: waiting, accepted or refused with the reason |
 | Office | New page *Collections* | Waiting ones by salesperson with totals. *Accept* or *Refuse* |
@@ -56,11 +57,10 @@ refused and recorded again, never edited. A bounced cheque is handled as today, 
 
 ## Data and code
 
-- One table, `collection`: customer, salesperson, day, how, amount, reference, cheque bank, number and date, suggested
-  bills, note, state (waiting, accepted, refused), reason, and the receipt or cheque it became. Forced row-level security
+- One table, `collection`: customer, salesperson, day, how, amount, reference, cheque bank, number and date, note, state (waiting, accepted, refused), reason, and the receipt or cheque it became. Forced row-level security
   and audit, as for every table.
-- It lives in the `sales` module and calls `accounting` through its `index.ts`, which must also export receipt and cheque
-  entry. No new module, and no arrow that [module boundaries](01-modules.md) forbid.
+- The table and accepting live in `accounting`, so that reminders can read it. `sales` decides whose customers these are
+  and calls it through its `index.ts`. No new module, and no arrow that [module boundaries](01-modules.md) forbid.
 - A new plan feature, `salesman_pro`, in `FEATURES`. Order taking stays as it is, without the add-on.
 - English and Hindi text, and ADR 42 for the decision above.
 
@@ -77,7 +77,9 @@ Each can be released on its own.
 Dues are **not** kept on the phone. [ADR 25](../adr/0025-orders-without-internet.md) keeps money owed off it, and a lost
 phone would otherwise carry every customer's debts.
 
-## To decide
+## Decided
+
+Built with the plan's answers to these:
 
 1. Must the office accept before the books change? The plan says yes.
 2. Must dues be visible without internet? The plan says no.

@@ -1,15 +1,12 @@
 import type { FieldSaved, Session } from '@erp/shared';
 import { api, ApiError, setCsrfToken, toApiError } from './api.ts';
-import { dropUnsent, saveUnsent, tellUnsent, type Unsent, unsentOf } from './offline.ts';
+import { dropUnsent, saveUnsent, tellUnsent, type UnsentMoney, type UnsentOrder, unsentOf } from './offline.ts';
 
 /** The server remembers for 30 days that it saved an order. After that, sending again could save it twice. */
 const LAST_MS = 25 * 24 * 60 * 60 * 1000;
 
 const SENT = 'erp:sent';
-export interface Sent {
-  order: Unsent;
-  result: FieldSaved;
-}
+export type Sent = { order: UnsentOrder; result: FieldSaved } | { order: UnsentMoney; result?: undefined };
 export function tellSent(sent: Sent): void {
   window.dispatchEvent(new CustomEvent(SENT, { detail: sent }));
 }
@@ -26,6 +23,9 @@ interface Outcome {
   signIn: boolean;
 }
 
+export const postMoney = (companyId: string, { id, money }: Pick<UnsentMoney, 'id' | 'money'>) =>
+  api<{ id: string }>(`/companies/${companyId}/field/collections`, { method: 'POST', key: id, body: money, timeout: 20_000 });
+
 /** Sends what waits, in the order it was taken. One at a time, also when the program is open twice. */
 export async function sendOrders(userId: string): Promise<Outcome> {
   const outcome: Outcome = { refused: new Map(), signIn: false };
@@ -34,7 +34,7 @@ export async function sendOrders(userId: string): Promise<Outcome> {
   return outcome;
 }
 
-export const postOrder = (companyId: string, { id, order }: Pick<Unsent, 'id' | 'order'>) =>
+export const postOrder = (companyId: string, { id, order }: Pick<UnsentOrder, 'id' | 'order'>) =>
   api<FieldSaved>(`/companies/${companyId}/field/orders`, { method: 'POST', key: id, body: order, timeout: 20_000 });
 
 async function sendAll(userId: string, outcome: Outcome): Promise<void> {
@@ -53,15 +53,17 @@ async function sendAll(userId: string, outcome: Outcome): Promise<void> {
     return;
   }
   for (const row of waiting) {
-    if (row.tried && Date.now() - new Date(row.takenAt).getTime() > LAST_MS) {
+    if (row.order && row.tried && Date.now() - new Date(row.takenAt).getTime() > LAST_MS) {
       await saveUnsent({ ...row, problem: 'too_old' });
       continue;
     }
     try {
       await saveUnsent({ ...row, tried: true });
-      const result = await postOrder(row.owner.split(':')[0] ?? '', row);
+      const companyId = row.owner.split(':')[0] ?? '';
+      // The server knows money by its own id, so one that is very old cannot be there twice.
+      const sent: Sent = row.money ? (await postMoney(companyId, row), { order: row }) : { order: row, result: await postOrder(companyId, row) };
       await dropUnsent(row.id);
-      tellSent({ order: row, result });
+      tellSent(sent);
     } catch (e) {
       const error = toApiError(e);
       if (error.code === 'not_signed_in') {

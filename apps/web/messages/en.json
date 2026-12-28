@@ -305,7 +305,8 @@
     "salesAgreements": "Agreements",
     "purchaseAgreements": "Agreements",
     "qualityChecks": "Quality checks",
-    "serials": "Serial numbers"
+    "serials": "Serial numbers",
+    "collections": "Collections"
   },
   "roles": {
     "owner": "Owner",
@@ -1599,7 +1600,7 @@
       "billing": "Plan and payment",
       "support": "Support access",
       "salespeople": "Salespeople and commission",
-      "field": "Taking orders in the shop, from their own customers",
+      "field": "In the shop, with their own customers",
       "reminders": "Payment reminders to customers",
       "picking": "Picking and packing",
       "production": "Making goods and production orders",
@@ -1621,6 +1622,7 @@
       "cancel": "Cancel",
       "export_all": "Take a full copy of all data",
       "order": "Take orders",
+      "collect": "See dues and take money",
       "recipes": "Change recipes"
     }
   },
@@ -1645,7 +1647,8 @@
     "pay_run_waiting": "Salaries are waiting for your approval: {what}",
     "pay_run_approved": "Salaries approved: {what}",
     "pay_run_rejected": "Salaries sent back: {what}",
-    "supplier_quote": "A supplier sent a quote: {what}"
+    "supplier_quote": "A supplier sent a quote: {what}",
+    "collection_waiting": "A salesperson took money: {what}"
   },
   "errorDetails": {
     "not_enough_stock": "{name}: only {left} there",
@@ -2305,7 +2308,8 @@
       "bank_matching": "Bank matching",
       "gst_matching": "Matching with GSTR-2B",
       "production": "Making goods and production orders",
-      "payroll": "Staff and salaries"
+      "payroll": "Staff and salaries",
+      "salesman_pro": "Salesman Pro: dues and collections"
     },
     "users": "Users",
     "usersHelp": "Your company has {now} now, with open invitations. Choose from {min} to {max}.",
@@ -2449,7 +2453,10 @@
     "edit": "Change",
     "drop": "Delete this order",
     "dropAsk": "The order for {name} was not sent. Delete it for good?",
-    "tooOld": "This order is too old to be sent safely. Look in the customer orders whether it arrived, and enter it again if not."
+    "tooOld": "This order is too old to be sent safely. Look in the customer orders whether it arrived, and enter it again if not.",
+    "waitingAny": "{count, plural, one {# entry waits} other {# entries wait}} on this phone to be sent.",
+    "refusedAny": "{count, plural, one {# entry was} other {# entries were}} not accepted. Look at why.",
+    "moneySent": "₹{amount} from {name} is sent to the office."
   },
   "shop": {
     "check": "Check your order",
@@ -3339,5 +3346,46 @@
       "sales_note": "Credit note",
       "purchase_return": "Purchase return"
     }
+  },
+  "collect": {
+    "order": "Order",
+    "money": "Dues and money",
+    "title": "Money taken",
+    "overdue": "₹{amount} overdue",
+    "dues": "Dues",
+    "needInternet": "Dues are shown only with internet. Money can still be entered.",
+    "nothing": "Nothing is owed.",
+    "total": "Owed: ₹{due}. Overdue: ₹{overdue}.",
+    "late": "{days, plural, one {# day late} other {# days late}}",
+    "dueOn": "due {date}",
+    "advance": "Paid in advance: ₹{amount}",
+    "cheques": "Cheques not yet deposited: ₹{amount}",
+    "waiting": "Taken, not yet accepted by the office: ₹{amount}",
+    "save": "Save",
+    "saved": "₹{amount} from {name} is saved.",
+    "kept": "₹{amount} from {name} is kept on this phone. It goes to the office when the internet is back.",
+    "slip": "Send a slip on WhatsApp",
+    "slipText": "{company}: ₹{amount} received from {name} on {date} ({mode}), taken by {person}. This is not a receipt. The receipt comes from the office.",
+    "new": "Enter more money",
+    "scan": "The customer can scan this to pay ₹{amount}. Then enter the UPI number above.",
+    "mine": "Money I took",
+    "state": {
+      "waiting": "Waiting",
+      "accepted": "Accepted",
+      "refused": "Refused",
+      "bounced": "Cancelled by the office"
+    },
+    "drop": "Delete this entry",
+    "dropAsk": "The money from {name} was not sent to the office. Delete it for good?",
+    "help": "Money that salespeople took. Nothing is in the books until you accept it.",
+    "empty": "Nothing is waiting.",
+    "showAll": "Show decided ones too",
+    "takenTotal": "{name}: ₹{amount} to check",
+    "accept": "Accept",
+    "refuse": "Refuse",
+    "later": "This cheque has a later date ({date}). Accepting puts it into the cheque register. The customer owes the money until it is deposited.",
+    "accepted": "Accepted. Receipt {number}.",
+    "registered": "Accepted. The cheque is in the register.",
+    "refused": "Refused."
   }
 }

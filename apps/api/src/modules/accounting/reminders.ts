@@ -76,15 +76,22 @@ async function overdue({ tx, tenantId }: Inside, today: string, partyId: string 
           WHERE s.tenant_id = o.tenant_id AND s.open_item_id = o.id), 0) AS due
       FROM open_item o WHERE o.tenant_id = ${tenantId}::uuid AND o.side IN ('receivable', 'customer_advance')
         AND (${partyId}::uuid IS NULL OR o.party_id = ${partyId}::uuid)
+    ), taken AS (
+      -- A salesperson has this money already, and the office has not booked it yet.
+      SELECT party_id, sum(amount) AS amount FROM field_collection
+      WHERE tenant_id = ${tenantId}::uuid AND decided_at IS NULL GROUP BY party_id
     ), sums AS (
       SELECT party_id, max(late) FILTER (WHERE side = 'receivable' AND late >= 0) AS late,
         coalesce(sum(due) FILTER (WHERE side = 'receivable' AND late >= 0), 0)
           - coalesce(sum(due) FILTER (WHERE side = 'customer_advance'), 0) AS amount
       FROM open WHERE due > 0 GROUP BY party_id
     )
-    SELECT p.id AS "partyId", p.name, p.email, p.phone, amount::numeric(18,2)::text AS amount, late::int AS late
-    FROM sums JOIN party p ON p.tenant_id = ${tenantId}::uuid AND p.id = sums.party_id
-    WHERE amount > 0 AND late IS NOT NULL ORDER BY sums.amount DESC, p.id`;
+    SELECT p.id AS "partyId", p.name, p.email, p.phone,
+      (sums.amount - coalesce(taken.amount, 0))::numeric(18,2)::text AS amount, late::int AS late
+    FROM sums LEFT JOIN taken ON taken.party_id = sums.party_id
+    JOIN party p ON p.tenant_id = ${tenantId}::uuid AND p.id = sums.party_id
+    WHERE sums.amount > coalesce(taken.amount, 0) AND late IS NOT NULL
+    ORDER BY sums.amount - coalesce(taken.amount, 0) DESC, p.id`;
 }
 
 const addressOf = (party: { email: string | null; phone: string | null }, channel: ReminderChannel) =>

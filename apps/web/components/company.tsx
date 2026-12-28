@@ -23,6 +23,7 @@ export const NAV = [
       { key: 'customers', permission: 'customers.view' },
       { key: 'salespeople', permission: 'salespeople.manage' },
       { key: 'receipts', permission: 'receipts.view' },
+      { key: 'collections', permission: 'receipts.view' },
       { key: 'cheques-received', label: 'chequesReceived', permission: 'receipts.view' },
       { key: 'customer-dues', label: 'customerDues', permission: 'receipts.view' },
       { key: 'reminders', permission: 'receipts.view' },

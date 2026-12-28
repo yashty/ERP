@@ -1,4 +1,4 @@
-import type { CartLine, FieldOrder, Session } from '@erp/shared';
+import type { CartLine, CollectInput, FieldOrder, Session } from '@erp/shared';
 
 /**
  * What a phone keeps for taking orders without internet: answers of the server that open the page
@@ -13,22 +13,31 @@ export interface Wanted extends CartLine {
   name: string;
   unit: string;
 }
-export interface Unsent {
+interface Waiting {
   /** Also the key that makes the server save it once, however often it is sent. */
   id: string;
   /** Company and person: a phone can be shared. */
   owner: string;
   customer: string;
-  order: FieldOrder;
-  lines: Wanted[];
-  /** Before GST, by the prices on the phone. */
-  total: string;
   takenAt: string;
   /** It may have reached the server already, and only the answer was lost. Then nobody may change it. */
   tried?: boolean;
   /** Why the server refused it. It waits for a person then. */
   problem?: string;
 }
+export interface UnsentOrder extends Waiting {
+  order: FieldOrder;
+  lines: Wanted[];
+  /** Before GST, by the prices on the phone. */
+  total: string;
+  money?: undefined;
+}
+/** Money taken in a shop. */
+export interface UnsentMoney extends Waiting {
+  money: CollectInput;
+  order?: undefined;
+}
+export type Unsent = UnsentOrder | UnsentMoney;
 interface Kept {
   path: string;
   at: number;
@@ -89,7 +98,7 @@ export async function keptAnswer<T>(path: string): Promise<T | undefined> {
   return row && Date.now() - row.at < KEEP_MS ? (row.data as T) : undefined;
 }
 
-// Orders not sent yet ----------------------------------------------------------------------------
+// Orders and money not sent yet ----------------------------------------------------------------------------
 
 const CHANGED = 'erp:unsent';
 export const tellUnsent = () => window.dispatchEvent(new Event(CHANGED));
@@ -129,7 +138,7 @@ export async function keepPage(path: string): Promise<void> {
   }
 }
 
-/** At sign-out: this person's orders, and everything kept from the server. */
+/** At sign-out: what this person had not sent, and everything kept from the server. */
 export async function forgetOffline(userId: string): Promise<void> {
   try {
     for (const { id } of await unsentOf(userId)) await dropUnsent(id);
