@@ -84,6 +84,7 @@ function ItemForm(props: {
     salePrice: item?.salePrice ?? '',
     trackBatch: item?.trackBatch ?? false,
     trackExpiry: item?.trackExpiry ?? false,
+    checkOnArrival: item?.checkOnArrival ?? false,
     isActive: item?.isActive ?? true,
   });
   const { values, set, wrong } = form;
@@ -131,7 +132,7 @@ function ItemForm(props: {
             name="kind"
             value={values.kind}
             options={ITEM_KINDS.map((value) => ({ value, label: t(`items.${value}`) }))}
-            onPick={(kind) => set({ kind, ...(kind === 'service' ? { trackBatch: false, trackExpiry: false } : {}) })}
+            onPick={(kind) => set({ kind, ...(kind === 'service' ? { trackBatch: false, trackExpiry: false, checkOnArrival: false } : {}) })}
           />
           <TextField name="group" list="groups" maxLength={100} value={values.group} note={t('items.groupHelp')} onText={(group) => set({ group })} />
           <datalist id="groups">
@@ -187,6 +188,7 @@ function ItemForm(props: {
                 checked={values.trackExpiry}
                 onCheck={(trackExpiry) => set({ trackExpiry, trackBatch: trackExpiry || values.trackBatch })}
               />
+              <CheckField label={t('fields.checkOnArrival')} checked={values.checkOnArrival} onCheck={(checkOnArrival) => set({ checkOnArrival })} />
             </>
           ) : null}
           {item ? <CheckField label={t('masters.isActive')} checked={values.isActive} onCheck={(isActive) => set({ isActive })} /> : null}

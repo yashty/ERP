@@ -144,6 +144,8 @@ model Tenant {
   selfInvoiceLine         SelfInvoiceLine[]
   agreement Agreement[]
   agreementLine AgreementLine[]
+  qualityCheck QualityCheck[]
+  qualityEntry QualityEntry[]
 
   @@map("tenant")
   freightCharges FreightCharge[]
@@ -454,6 +456,7 @@ model Warehouse {
   employee_warehouse            Employee[]            @relation("employee_warehouse_id")
   purchaseRequisition_warehouse PurchaseRequisition[] @relation("purchase_requisition_warehouse_id")
   rfq_warehouse                 Rfq[]                 @relation("rfq_warehouse_id")
+  qualityCheck_warehouse QualityCheck[] @relation("quality_check_warehouse_id")
 
   @@unique([tenantId, id])
   @@unique([tenantId, jobWorkerId])
@@ -528,6 +531,7 @@ model Item {
   rowVersion  Int      @default(1) @map("row_version")
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   createdBy   String   @map("created_by") @db.Uuid
+  checkOnArrival Boolean @default(false) @map("check_on_arrival")
 
   tenant                       Tenant                    @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   group                        ItemGroup?                @relation(fields: [tenantId, groupId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
@@ -568,6 +572,7 @@ model Item {
   rfqLine_item                 RfqLine[]                 @relation("rfq_line_item_id")
   freightChargeLine_item FreightChargeLine[] @relation("freight_charge_line_item_id")
   agreementLine_item AgreementLine[] @relation("agreement_line_item_id")
+  qualityCheck_item QualityCheck[] @relation("quality_check_item_id")
 
   @@unique([tenantId, id])
   @@unique([tenantId, sku])
@@ -1207,6 +1212,7 @@ model Batch {
   pickLine_batch            PickLine[]            @relation("pick_line_batch_id")
   productionEntryLine_batch ProductionEntryLine[] @relation("production_entry_line_batch_id")
   jobWorkChallanLine_batch  JobWorkChallanLine[]  @relation("job_work_challan_line_batch_id")
+  qualityCheck_batch QualityCheck[] @relation("quality_check_batch_id")
 
   @@unique([tenantId, id])
   @@unique([tenantId, itemId, batchNumber])
@@ -1238,6 +1244,8 @@ model StockMovement {
   journal                Journal?        @relation("stock_movement_journal_id", fields: [tenantId, journalId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
   reverses               StockMovement?  @relation("stock_movement_reverses_id", fields: [tenantId, reversesId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
   stockMovement_reverses StockMovement[] @relation("stock_movement_reverses_id")
+  qualityCheck_movement QualityCheck[] @relation("quality_check_movement_id")
+  qualityEntry_movement QualityEntry[] @relation("quality_entry_movement_id")
 
   @@unique([tenantId, id])
   @@unique([tenantId, reversesId])
@@ -3786,4 +3794,53 @@ model AgreementLine {
   @@unique([tenantId, id])
   @@unique([tenantId, agreementId, itemId], map: "agreement_line_item_key")
   @@map("agreement_line")
+}
+
+model QualityCheck {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  tenantId    String   @map("tenant_id") @db.Uuid
+  sourceType  String   @map("source_type")
+  sourceId    String   @map("source_id") @db.Uuid
+  movementId  String   @map("movement_id") @db.Uuid
+  itemId      String   @map("item_id") @db.Uuid
+  warehouseId String   @map("warehouse_id") @db.Uuid
+  batchId     String?  @map("batch_id") @db.Uuid
+  arrivalDate DateTime @map("arrival_date") @db.Date
+  quantity    Decimal  @db.Decimal(18, 3)
+  pending     Decimal  @db.Decimal(18, 3)
+  rejected    Decimal  @default(0) @db.Decimal(18, 3)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy   String   @map("created_by") @db.Uuid
+
+  tenant    Tenant         @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  movement  StockMovement  @relation("quality_check_movement_id", fields: [tenantId, movementId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  item      Item           @relation("quality_check_item_id", fields: [tenantId, itemId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  warehouse Warehouse      @relation("quality_check_warehouse_id", fields: [tenantId, warehouseId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  batch     Batch?         @relation("quality_check_batch_id", fields: [tenantId, batchId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  entries   QualityEntry[] @relation("quality_entry_check_id")
+
+  @@unique([tenantId, id])
+  @@index([tenantId, movementId], map: "quality_check_movement_idx")
+  @@map("quality_check")
+}
+
+model QualityEntry {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  tenantId       String   @map("tenant_id") @db.Uuid
+  checkId        String   @map("check_id") @db.Uuid
+  kind           String
+  pendingChange  Decimal  @map("pending_change") @db.Decimal(18, 3)
+  rejectedChange Decimal  @map("rejected_change") @db.Decimal(18, 3)
+  movementId     String?  @map("movement_id") @db.Uuid
+  note           String?
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdBy      String   @map("created_by") @db.Uuid
+
+  tenant   Tenant         @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  check    QualityCheck   @relation("quality_entry_check_id", fields: [tenantId, checkId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  movement StockMovement? @relation("quality_entry_movement_id", fields: [tenantId, movementId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, id])
+  @@index([tenantId, checkId], map: "quality_entry_check_idx")
+  @@map("quality_entry")
 }

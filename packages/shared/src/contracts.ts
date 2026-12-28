@@ -76,6 +76,7 @@ export const ERROR_CODES = [
   'shelf_off',
   'shelf_not_empty',
   'kept_for_orders',
+  'held_for_check',
   'more_than_asked',
   'more_than_picked',
   'nothing_to_pick',

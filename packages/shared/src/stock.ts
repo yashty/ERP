@@ -249,3 +249,36 @@ export const saveCountSchema = z.strictObject({
     .min(1)
     .max(5000),
 });
+
+// Quality checks on arrival ------------------------------------------------------------------
+
+export const qualityQuerySchema = z.object({ show: z.enum(['open', 'all']).default('open') });
+export const qualityResultSchema = z
+  .strictObject({
+    passed: z.preprocess((v) => (v === '' ? '0' : v), z.string().regex(/^\d{1,12}(\.\d{1,3})?$/)),
+    rejected: z.preprocess((v) => (v === '' ? '0' : v), z.string().regex(/^\d{1,12}(\.\d{1,3})?$/)),
+    /** Why goods were turned down. */
+    note: z.string().trim().max(200).nullable().default(null),
+  })
+  .refine((r) => Number(r.passed) + Number(r.rejected) > 0, { path: ['passed'], message: 'Enter a quantity' })
+  .refine((r) => Number(r.rejected) === 0 || !!r.note, { path: ['note'], message: 'Say what is wrong' });
+export const qualityListSchema = z.array(
+  z.object({
+    id: z.uuid(),
+    itemId: z.uuid(),
+    item: z.string(),
+    unit: z.string(),
+    warehouse: z.string(),
+    batch: z.string().nullable(),
+    /** The receipt or bill the goods came with. */
+    number: z.string().nullable(),
+    supplier: z.string().nullable(),
+    date: z.string(),
+    quantity: z.string(),
+    /** Not looked at yet. */
+    pending: z.string(),
+    /** Turned down and still here: send back to the supplier, or write off. */
+    rejected: z.string(),
+  }),
+);
+export type QualityList = z.infer<typeof qualityListSchema>;

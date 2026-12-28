@@ -22,6 +22,7 @@ const toItem = (row: Row): Item => ({
   salePrice: priceText(row.salePrice),
   trackBatch: row.trackBatch,
   trackExpiry: row.trackExpiry,
+  checkOnArrival: row.checkOnArrival,
   isActive: row.isActive,
   rowVersion: row.rowVersion,
 });

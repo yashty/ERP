@@ -1,4 +1,7 @@
 import {
+  qualityListSchema,
+  qualityQuerySchema,
+  qualityResultSchema,
   adjustmentSchema,
   cancelSchema,
   countListSchema,
@@ -55,6 +58,7 @@ import { itemLabels, shelfLabels } from './labels.ts';
 import { createShelves, listShelfMovements, listShelves, moveOnShelves, setWarehouseLevel, shelfStock, updateShelf } from './shelves.ts';
 import { changeStockSetting, expiring, exportStock, listMovements, listStock, setReorder, stockCard, stockSetting } from './views.ts';
 
+import { listChecks, recordResult } from './quality.ts';
 const C = '/companies/{companyId}';
 const done = z.object({ ok: z.literal(true) });
 const OK = { ok: true } as const;
@@ -359,6 +363,25 @@ export const inventoryRoutes: RouteInfo[] = [
     params: z.object({ countId: z.uuid() }),
     response: postResultSchema,
     handler: async ({ params, ...ctx }) => submit(countCommand, { countId: params.countId, rowVersion: (await getCount(ctx, params.countId)).rowVersion }, ctx),
+  }),
+  companyRoute(loadPermissions, {
+    method: 'get',
+    path: `${C}/quality-checks`,
+    summary: 'Goods held on arrival until checked',
+    permission: 'stock.view',
+    query: qualityQuerySchema,
+    response: qualityListSchema,
+    handler: ({ query, ...ctx }) => listChecks(ctx, query.show),
+  }),
+  companyRoute(loadPermissions, {
+    method: 'post',
+    path: `${C}/quality-checks/{checkId}/results`,
+    summary: 'Pass or turn down held goods',
+    permission: 'goods_receipts.post',
+    params: z.object({ checkId: z.uuid() }),
+    body: qualityResultSchema,
+    response: done,
+    handler: async ({ params, body, ...ctx }) => { await recordResult(ctx, params.checkId, body); return OK; },
   }),
   companyRoute(loadPermissions, {
     method: 'post',

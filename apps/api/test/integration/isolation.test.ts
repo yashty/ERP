@@ -177,6 +177,7 @@ const BODIES: Record<string, object> = {
   [`put ${C}/dispatches/{dispatchId}/invoices/{invoiceId}`]: { outcome: 'delivered', date: TODAY, note: 'Taken over' },
   [`post ${C}/sales-agreements`]: AGREEMENT,
   [`post ${C}/purchase-agreements`]: AGREEMENT,
+  [`post ${C}/quality-checks/{checkId}/results`]: { passed: '1', rejected: '0', note: null },
   [`post ${C}/claims`]: { partyId: NIL, kind: 'other', date: TODAY, amount: '1', details: 'Taken over' },
   [`post ${C}/claims/{claimId}/entries`]: { kind: 'received', date: TODAY, amount: '1', reference: null },
   [`post ${C}/gst-credit-back`]: { documentId: NIL, date: TODAY },
@@ -424,6 +425,8 @@ const TABLES = [
   'itc_reversal',
   'agreement',
   'agreement_line',
+  'quality_check',
+  'quality_entry',
   'claim',
   'claim_entry',
   'dispatch',
@@ -624,6 +627,13 @@ beforeAll(async () => {
   await b.send('post', 'purchase-agreements', {
     date: TODAY, partyId: supplierId, validFrom: TODAY, validTo: TODAY, reference: 'Secret', notes: 'Secret', lines: [{ ...line, quantity: '1', price: '1' }],
   });
+  const perishable = await b.item('Secret fresh', { checkOnArrival: true });
+  await b.send('post', 'goods-receipts', {
+    date: TODAY, partyId: supplierId, warehouseId, orderId: null, reference: 'Secret', notes: null,
+    lines: [{ itemId: perishable.itemId, unitId: perishable.unitId, quantity: '2', price: '1', orderLineId: null, batch: null }],
+  });
+  const [held] = await b.get<{ id: string }[]>('quality-checks');
+  await b.send('post', `quality-checks/${held?.id}/results`, { passed: '1', rejected: '0', note: 'Secret' });
   const claim = await b.send<{ id: string }>('post', 'claims', { partyId: supplierId, kind: 'damage', date: TODAY, amount: '5', details: 'Secret' });
   await b.send('post', `claims/${claim.id}/entries`, { kind: 'received', date: TODAY, amount: '1', reference: 'Secret' });
   const trip = await b.send<{ id: string }>('post', 'dispatches', { date: TODAY, invoiceIds: [invoice.id], vehicle: 'Secret', driver: 'Secret' });
@@ -707,6 +717,7 @@ beforeAll(async () => {
     registrationId: registration.id,
     photoId: await pick('SELECT id FROM bill_photo'),
     claimId: claim.id,
+    checkId: held?.id ?? '',
     agreementId: agreement.id,
     dispatchId: trip.id,
     recordType: 'supplier_bill',

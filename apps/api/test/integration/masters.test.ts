@@ -18,7 +18,7 @@ beforeAll(async () => {
 
 const item = (change: Partial<ItemInput>): ItemInput => ({
   name: 'Item', sku: null, barcode: null, kind: 'stocked', hsnCode: null, groupId: null, unitId, packs: [],
-  mrp: null, salePrice: null, trackBatch: false, trackExpiry: false, isActive: true, ...change,
+  mrp: null, salePrice: null, trackBatch: false, trackExpiry: false, checkOnArrival: false, isActive: true, ...change,
 });
 const party = (change: Partial<PartyInput>): PartyInput => ({
   name: 'Party', isCustomer: true, isSupplier: false, gstTreatment: 'unregistered', gstin: null, contactName: null,
