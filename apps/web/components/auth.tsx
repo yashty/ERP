@@ -35,7 +35,11 @@ export function WelcomePage({ title, children }: { title: string; children: Reac
   return (
     <main id="main" className="welcome">
       <section className="welcome-brand">
-        <p className="welcome-name">{t('app.name')}</p>
+        <p className="welcome-name">
+          {/* The name beside it says what the picture is. */}
+          <img src="/brand/mark-reversed.svg" alt="" width={32} height={32} />
+          {t('app.name')}
+        </p>
         <p className="welcome-line">{t('app.tagline')}</p>
       </section>
       <div className="welcome-form">

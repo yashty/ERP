@@ -258,7 +258,7 @@ textarea { font: inherit; padding: 8px 14px; border: 1px solid #8b96a3; border-r
 main.welcome { max-width: none; min-height: 100vh; padding: 0; gap: 0; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); grid-template-rows: auto 1fr; grid-template-areas: "brand form" "points form"; }
 .welcome-brand, .welcome-points { background: var(--accent-dark); color: #fff; }
 .welcome-brand { grid-area: brand; padding: 56px clamp(24px, 4vw, 64px) 32px; }
-.welcome-name { font-size: 1.125rem; font-weight: 700; letter-spacing: 0.08em; }
+.welcome-name { font-size: 1.125rem; font-weight: 700; letter-spacing: 0.08em; display: flex; align-items: center; gap: 10px; }
 .welcome-line { font-size: clamp(1.5rem, 2.6vw, 2.25rem); line-height: 1.25; font-weight: 600; margin-top: 24px; max-width: 18ch; }
 .welcome-points { grid-area: points; list-style: none; margin: 0; padding: 0 clamp(24px, 4vw, 64px) 56px; display: grid; gap: 20px; align-content: start; }
 .welcome-points li { display: grid; grid-template-columns: 24px minmax(0, 1fr); column-gap: 12px; }
