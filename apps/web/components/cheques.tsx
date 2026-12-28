@@ -1,5 +1,6 @@
 'use client';
 import { type Account, type Cheque, type ChequeDirection, type ChequePage, createChequesSchema, returnChequeSchema, todayInIndia } from '@erp/shared';
+import { Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { type FormEvent, useState } from 'react';
 import { rupees, useFormat } from '../lib/format.ts';
@@ -41,6 +42,7 @@ export function ChequesPage({ direction }: { direction: ChequeDirection }) {
         <h1>{t(received ? 'nav.chequesReceived' : 'nav.chequesIssued')}</h1>
         {keep ? (
           <button type="button" className="primary" onClick={() => setAdding(true)}>
+            <Plus aria-hidden className="size-4" />
             {t('cheques.add')}
           </button>
         ) : null}

@@ -1,5 +1,6 @@
 'use client';
 import { decimal, type PackInput, type PickLine, type PickList, quantitySchema, readScan, SHORT_REASONS, type ShortReason } from '@erp/shared';
+import { X } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { type FormEvent, useRef, useState } from 'react';
@@ -461,7 +462,7 @@ function PackForm(props: {
                     aria-label={t('documents.removeLine', { name: line.item })}
                     onClick={() => change(now.current.map((each, index) => (index === at ? new Map([...each].filter(([key]) => key !== line.id)) : each)))}
                   >
-                    ✕
+                    <X aria-hidden className="size-5" />
                   </button>
                 </span>
               </li>

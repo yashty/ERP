@@ -1,4 +1,5 @@
 'use client';
+import { X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { type ReactNode, useEffect, useRef } from 'react';
 import type { ApiError } from '../lib/api.ts';
@@ -72,7 +73,7 @@ export function Dialog(props: {
       <header className="row between">
         <h2>{props.title}</h2>
         <button type="button" className="plain" onClick={props.onClose} aria-label={t('close')}>
-          ✕
+          <X aria-hidden className="size-5" />
         </button>
       </header>
       {props.children}

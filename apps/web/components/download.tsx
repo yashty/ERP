@@ -1,4 +1,5 @@
 'use client';
+import { Download } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { type ApiError, download, toApiError } from '../lib/api.ts';
@@ -20,6 +21,7 @@ export function DownloadButton({ path }: { path: string }) {
           download(path).catch((e: unknown) => setError(toApiError(e)));
         }}
       >
+        <Download aria-hidden className="size-4" />
         {t('export')}
       </button>
       <ErrorNote error={error} />

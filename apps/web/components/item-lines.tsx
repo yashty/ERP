@@ -1,5 +1,6 @@
 'use client';
 import { decimal, type Item, lineAmount, Money, priceSchema, quantitySchema, percentSchema, type SalesOrder, sameCode, type StockCard, type Unit, type Warehouse } from '@erp/shared';
+import { X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { type KeyboardEvent, type ReactNode, useRef, useState } from 'react';
 import { api } from '../lib/api.ts';
@@ -218,7 +219,7 @@ export function ItemLines(props: {
               aria-label={t('documents.removeLine', { name: line.name })}
               onClick={() => props.onChange(lines.filter((other) => other.key !== line.key))}
             >
-              ✕
+              <X aria-hidden className="size-5" />
             </button>
           </div>
           <div className="cells">

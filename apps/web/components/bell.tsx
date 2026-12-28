@@ -1,5 +1,6 @@
 'use client';
 import { type Notification, type notificationListSchema } from '@erp/shared';
+import { Bell as BellIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -58,7 +59,7 @@ export function Bell({ companyId }: { companyId: string }) {
         aria-label={data?.unread ? t('bell.unread', { count: data.unread }) : t('bell.title')}
         onClick={() => void show()}
       >
-        <span aria-hidden>🔔</span>
+        <BellIcon aria-hidden className="size-5" />
         {data?.unread ? <span className="badge">{data.unread}</span> : null}
       </button>
       {open ? (

@@ -1,5 +1,6 @@
 'use client';
 import type { Company, Permission } from '@erp/shared';
+import { ArrowLeftRight, BookOpen, ChartColumn, CircleCheck, Factory, House, type LucideIcon, Package, Percent, Receipt, Settings, ShoppingBag, Users } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useParams, usePathname, useRouter } from 'next/navigation';
@@ -13,6 +14,25 @@ import { SessionGate } from '../../../components/session.tsx';
 import { ErrorNote, Loading } from '../../../components/ui.tsx';
 import { UnsentNote } from '../../../components/unsent.tsx';
 import { useLoad } from '../../../lib/hooks.ts';
+
+const SECTION_ICONS: Record<(typeof NAV)[number]['section'], LucideIcon> = {
+  home: House,
+  sales: Receipt,
+  purchases: ShoppingBag,
+  stock: Package,
+  production: Factory,
+  payroll: Users,
+  accounts: BookOpen,
+  gst: Percent,
+  reports: ChartColumn,
+  approvals: CircleCheck,
+  settings: Settings,
+};
+
+function SectionIcon({ section }: { section: keyof typeof SECTION_ICONS }) {
+  const Icon = SECTION_ICONS[section];
+  return <Icon aria-hidden className="size-4" />;
+}
 
 export default function CompanyLayout({ children }: { children: ReactNode }) {
   return (
@@ -59,7 +79,8 @@ function Shell({ children }: { children: ReactNode }) {
         <div className="row between">
           <div className="row">
             <strong>{company?.name}</strong>
-            <Link href="/companies" className="small">
+            <Link href="/companies" className="small inline-flex items-center gap-1">
+              <ArrowLeftRight aria-hidden className="size-3.5" />
               {t('companies.switch')}
             </Link>
           </div>
@@ -76,6 +97,7 @@ function Shell({ children }: { children: ReactNode }) {
               href={`/c/${companyId}/${pages[0]?.key}`}
               aria-current={current?.section === section ? 'true' : undefined}
             >
+              <SectionIcon section={section} />
               {t(`nav.sections.${section}`)}
             </Link>
           ))}

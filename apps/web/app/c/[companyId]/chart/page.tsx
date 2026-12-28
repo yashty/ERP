@@ -1,5 +1,6 @@
 'use client';
 import { type Account, ACCOUNT_CATEGORIES, createAccountSchema } from '@erp/shared';
+import { Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { type FormEvent, useState } from 'react';
@@ -23,6 +24,7 @@ export default function ChartPage() {
         <h1>{t('nav.chart')}</h1>
         {manage ? (
           <button type="button" className="primary" onClick={() => setEditing('new')}>
+            <Plus aria-hidden className="size-4" />
             {t('chart.add')}
           </button>
         ) : null}

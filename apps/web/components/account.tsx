@@ -1,4 +1,5 @@
 'use client';
+import { LogOut } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useState } from 'react';
@@ -36,7 +37,8 @@ export function Account() {
       <LanguagePicker signedIn={!support} />
       {support ? <span className="muted">{user.name}</span> : <Link href="/account">{user.name}</Link>}
       <button type="button" disabled={busy} onClick={() => void ask()}>
-        {t('signOut')}
+        <LogOut aria-hidden className="size-4" />
+        <span className="max-sm:sr-only">{t('signOut')}</span>
       </button>
       <ErrorNote error={error} />
       {left > 0 ? (

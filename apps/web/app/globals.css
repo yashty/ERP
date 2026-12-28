@@ -62,7 +62,7 @@
 
   .top { background: #fff; border-bottom: 1px solid var(--line); padding: 10px 20px; }
   .top nav { display: flex; gap: 4px; overflow-x: auto; }
-  .top nav a { padding: 8px 12px; margin-top: 6px; border-radius: 8px; color: var(--muted); text-decoration: none; white-space: nowrap; }
+  .top nav a { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; margin-top: 6px; border-radius: 8px; color: var(--muted); text-decoration: none; white-space: nowrap; }
   .top nav a:hover { background: var(--hover); color: var(--ink); }
   .top nav a[aria-current] { background: var(--chosen); color: var(--accent-dark); font-weight: 600; }
   main { display: grid; gap: 24px; align-content: start; padding: 28px 20px 64px; max-width: 1120px; margin: 0 auto; }

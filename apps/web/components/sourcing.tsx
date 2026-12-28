@@ -9,6 +9,7 @@ import {
   type RfqQuote,
   todayInIndia,
 } from '@erp/shared';
+import { X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { type FormEvent, useState } from 'react';
 import { useChange } from '../lib/hooks.ts';
@@ -115,7 +116,7 @@ export function RfqDialog({ start, onClose, onDone }: FormProps & { start?: RfqS
               aria-label={t('documents.removeLine', { name: supplier.name })}
               onClick={() => set({ suppliers: values.suppliers.filter((other) => other.id !== supplier.id) })}
             >
-              ✕
+              <X aria-hidden className="size-5" />
             </button>
           </div>
         ))}
