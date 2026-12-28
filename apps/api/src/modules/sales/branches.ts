@@ -7,7 +7,7 @@ import { onBranchSupply } from '../inventory/index.ts';
 import { sellerAddress } from '../masters/index.ts';
 import { assertNoEDocument, cancelInput, cancelOutput, queueEDocument, ratesOn, recordInput, recordOutput, sellerOn } from '../tax/index.ts';
 import { partsText, sumParts, unitCodes } from './invoices.ts';
-import { getSalesSetting } from './terms.ts';
+import { assertHsn, getSalesSetting } from './terms.ts';
 
 /**
  * Goods sent to a warehouse of another GSTIN of the same company (docs/adr/0028-several-gstins.md).
@@ -37,6 +37,7 @@ onBranchSupply({
       const amount = lineAmount(line.unitQuantity, price, '0');
       return { line, price, rate, amount, tax: taxOn(rules, amount, rate, otherState) };
     });
+    await assertHsn(ctx, read.map(({ line }) => line.item));
     const goodsTotal = Money.sum(read.map((line) => line.amount));
     const tax = sumParts(read.map((line) => line.tax));
     const total = goodsTotal.plus(sumOfTax(tax));

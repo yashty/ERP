@@ -1,5 +1,7 @@
+import { dateSchema } from './accounting.ts';
+import { todayInIndia } from './dates.ts';
 import { z } from 'zod';
-import { isGstin, STATE_CODES } from './gst.ts';
+import { isGstin, STATE_CODES, stateOfGstin } from './gst.ts';
 
 /** Shapes for company details, parties, items and Excel import. */
 
@@ -236,6 +238,15 @@ const credit = z.strictObject({
   limit: optional(amount(12, 2)),
   days: z.number().int().min(0).max(365),
 });
+/** As the GST portal showed it, typed in by the person who looked. */
+export const GSTIN_STATUSES = ['active', 'suspended', 'cancelled'] as const;
+export type GstinStatus = (typeof GSTIN_STATUSES)[number];
+const gstinCheck = z.strictObject({
+  status: z.enum(GSTIN_STATUSES),
+  checkedOn: dateSchema.refine((date) => date <= todayInIndia(), 'In the future'),
+  legalName: optional(text(200)),
+});
+
 const partyFields = {
   name: nameSchema,
   isCustomer: z.boolean(),
@@ -254,7 +265,12 @@ type PartyFields = z.infer<z.ZodObject<typeof partyFields>>;
 const partyRules = <S extends z.ZodType<PartyFields>>(schema: S) =>
   schema
     .refine((p) => p.isCustomer || p.isSupplier, { path: ['isCustomer'] })
-    .refine((p) => (p.gstin !== null) === (p.gstTreatment !== 'unregistered'), { path: ['gstin'] });
+    .refine((p) => (p.gstin !== null) === (p.gstTreatment !== 'unregistered'), { path: ['gstin'] })
+    // Only the billing address. Goods may well be sent to another state.
+    .refine((p) => !p.gstin || !p.addresses[0]?.stateCode || p.addresses[0].stateCode === stateOfGstin(p.gstin), {
+      path: ['addresses', 0, 'stateCode'],
+      message: 'Not the state of the GSTIN',
+    });
 /** Leave `credit` out to keep it as it is; sending it needs its own permission. */
 const partyInput = z.strictObject({
   ...partyFields,
@@ -264,6 +280,8 @@ const partyInput = z.strictObject({
   routeId: id.nullable().optional(),
   /** Whether they are reminded of overdue bills by themselves. Leave out to keep. */
   reminders: z.boolean().optional(),
+  /** Leave out to keep, unless the GSTIN changes: then it is forgotten. */
+  gstinCheck: gstinCheck.nullable().optional(),
 });
 export const partyInputSchema = partyRules(partyInput);
 export type PartyInput = z.infer<typeof partyInputSchema>;
@@ -276,6 +294,7 @@ export const partySchema = z.object({
   salespersonId: id.nullable(),
   routeId: id.nullable(),
   reminders: z.boolean(),
+  gstinCheck: gstinCheck.nullable(),
   /** `null` when the reader may not see credit terms. */
   credit: credit.nullable(),
   rowVersion,

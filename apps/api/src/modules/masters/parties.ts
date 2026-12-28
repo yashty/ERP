@@ -1,4 +1,5 @@
-import type { Party, PartyInput, PartyKind, Permission, StateCode } from '@erp/shared';
+import type { GstinStatus, Party, PartyInput, PartyKind, Permission, StateCode } from '@erp/shared';
+import { fromDate, toDate } from '../../kernel/context.ts';
 import type { Actor, Prisma, Tx } from '../../kernel/db.ts';
 import { AppError, notFound } from '../../kernel/errors.ts';
 import {
@@ -24,6 +25,14 @@ const toParty = (row: Row, permissions: Permissions): Party => ({
   isSupplier: row.isSupplier,
   gstTreatment: row.gstTreatment as Party['gstTreatment'],
   gstin: row.gstin,
+  gstinCheck:
+    row.gstinStatus && row.gstinCheckedOn
+      ? {
+          status: row.gstinStatus as GstinStatus,
+          checkedOn: fromDate(row.gstinCheckedOn),
+          legalName: row.gstinLegalName,
+        }
+      : null,
   contactName: row.contactName,
   phone: row.phone,
   email: row.email,
@@ -137,6 +146,16 @@ async function assertNameFree(tx: Tx, tenantId: string, name: string, id?: strin
   if (taken > 0) throw new AppError('name_taken', 'Another customer or supplier has this name');
 }
 
+/** Nothing to keep for a party without a GSTIN. */
+const checkData = (check: PartyInput['gstinCheck']) =>
+  check === undefined
+    ? {}
+    : {
+        gstinStatus: check?.status ?? null,
+        gstinCheckedOn: check ? toDate(check.checkedOn) : null,
+        gstinLegalName: check?.legalName ?? null,
+      };
+
 export const creditData = (credit: PartyInput['credit'], permissions: Permissions) => {
   if (!credit) return {};
   requirePermission(permissions, 'credit.manage');
@@ -152,9 +171,9 @@ export async function createParty(
 ): Promise<Party> {
   assertCanManage(input, permissions);
   await assertNameFree(tx, tenantId, input.name);
-  const { addresses, credit, ...data } = input;
+  const { addresses, credit, gstinCheck, ...data } = input;
   const { id } = await tx.party.create({
-    data: { ...data, ...creditData(credit, permissions), tenantId, createdBy: actor.userId },
+    data: { ...data, ...checkData(data.gstin ? gstinCheck : null), ...creditData(credit, permissions), tenantId, createdBy: actor.userId },
   });
   await saveAddresses(tx, tenantId, id, addresses);
   return getParty(tx, tenantId, permissions, id);
@@ -171,10 +190,12 @@ export async function updateParty(
   assertCanManage(current, permissions);
   assertCanManage(input, permissions);
   await assertNameFree(tx, tenantId, input.name, id);
-  const { addresses, credit, rowVersion, ...data } = input;
+  const { addresses, credit, rowVersion, gstinCheck, ...data } = input;
+  // A check of one GSTIN says nothing about another.
+  const check = !data.gstin ? null : gstinCheck === undefined && data.gstin !== current.gstin ? null : gstinCheck;
   const { count } = await tx.party.updateMany({
     where: { tenantId, id, rowVersion },
-    data: { ...data, ...creditData(credit, permissions), rowVersion: { increment: 1 } },
+    data: { ...data, ...checkData(check), ...creditData(credit, permissions), rowVersion: { increment: 1 } },
   });
   if (count === 0) throw stale();
   if (addressKey(addresses) !== addressKey(current.addresses)) {

@@ -34,7 +34,7 @@ import { assertNoEDocument, cancelOutput, type EDocumentPayload, queueEDocument,
 import { batchesOf, checkOrdered, invoicedOfDeliveries } from './orders.ts';
 import { releasePicks } from './picking.ts';
 import { creditedOf } from './credited.ts';
-import { creditProblems, getSalesSetting } from './terms.ts';
+import { assertHsn, creditProblems, getSalesSetting } from './terms.ts';
 
 type Decimal = ReturnType<typeof decimal>;
 type Party = Awaited<ReturnType<typeof readParty>>;
@@ -101,6 +101,7 @@ async function readInvoice(ctx: Ctx, input: InvoiceInput): Promise<ReadInvoice> 
   const lines = await readItemLines(ctx, input.lines);
   await checkOrdered(ctx, input, lines.map((line, i) => ({ line, free: input.lines[i]?.free ?? false, orderLineId: input.lines[i]?.orderLineId ?? null })));
   const costs = await readDelivered(ctx, input, lines);
+  if (rules) await assertHsn(ctx, lines.map((line) => line.item));
 
   if (rules && !rules.freeGoodsWithSale && input.lines.some((line) => line.free)) {
     throw new AppError('free_goods_unconfirmed', 'The GST rules in use do not say how free goods are taxed');

@@ -1,6 +1,7 @@
 'use client';
 import {
   GST_TREATMENTS,
+  GSTIN_STATUSES,
   gstinCheckDigitFits,
   isGstin,
   type Party,
@@ -11,6 +12,7 @@ import {
   type Route,
   type Salesperson,
   stateOfGstin,
+  todayInIndia,
 } from '@erp/shared';
 import { Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -150,6 +152,7 @@ function PartyForm({ party, kind, onDone }: DialogProps & { party?: Party }) {
     isSupplier: party?.isSupplier ?? kind === 'supplier',
     gstTreatment: party?.gstTreatment ?? 'registered',
     gstin: party?.gstin ?? '',
+    gstinCheck: party?.gstinCheck ?? null,
     contactName: party?.contactName ?? '',
     phone: party?.phone ?? '',
     email: party?.email ?? '',
@@ -178,6 +181,8 @@ function PartyForm({ party, kind, onDone }: DialogProps & { party?: Party }) {
     // The first two digits are the state, so the person need not pick it.
     set({
       gstin,
+      // A check of one GSTIN says nothing about another.
+      gstinCheck: gstin === (party?.gstin ?? '') ? (party?.gstinCheck ?? null) : null,
       ...(state && first && !first.stateCode ? { addresses: [{ ...first, stateCode: state }, ...others] } : {}),
     });
   };
@@ -189,6 +194,7 @@ function PartyForm({ party, kind, onDone }: DialogProps & { party?: Party }) {
     const input = {
       ...rest,
       gstin: unregistered ? null : values.gstin,
+      gstinCheck: unregistered ? null : values.gstinCheck,
       addresses: values.addresses.filter((address) => !blank(address)),
       ...(creditManage && values.isCustomer
         ? { credit: { limit: creditLimit, days: /^\d+$/.test(creditDays) ? Number(creditDays) : -1 } }
@@ -258,6 +264,44 @@ function PartyForm({ party, kind, onDone }: DialogProps & { party?: Party }) {
             />
           ) : null}
         </div>
+        {!unregistered && isGstin(values.gstin) ? (
+          <fieldset>
+            <legend>{t('gstinCheck.title')}</legend>
+            <p className="small muted">{t('gstinCheck.help')}</p>
+            <div className="grid2">
+              <SelectField
+                name="gstinStatus"
+                value={values.gstinCheck?.status ?? null}
+                options={GSTIN_STATUSES.map((value) => ({ value, label: t(`gstinCheck.${value}`) }))}
+                empty={t('gstinCheck.none')}
+                onEmpty={() => set({ gstinCheck: null })}
+                onPick={(status) => set({ gstinCheck: { legalName: null, ...values.gstinCheck, status, checkedOn: values.gstinCheck?.checkedOn ?? todayInIndia() } })}
+              />
+              {values.gstinCheck ? (
+                <>
+                  <TextField
+                    name="checkedOn"
+                    type="date"
+                    max={todayInIndia()}
+                    value={values.gstinCheck.checkedOn}
+                    wrong={wrong.has('gstinCheck.checkedOn')}
+                    onText={(checkedOn) => values.gstinCheck && set({ gstinCheck: { ...values.gstinCheck, checkedOn } })}
+                  />
+                  <TextField
+                    span
+                    name="legalName"
+                    value={values.gstinCheck.legalName}
+                    wrong={wrong.has('gstinCheck.legalName')}
+                    onText={(legalName) => values.gstinCheck && set({ gstinCheck: { ...values.gstinCheck, legalName } })}
+                  />
+                </>
+              ) : null}
+            </div>
+            {values.gstinCheck && values.gstinCheck.status !== 'active' ? (
+              <p className="hint-error">{t('gstinCheck.warn', { status: t(`gstinCheck.${values.gstinCheck.status}`) })}</p>
+            ) : null}
+          </fieldset>
+        ) : null}
         {values.addresses.map((address, index) => {
           const bad = (field: keyof PartyAddress) => wrong.has(`addresses.${index}.${field}`);
           return (
@@ -271,7 +315,7 @@ function PartyForm({ party, kind, onDone }: DialogProps & { party?: Party }) {
                 <TextField span name="line2" value={address.line2} wrong={bad('line2')} onText={(line2) => setAddress(index, { line2 })} />
                 <TextField name="city" value={address.city} wrong={bad('city')} onText={(city) => setAddress(index, { city })} />
                 <TextField name="pincode" inputMode="numeric" maxLength={6} value={address.pincode} wrong={bad('pincode')} onText={(pincode) => setAddress(index, { pincode })} />
-                <StateField value={address.stateCode} onPick={(stateCode) => setAddress(index, { stateCode })} />
+                <StateField value={address.stateCode} wrong={bad('stateCode')} problem={t('gstinCheck.state')} onPick={(stateCode) => setAddress(index, { stateCode })} />
               </div>
               {index > 0 ? (
                 <button type="button" className="link" onClick={() => set({ addresses: values.addresses.filter((_, i) => i !== index) })}>

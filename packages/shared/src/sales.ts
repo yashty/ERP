@@ -1,3 +1,4 @@
+import { GSTIN_STATUSES } from './masters.ts';
 import { z } from 'zod';
 import { dateSchema, moneySchema } from './accounting.ts';
 import {
@@ -38,6 +39,8 @@ export const salesSettingSchema = z.object({
   /** Where customers pay by UPI. Printed as a QR code. */
   upiId: z.string().nullable(),
   eInvoice: z.boolean(),
+  /** Fewest HSN digits an item needs to be invoiced. `null`: not checked. */
+  hsnDigits: z.union([z.literal(4), z.literal(6)]).nullable(),
   rowVersion: z.number().int(),
 });
 export type SalesSetting = z.infer<typeof salesSettingSchema>;
@@ -49,6 +52,8 @@ export const updateSalesSettingSchema = z.strictObject({
   /** Left out: stays as it is. */
   upiId: upiIdSchema.optional(),
   eInvoice: z.boolean(),
+  /** Left out: stays as it is. */
+  hsnDigits: z.union([z.literal(4), z.literal(6)]).nullable().optional(),
   rowVersion: z.number().int(),
 });
 
@@ -64,6 +69,8 @@ export const customerTermsSchema = z.object({
   /** Post-dated cheques in hand. They are not counted in the credit. */
   cheques: money,
   creditDays: z.number().int(),
+  /** As last seen on the GST portal. `null`: never checked. */
+  gstinStatus: z.enum(GSTIN_STATUSES).nullable(),
   addresses: z.array(z.object({ position: z.number().int(), label: z.string(), text: z.string() })),
 });
 export type CustomerTerms = z.infer<typeof customerTermsSchema>;

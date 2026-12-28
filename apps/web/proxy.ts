@@ -26,4 +26,4 @@ export function proxy(request: NextRequest): NextResponse {
   return response;
 }
 
-export const config = { matcher: ['/((?!api|_next/static|_next/image|favicon.ico|icon.svg|sw.js|zxing_reader.wasm|app.webmanifest).*)'] };
+export const config = { matcher: ['/((?!api|_next/static|_next/image|favicon.ico|icon.svg|apple-icon.png|icons|brand|sw.js|zxing_reader.wasm|app.webmanifest).*)'] };

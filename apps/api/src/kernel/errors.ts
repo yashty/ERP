@@ -114,6 +114,7 @@ const STATUS: Record<ErrorCode, number> = {
   branch_transfer_unconfirmed: 409,
   transfer_month_over: 409,
   free_goods_unconfirmed: 409,
+  hsn_too_short: 409,
   buyer_address_missing: 409,
   shop_closed: 409,
   too_many_waiting: 409,

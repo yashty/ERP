@@ -3,7 +3,7 @@ import { type SalesSetting, type TaxStatus, updateSalesSettingSchema } from '@er
 import { useTranslations } from 'next-intl';
 import { type FormEvent, useState } from 'react';
 import { useCompany } from '../../../../components/company.tsx';
-import { CheckField, Field, TextField, useForm } from '../../../../components/form.tsx';
+import { CheckField, Field, SelectField, TextField, useForm } from '../../../../components/form.tsx';
 import { Done, ErrorNote, Loading } from '../../../../components/ui.tsx';
 import { useChange, useLoad } from '../../../../lib/hooks.ts';
 
@@ -47,12 +47,13 @@ function SettingForm({ setting, gst, onSaved }: { setting: SalesSetting; gst: Ta
     terms: setting.terms ?? '',
     bankDetails: setting.bankDetails ?? '',
     upiId: setting.upiId ?? '',
+    hsnDigits: setting.hsnDigits === null ? null : (String(setting.hsnDigits) as '4' | '6'),
   });
   const manage = can('company.manage');
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     const days = values.overdueDays.trim();
-    const input = { ...values, overdueDays: days === '' ? null : /^\d+$/.test(days) ? Number(days) : -1, rowVersion: setting.rowVersion };
+    const input = { ...values, hsnDigits: values.hsnDigits === null ? null : (Number(values.hsnDigits) as 4 | 6), overdueDays: days === '' ? null : /^\d+$/.test(days) ? Number(days) : -1, rowVersion: setting.rowVersion };
     if (!check(updateSalesSettingSchema, input)) return;
     if (await run('PUT', `${path}/sales-settings`, input)) onSaved();
   };
@@ -67,6 +68,15 @@ function SettingForm({ setting, gst, onSaved }: { setting: SalesSetting; gst: Ta
             {(control) => <textarea {...control} rows={4} value={values[name]} onChange={(event) => set({ [name]: event.target.value })} />}
           </Field>
         ))}
+        <SelectField
+          name="hsnDigits"
+          value={values.hsnDigits}
+          options={(['4', '6'] as const).map((value) => ({ value, label: t('sales.hsnCount', { count: value }) }))}
+          empty={t('sales.hsnOff')}
+          onEmpty={() => set({ hsnDigits: null })}
+          onPick={(hsnDigits) => set({ hsnDigits })}
+          note={t('sales.hsnHelp')}
+        />
         <CheckField label={t('sales.eInvoice')} checked={values.eInvoice} disabled={gst.eDocuments === 'none'} onCheck={(eInvoice) => set({ eInvoice })} />
         <p className="small muted">{t(`eDocuments.provider.${gst.eDocuments}`)}</p>
       </fieldset>

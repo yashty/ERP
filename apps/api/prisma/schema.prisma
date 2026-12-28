@@ -705,6 +705,9 @@ model Party {
   isSupplier    Boolean  @map("is_supplier")
   gstTreatment  String   @map("gst_treatment")
   gstin         String?
+  gstinStatus    String?   @map("gstin_status")
+  gstinCheckedOn DateTime? @map("gstin_checked_on") @db.Date
+  gstinLegalName String?   @map("gstin_legal_name")
   contactName   String?  @map("contact_name")
   phone         String?
   email         String?
@@ -1796,6 +1799,7 @@ model SalesSetting {
   terms       String?
   bankDetails String?  @map("bank_details")
   upiId       String?  @map("upi_id")
+  hsnDigits   Int?     @map("hsn_digits") @db.SmallInt
   eInvoice    Boolean  @default(false) @map("e_invoice")
   rowVersion  Int      @default(1) @map("row_version")
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)

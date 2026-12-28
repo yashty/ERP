@@ -123,6 +123,7 @@ export const ERROR_CODES = [
   'quantity_left',
   'free_goods_unconfirmed',
   'buyer_address_missing',
+  'hsn_too_short',
   'shop_closed',
   'too_many_waiting',
   'no_address',
