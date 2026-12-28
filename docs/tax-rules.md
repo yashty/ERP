@@ -25,6 +25,8 @@ loads after the CA has signed it off:
 npm run tax:load -- path/to/rules.json
 ```
 
+Our staff can also add them in the staff console, under *Tax and payroll rules* ([ADR 43](adr/0043-rules-in-the-console.md)).
+
 The [test file](../apps/api/test/fixtures/fictional-rules.json) shows the layout. Its values are made
 up and production refuses it. **No real rule file exists yet.** For each entry the CA decides:
 

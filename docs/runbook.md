@@ -27,6 +27,7 @@ Razorpay's test mode. By hand, and for production:
 3. Run the `migrate` image with `MIGRATION_DATABASE_URL`, as `erp_owner`.
 4. Load the GST rules that the CA signed, and the plans: `node apps/api/dist/load-tax-rules.js rules.json` and
    `node apps/api/dist/load-plans.js plans.json`. Made-up files are refused in production.
+   Later sets of rules can also be added in the staff console.
 5. Start the programs. Add staff with `node apps/api/dist/operator.js add <email> "<name>"`.
 6. In Razorpay, add the webhook `https://<app>/api/v1/webhooks/razorpay` for all subscription events.
 7. Load `infra/monitoring/alerts.yml` into Prometheus, with the jobs named `erp-api` and `erp-worker`. Watch the web app's first page from outside.

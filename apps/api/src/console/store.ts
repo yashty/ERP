@@ -3,6 +3,7 @@ import pg from 'pg';
 import { config } from '../kernel/config.ts';
 import { AppError, notFound } from '../kernel/errors.ts';
 import { logger } from '../kernel/logger.ts';
+import type { Kind } from './rule-forms.ts';
 
 /**
  * What the staff console may see and do. It connects as erp_admin, which the database lets read
@@ -35,7 +36,7 @@ export async function isActive(id: string): Promise<boolean> {
   return (await pool.query('SELECT 1 FROM platform_staff WHERE id = $1 AND is_active', [id])).rowCount === 1;
 }
 
-type Action = 'sign_in' | 'trial_extended' | 'jobs_retried' | 'support_opened';
+type Action = 'sign_in' | 'trial_extended' | 'jobs_retried' | 'support_opened' | 'rules_added';
 async function log(db: pg.Pool | pg.PoolClient, staff: Staff, action: Action, companyId: string | null, detail = '') {
   await db.query('INSERT INTO staff_action (staff_id, company_id, action, detail) VALUES ($1, $2, $3, $4)', [staff.id, companyId, action, detail]);
 }
@@ -140,3 +141,41 @@ export const openSupport = (staff: Staff, companyId: string, accessId: string) =
     );
     if (rowCount !== 1) throw new AppError('forbidden', 'The company does not allow this now');
   });
+
+// Rules for all companies -------------------------------------------------------------------
+
+const TABLES = { tax: 'tax_rule_set', payroll: 'payroll_rule_set' } as const;
+export interface RuleRow {
+  code: string;
+  effective_from: string;
+  is_fictional: boolean;
+  rules: unknown;
+  loaded_at: Date;
+}
+/** Newest first. */
+export async function listRules(kind: Kind): Promise<RuleRow[]> {
+  const sql = `SELECT code, effective_from::text, is_fictional, rules, loaded_at FROM ${TABLES[kind]} ORDER BY effective_from DESC`;
+  return (await pool.query<RuleRow>(sql)).rows;
+}
+
+/** Adds a set for every company. There is no way to change or remove one. */
+export async function addRules(staff: Staff, kind: Kind, rules: { code: string; effectiveFrom: string; fictional: boolean }): Promise<void> {
+  const db = await pool.connect();
+  try {
+    await db.query('BEGIN');
+    await db.query(`INSERT INTO ${TABLES[kind]} (code, effective_from, is_fictional, rules) VALUES ($1, $2, $3, $4)`, [
+      rules.code,
+      rules.effectiveFrom,
+      rules.fictional,
+      rules,
+    ]);
+    await log(db, staff, 'rules_added', null, `${kind} ${rules.code}, in force from ${rules.effectiveFrom}`);
+    await db.query('COMMIT');
+  } catch (error) {
+    await db.query('ROLLBACK');
+    if ((error as { code?: string }).code === '23505') throw new AppError('conflict', 'A set with this code or this first day is there already.');
+    throw error;
+  } finally {
+    db.release();
+  }
+}
