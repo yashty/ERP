@@ -41,6 +41,8 @@ export function useForm<T extends object>(initial: T) {
 export function Field(props: {
   name: FieldName;
   wrong?: boolean;
+  /** What to say when wrong, in place of the field's usual hint. */
+  problem?: string;
   note?: ReactNode;
   span?: boolean;
   children: (control: {
@@ -49,7 +51,7 @@ export function Field(props: {
 }) {
   const t = useTranslations();
   const id = useId();
-  const extra = props.wrong ? t(`hints.${props.name}`) : props.note;
+  const extra = props.wrong ? (props.problem ?? t(`hints.${props.name}`)) : props.note;
   return (
     <div className={props.span ? 'field span' : 'field'}>
       <label htmlFor={`${id}-input`}>{t(`fields.${props.name}`)}</label>
@@ -102,10 +104,11 @@ export function SelectField<V extends string>(props: {
   empty?: string;
   onEmpty?: () => void;
   wrong?: boolean;
+  problem?: string;
   note?: ReactNode;
 }) {
   return (
-    <Field name={props.name} note={props.note} {...(props.wrong ? { wrong: true } : {})}>
+    <Field name={props.name} note={props.note} {...(props.wrong ? { wrong: true } : {})} {...(props.problem ? { problem: props.problem } : {})}>
       {(control) => (
         <select
           {...control}
@@ -131,12 +134,16 @@ export function SelectField<V extends string>(props: {
 export function StateField(props: {
   value: (typeof STATE_CODES)[number] | null;
   onPick: (value: (typeof STATE_CODES)[number] | null) => void;
+  wrong?: boolean;
+  problem?: string;
 }) {
   const t = useTranslations();
   return (
     <SelectField
       name="stateCode"
       value={props.value}
+      {...(props.wrong ? { wrong: true } : {})}
+      {...(props.problem ? { problem: props.problem } : {})}
       options={STATE_CODES.map((code) => ({ value: code, label: t(`states.${code}`) })).toSorted((a, b) =>
         a.label.localeCompare(b.label),
       )}

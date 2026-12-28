@@ -346,6 +346,7 @@ function NewItem({ onClose, onDone }: { onClose: () => void; onDone: (item: Item
 }
 
 function Terms({ terms }: { terms: CustomerTerms }) {
+  const check = useTranslations('gstinCheck');
   const t = useTranslations('sales');
   const nothing = terms.due === '0.00' && terms.advance === '0.00';
   return (
@@ -356,6 +357,9 @@ function Terms({ terms }: { terms: CustomerTerms }) {
       {terms.creditLeft === null ? null : (
         <span className={terms.creditLeft.startsWith('-') ? 'hint-error' : 'muted'}>{t('creditLeft', { amount: rupees(terms.creditLeft) })}</span>
       )}
+      {terms.gstinStatus && terms.gstinStatus !== 'active' ? (
+        <strong className="hint-error">{check('warn', { status: check(terms.gstinStatus) })}</strong>
+      ) : null}
       {terms.cheques === '0.00' ? null : <span className="muted">{t('cheques', { amount: rupees(terms.cheques) })}</span>}
     </p>
   );

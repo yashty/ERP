@@ -13,7 +13,7 @@ export function Cross() {
 }
 
 /** Errors that can say what is short, and by how much. */
-const DETAILED = ['not_enough_stock', 'quantity_left', 'total_differs', 'gst_rate_missing', 'office_number_missing'] as const;
+const DETAILED = ['hsn_too_short', 'not_enough_stock', 'quantity_left', 'total_differs', 'gst_rate_missing', 'office_number_missing'] as const;
 
 export function ErrorNote({ error, onRetry }: { error?: ApiError | undefined; onRetry?: () => void }) {
   const t = useTranslations();

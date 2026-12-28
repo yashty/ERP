@@ -102,8 +102,13 @@ sent to a third person: s.10(1)(ca) overrides clauses (a) and (c), but does not 
 | T33 | A GSTIN has 15 characters: 2 for the state, 10 for the PAN or TAN, 2 for the registration, 1 check character | A GSTIN with another shape is refused. A check character that does not fit gives a **warning only**, because we found its formula in no official source | [CBIC flyer](https://cbic-gst.gov.in/pdf/e-version-gst-fliers/regn-GST-onlineversion-07june2017.pdf), [GST Council flyer](https://gstcouncil.gov.in/sites/default/files/e-version-gst-flyers/Registration_under_GST_Law_new.pdf) | Layout: Excerpt. Check character: Unchecked |
 | T34 | Two-digit state codes 01 to 38 (25 merged into 26, 28 replaced by 37) and 97 for Other Territory. GSTINs that start with any other code are refused, including UN bodies and non-residents | State lists; state read from the GSTIN | [E-invoice master codes](https://einvoice1.gst.gov.in/Others/MasterCodes) for some; [ClearTax list](https://docs.cleartax.in/cleartax-docs/e-invoicing-api/e-invoicing-api-reference/resources-and-master/state-master) for the rest | Secondary |
 
-HSN codes on items must have 4, 6 or 8 digits (T16). The length required for the company's
-turnover is not checked yet.
+HSN codes on items must have 4, 6 or 8 digits (T16). A company can set in its sales settings that a
+GST invoice needs at least 4 or 6 digits for every item. It is off until someone chooses, and the system
+does not work out the turnover itself. Branch transfer invoices follow the same setting.
+
+The state of a party's billing address must be the state of its GSTIN. Other addresses may be anywhere.
+Someone who looks a GSTIN up on the GST portal can write down its status, registered name and the date;
+a status other than active is a warning on the party and on a new invoice, not a refusal.
 
 ## Input credit
 

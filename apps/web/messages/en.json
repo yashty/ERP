@@ -166,7 +166,8 @@
     "too_many_files": "This document already has 10 files. Remove one first.",
     "held_for_check": "Some of these goods are waiting for a quality check, or failed it.",
     "credit_blocked": "This customer is over the credit limit. Someone who may approve it must record this.",
-    "serial_wrong": "A number does not fit what happened to the piece: for example it is not in stock, or is already there."
+    "serial_wrong": "A number does not fit what happened to the piece: for example it is not in stock, or is already there.",
+    "hsn_too_short": "Some items have an HSN code that is too short. Add the code to the item, then try again."
   },
   "auth": {
     "password": "Password",
@@ -907,7 +908,10 @@
     "trackSerial": "Each piece has a serial number",
     "warrantyMonths": "Warranty (months)",
     "serialNumbers": "Serial numbers",
-    "findSerial": "Serial number"
+    "findSerial": "Serial number",
+    "hsnDigits": "HSN digits needed on invoices",
+    "gstinStatus": "Status",
+    "checkedOn": "Checked on"
   },
   "hints": {
     "customer": "Choose from the list.",
@@ -1124,7 +1128,10 @@
     "trackSerial": "Only for goods",
     "warrantyMonths": "From 1 to 600, or empty",
     "serialNumbers": "One on each line, no number twice, and no more than the pieces",
-    "findSerial": "At most 60 characters"
+    "findSerial": "At most 60 characters",
+    "gstinStatus": "Choose what the portal showed.",
+    "checkedOn": "Enter a date that is not in the future.",
+    "hsnDigits": "Choose an option."
   },
   "masters": {
     "search": "Search",
@@ -1675,7 +1682,8 @@
     "quantity_left": "{name}: only {left} left",
     "total_differs": "The lines add up to ₹{left}",
     "gst_rate_missing": "{name}",
-    "office_number_missing": "{left}"
+    "office_number_missing": "{left}",
+    "hsn_too_short": "{name}: code now {left}"
   },
   "documents": {
     "states": {
@@ -1981,7 +1989,11 @@
     "declined": "Declined: {name}. They see it when they open their link.",
     "accept": "Accept: make an order",
     "cheques": "Cheques in hand: ₹{amount}. They are not counted in the credit.",
-    "belowCost": "Below what it cost: {items}"
+    "belowCost": "Below what it cost: {items}",
+    "hsnDigits": "HSN digits needed on invoices",
+    "hsnOff": "Do not check",
+    "hsnCount": "{count} digits",
+    "hsnHelp": "4 up to ₹5 crore of turnover in the last year, 6 above it. Ask your CA."
   },
   "gst": {
     "parts": {
@@ -3418,5 +3430,18 @@
     "language": "In English and Hindi",
     "languageText": "Works on a computer and on a phone.",
     "next": "We will email you a link to choose your password."
+  },
+  "gstinCheck": {
+    "title": "GSTIN check on the GST portal",
+    "help": "Search the GSTIN on the GST portal and write down what it shows.",
+    "status": "Status",
+    "none": "Not checked",
+    "date": "Checked on",
+    "legalName": "Registered name",
+    "active": "Active",
+    "suspended": "Suspended",
+    "cancelled": "Cancelled",
+    "warn": "The last check showed this GSTIN as {status}.",
+    "state": "The state of the billing address must be the state of the GSTIN."
   }
 }

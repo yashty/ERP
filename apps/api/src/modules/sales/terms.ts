@@ -16,15 +16,15 @@ onCompanyCreated(async (tx, tenantId, { userId }) => {
 });
 
 export async function getSalesSetting({ tx, tenantId }: Pick<Ctx, 'tx' | 'tenantId'>): Promise<SalesSetting> {
-  const { roundTotal, overdueDays, terms, bankDetails, upiId, eInvoice, rowVersion } = await tx.salesSetting.findUniqueOrThrow({
+  const { roundTotal, overdueDays, terms, bankDetails, upiId, eInvoice, hsnDigits, rowVersion } = await tx.salesSetting.findUniqueOrThrow({
     where: { tenantId },
   });
-  return { roundTotal, overdueDays, terms, bankDetails, upiId, eInvoice, rowVersion };
+  return { roundTotal, overdueDays, terms, bankDetails, upiId, eInvoice, hsnDigits: hsnDigits as SalesSetting['hsnDigits'], rowVersion };
 }
 
 export async function updateSalesSetting(ctx: Ctx, input: z.output<typeof updateSalesSettingSchema>): Promise<SalesSetting> {
-  const { rowVersion, upiId, ...rest } = input;
-  const data = { ...rest, ...(upiId === undefined ? {} : { upiId }) };
+  const { rowVersion, upiId, hsnDigits, ...rest } = input;
+  const data = { ...rest, ...(upiId === undefined ? {} : { upiId }), ...(hsnDigits === undefined ? {} : { hsnDigits }) };
   if (data.eInvoice && config.E_DOCUMENT_PROVIDER === 'none') {
     throw new AppError('service_down', 'No e-invoice provider is connected');
   }
@@ -34,6 +34,16 @@ export async function updateSalesSetting(ctx: Ctx, input: z.output<typeof update
   });
   if (count === 0) throw stale();
   return getSalesSetting(ctx);
+}
+
+/** A tax invoice names each item's HSN with as many digits as the company set. */
+export async function assertHsn(ctx: Pick<Ctx, 'tx' | 'tenantId'>, items: readonly { name: string; hsnCode: string | null }[]): Promise<void> {
+  const { hsnDigits } = await getSalesSetting(ctx);
+  if (!hsnDigits) return;
+  const short = items.filter((item) => (item.hsnCode?.length ?? 0) < hsnDigits);
+  if (short.length === 0) return;
+  const fields = [...new Map(short.map((item) => [item.name, { path: item.name, message: item.hsnCode ?? '-' }])).values()];
+  throw new AppError('hsn_too_short', `HSN codes need at least ${hsnDigits} digits`, fields);
 }
 
 const daysBetween = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
@@ -102,6 +112,7 @@ export async function customerTerms(ctx: Ctx, partyId: string): Promise<Customer
         : null,
     cheques: (await openCheques(ctx, 'received', { by: todayInIndia(), partyId })).total,
     creditDays: party.creditDays,
+    gstinStatus: party.gstinStatus as CustomerTerms['gstinStatus'],
     addresses: party.addresses.map((a) => ({
       position: a.position,
       label: a.label,
