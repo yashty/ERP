@@ -98,9 +98,11 @@ test('orders from the shop: a salesman on a phone, and a customer with a link', 
   await expect(sunil.getByText('Green tea 5')).toBeVisible();
   await fits(sunil);
   // The sign-out would lose it, so it asks.
+  await sunil.getByRole('button', { name: 'Menu' }).click();
   await sunil.getByRole('button', { name: 'Sign out' }).click();
   await expect(sunil.getByText('1 order is still on this phone')).toBeVisible();
   await sunil.getByRole('button', { name: 'Stay signed in' }).click();
+  await sunil.keyboard.press('Escape');
   // Meanwhile the price goes up.
   await go(page, 'Stock', 'Items');
   await page.getByRole('button', { name: 'Green tea' }).click();
@@ -152,6 +154,7 @@ test('orders from the shop: a salesman on a phone, and a customer with a link', 
   await expect(sunil.getByText('Not sent yet')).toBeHidden();
   await sell(true);
   // Signed out, nothing is left on the phone.
+  await sunil.getByRole('button', { name: 'Menu' }).click();
   await sunil.getByRole('button', { name: 'Sign out' }).click();
   await expect(sunil.getByRole('link', { name: 'Sign in' })).toBeVisible();
   expect(await sunil.evaluate(() => caches.keys())).toEqual([]);

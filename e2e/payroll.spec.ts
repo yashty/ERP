@@ -173,6 +173,7 @@ test('add staff, mark a month, have the salaries approved by someone else, pay t
   await expect(sunil.getByText('Approved.', { exact: true })).toBeVisible();
   const fits = async () => expect(await sunil.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   await fits();
+  await sunil.getByRole('button', { name: 'Menu' }).click();
   await sunil.getByRole('navigation', { name: 'Staff and salaries' }).getByRole('link', { name: 'Attendance' }).click();
   await expect(sunil.getByLabel('Asha Patil, day 1', { exact: true })).toBeVisible();
   await fits();

@@ -23,7 +23,7 @@ test('keep three post-dated cheques, deposit the first, let it bounce, and give 
 
   await go(page, 'Sales', 'Cheques received');
   await page.getByRole('button', { name: 'Add cheques' }).click();
-  await page.getByRole('combobox', { name: 'Customer or supplier' }).fill('mehta');
+  await page.getByRole('combobox', { name: 'Customer' }).fill('mehta');
   await page.getByRole('option', { name: /Mehta Stores/ }).click();
   await page.getByLabel('Bank on the cheque').fill('SBI');
   await page.getByLabel('Cheque number').fill('004511');

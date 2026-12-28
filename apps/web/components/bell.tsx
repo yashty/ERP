@@ -58,7 +58,10 @@ export function Bell({ companyId }: { companyId: string }) {
         aria-label={data?.unread ? t('bell.unread', { count: data.unread }) : t('bell.title')}
         onClick={() => void show()}
       >
-        <span aria-hidden>🔔</span>
+        <svg aria-hidden width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7" />
+          <path d="M10 20a2.2 2.2 0 0 0 4 0" />
+        </svg>
         {data?.unread ? <span className="badge">{data.unread}</span> : null}
       </button>
       {open ? (

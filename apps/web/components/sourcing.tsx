@@ -18,7 +18,7 @@ import { QuoteForm } from './quote-form.tsx';
 import { type DraftItem, ItemLines, useWarehouses, WarehouseField } from './item-lines.tsx';
 import { PartyField, type Picked } from './pickers.tsx';
 import { useSavedMessage } from './purchases.tsx';
-import { Dialog, ErrorNote } from './ui.tsx';
+import { Cross, Dialog, ErrorNote } from './ui.tsx';
 
 interface FormProps {
   onClose: () => void;
@@ -115,7 +115,7 @@ export function RfqDialog({ start, onClose, onDone }: FormProps & { start?: RfqS
               aria-label={t('documents.removeLine', { name: supplier.name })}
               onClick={() => set({ suppliers: values.suppliers.filter((other) => other.id !== supplier.id) })}
             >
-              ✕
+              <Cross />
             </button>
           </div>
         ))}

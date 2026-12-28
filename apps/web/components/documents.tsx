@@ -71,8 +71,8 @@ function List(props: ListProps) {
     <>
       <div className="row between">
         <h1>{props.title}</h1>
-        {props.action}
         <span className="row">
+          {props.action}
           {props.extra?.(done)}
           {props.add && can(props.add.permission) ? (
             <button type="button" className="primary" onClick={() => setAdding(true)}>
@@ -115,7 +115,9 @@ function List(props: ListProps) {
                   </td>
                   <td data-label={t('fields.date')}>{format.date(row.date)}</td>
                   <td data-label={t('money.who')}>{row.name}</td>
-                  <td data-label={t('documents.reference')}>{(props.reference ? props.reference(row) : row.reference) ?? '–'}</td>
+                  <td data-label={t('documents.reference')} className={(props.reference ? props.reference(row) : row.reference) ? undefined : 'blank'}>
+                    {(props.reference ? props.reference(row) : row.reference) || '–'}
+                  </td>
                   {withTotal ? (
                     <td data-label={t('fields.amount')} className="num">
                       {row.total === null ? '–' : rupees(row.total)}

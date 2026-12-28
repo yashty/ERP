@@ -8,7 +8,7 @@ import { useChange, useLoad } from '../lib/hooks.ts';
 import { useCompany } from './company.tsx';
 import { LabelDialog } from './labels.tsx';
 import { type ScanAnswer, ScanBox } from './scanner.tsx';
-import { Dialog, Done, ErrorNote, Loading } from './ui.tsx';
+import { Cross, Dialog, Done, ErrorNote, Loading } from './ui.tsx';
 
 /** One pick list, made for a phone in one hand: scan, or tap. */
 
@@ -461,7 +461,7 @@ function PackForm(props: {
                     aria-label={t('documents.removeLine', { name: line.item })}
                     onClick={() => change(now.current.map((each, index) => (index === at ? new Map([...each].filter(([key]) => key !== line.id)) : each)))}
                   >
-                    ✕
+                    <Cross />
                   </button>
                 </span>
               </li>
