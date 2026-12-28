@@ -201,6 +201,22 @@
     "missing": "This link is not complete. Open it again from your email."
   },
   "nav": {
+    "groups": {
+      "billing": "Billing",
+      "orders": "Orders and quotations",
+      "delivery": "Delivery",
+      "customers": "Customers and staff",
+      "money": "Money",
+      "suppliers": "Suppliers",
+      "ordering": "Ordering",
+      "receiving": "Receiving and bills",
+      "returns": "Returns and claims",
+      "goods": "Goods",
+      "warehouse": "Warehouse work",
+      "changes": "Stock changes",
+      "setup": "Set-up"
+    },
+    "closeMenu": "Close menu",
     "users": "Users",
     "series": "Number series",
     "audit": "Audit log",

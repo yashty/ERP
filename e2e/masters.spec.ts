@@ -114,6 +114,7 @@ test('import items from Excel on a phone: match columns, fix a row, finish, and 
     ['Shampoo', 'Barrel', 99, 3305],
     ['Brush', 'PCS', 5, ''],
   ]);
+  await page.getByRole('button', { name: 'Menu' }).click();
   await page.getByRole('link', { name: 'Settings' }).click();
   await page.getByRole('link', { name: 'Excel import' }).click();
   await page.getByLabel('What is in the file?').selectOption({ label: 'Items' });
@@ -154,8 +155,11 @@ test('import items from Excel on a phone: match columns, fix a row, finish, and 
   test.setTimeout(180_000);
   const base = page.url().replace(/\/items.*/, '');
   for (const language of ['en', 'hi']) {
+    await page.locator('.menu-button').click();
     await page.locator('select').filter({ hasText: 'हिन्दी' }).selectOption(language);
     await expect(page.locator('html')).toHaveAttribute('lang', language);
+    await expectFits(page);
+    await page.keyboard.press('Escape');
     for (const name of PAGES) {
       await page.goto(`${base}/${name}`);
       await expect(page.locator('h1')).toBeVisible();

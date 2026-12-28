@@ -3,13 +3,14 @@ import type { Company, Permission } from '@erp/shared';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useParams, usePathname, useRouter } from 'next/navigation';
-import { type ReactNode, useEffect } from 'react';
+import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { Account } from '../../../components/account.tsx';
 import { AccountNote, SupportNote } from '../../../components/account-note.tsx';
 import { Bell } from '../../../components/bell.tsx';
 import { CompanyContext, NAV } from '../../../components/company.tsx';
 import { GlobalSearch } from '../../../components/search.tsx';
 import { SessionGate } from '../../../components/session.tsx';
+import { SideMenu, useWide } from '../../../components/side-menu.tsx';
 import { ErrorNote, Loading } from '../../../components/ui.tsx';
 import { UnsentNote } from '../../../components/unsent.tsx';
 import { useLoad } from '../../../lib/hooks.ts';
@@ -51,61 +52,80 @@ function Shell({ children }: { children: ReactNode }) {
     document.addEventListener('keydown', jump);
     return () => document.removeEventListener('keydown', jump);
   }, [sells, companyId, router]);
-  const current = sections.find(({ pages }) => pages.some((page) => `${path}/`.startsWith(`/c/${companyId}/${page.key}/`)));
+  const wide = useWide();
+  const [open, setMenuOpen] = useState(false);
+  // A window that grows wide shows the menu at the side, so nothing stays open over the page.
+  const menuOpen = open && !wide;
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const closeMenu = useCallback(() => setMenuOpen(false), []);
+  // Back to the button that opened the menu, once the page behind it can be used again.
+  const wasOpen = useRef(false);
+  useEffect(() => {
+    if (wasOpen.current && !menuOpen) menuButton.current?.focus();
+    wasOpen.current = menuOpen;
+  }, [menuOpen]);
+  const switcher = (
+    <Link href="/companies" className="small">
+      {t('companies.switch')}
+    </Link>
+  );
   return (
     <>
-      <header className="top">
+      <header className="top app-header" inert={menuOpen}>
         <div className="row between">
           <div className="row">
+            <button
+              type="button"
+              ref={menuButton}
+              className="menu-button"
+              aria-expanded={menuOpen}
+              aria-controls="side-menu"
+              onClick={() => setMenuOpen(true)}
+            >
+              <span aria-hidden>☰</span>
+              {t('nav.menu')}
+            </button>
             <strong>{company?.name}</strong>
-            <Link href="/companies" className="small">
-              {t('companies.switch')}
-            </Link>
+            {wide ? switcher : null}
           </div>
           {company ? <GlobalSearch companyId={companyId} /> : null}
           <div className="row">
             {company ? <Bell companyId={companyId} /> : null}
-            <Account />
+            {wide ? <Account /> : null}
           </div>
         </div>
-        <nav aria-label={t('nav.menu')}>
-          {sections.map(({ section, pages }) => (
-            <Link
-              key={section}
-              href={`/c/${companyId}/${pages[0]?.key}`}
-              aria-current={current?.section === section ? 'true' : undefined}
-            >
-              {t(`nav.sections.${section}`)}
-            </Link>
-          ))}
-        </nav>
-        {current && current.pages.length > 1 ? (
-          <nav className="second" aria-label={t(`nav.sections.${current.section}`)}>
-            {current.pages.map((page) => {
-              const href = `/c/${companyId}/${page.key}`;
-              return (
-                <Link key={page.key} href={href} aria-current={`${path}/`.startsWith(`${href}/`) ? 'page' : undefined}>
-                  {t(`nav.${'label' in page ? page.label : page.key}`)}
-                </Link>
-              );
-            })}
-          </nav>
-        ) : null}
       </header>
-      <main id="main">
-        {company ? (
-          <CompanyContext value={{ company, can, path: `/companies/${companyId}` }}>
-            <SupportNote />
-            <AccountNote />
-            <UnsentNote />
-            {children}
-          </CompanyContext>
-        ) : error ? (
-          <ErrorNote error={error} onRetry={reload} />
-        ) : (
-          <Loading />
-        )}
-      </main>
+      <div className="shell">
+        <SideMenu
+          companyId={companyId}
+          sections={sections}
+          path={path}
+          open={menuOpen}
+          onClose={closeMenu}
+          foot={
+            wide ? null : (
+              <>
+                {switcher}
+                <Account />
+              </>
+            )
+          }
+        />
+        <main id="main" inert={menuOpen}>
+          {company ? (
+            <CompanyContext value={{ company, can, path: `/companies/${companyId}` }}>
+              <SupportNote />
+              <AccountNote />
+              <UnsentNote />
+              {children}
+            </CompanyContext>
+          ) : error ? (
+            <ErrorNote error={error} onRetry={reload} />
+          ) : (
+            <Loading />
+          )}
+        </main>
+      </div>
     </>
   );
 }

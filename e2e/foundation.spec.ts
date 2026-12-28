@@ -43,11 +43,18 @@ test('sign up, create a company, invite a colleague, and see what each may do', 
   ravi = await register(inbox, ravi, clerk, 'Ravi Kumar');
   await ravi.getByRole('button', { name: 'Join' }).click();
   await expect(ravi.getByRole('heading', { name: 'Home' })).toBeVisible();
+  // On a phone the menu opens over the page, and closes once a page is picked.
+  await ravi.getByRole('button', { name: 'Menu' }).click();
   await ravi.getByRole('link', { name: 'Settings' }).click();
   await ravi.getByRole('link', { name: 'Number series' }).click();
+  await expect(ravi.getByRole('link', { name: 'Number series' })).toBeHidden();
   await expect(ravi.getByRole('heading', { name: 'Number series' })).toBeVisible();
   await expect(ravi.getByText(/^INV\/\d\d-\d\d\/00001$/)).toBeVisible();
+  await ravi.getByRole('button', { name: 'Menu' }).click();
+  await expect(ravi.getByRole('link', { name: 'Number series' })).toBeVisible();
   await expect(ravi.getByRole('link', { name: 'Users' })).toHaveCount(0);
+  await ravi.keyboard.press('Escape');
+  await expect(ravi.getByRole('button', { name: 'Menu' })).toBeFocused();
   await expect(ravi.getByRole('button', { name: 'Add series' })).toHaveCount(0);
   const overflow = await ravi.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(0);
