@@ -29,8 +29,8 @@ function SignIn() {
   if (error?.code === 'code_required' && !asksCode) setAsksCode(true);
   return (
     <AuthPage title={t('app.signIn')}>
-      <form className="panel stack" onSubmit={(event) => void submit(event)}>
-        <label className="field">
+      <form className="grid gap-4 rounded-lg border border-line bg-white p-5 *:min-w-0" onSubmit={(event) => void submit(event)}>
+        <label className="grid gap-1 font-semibold *:w-full *:font-normal">
           {t('users.email')}
           <input
             type="email"
@@ -48,7 +48,7 @@ function SignIn() {
           onChange={setPassword}
         />
         {asksCode ? (
-          <label className="field">
+          <label className="grid gap-1 font-semibold *:w-full *:font-normal">
             {t('auth.code')}
             <input
               required
@@ -57,7 +57,7 @@ function SignIn() {
               value={code}
               onChange={(event) => setCode(event.target.value)}
             />
-            <span className="small muted">{t('auth.codeHint')}</span>
+            <span className="text-[0.875rem] text-muted">{t('auth.codeHint')}</span>
           </label>
         ) : null}
         {error?.code === 'code_required' ? null : <ErrorNote error={error} />}
@@ -65,7 +65,7 @@ function SignIn() {
           {t('app.signIn')}
         </button>
       </form>
-      <div className="row between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <AuthLink to="forgot-password">{t('auth.forgot')}</AuthLink>
         <AuthLink to="sign-up">{t('app.signUp')}</AuthLink>
       </div>

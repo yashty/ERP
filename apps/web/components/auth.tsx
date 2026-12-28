@@ -16,8 +16,8 @@ export const useAppLocale = () => useLocale() as Locale;
 
 export function AuthPage({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <main id="main" className="narrow">
-      <div className="row between">
+    <main id="main" className="max-w-[520px] pt-[12vh]">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h1>{title}</h1>
         <LanguagePicker />
       </div>
@@ -41,8 +41,8 @@ export function PasswordField(props: {
   const t = useTranslations('auth');
   const [visible, setVisible] = useState(false);
   return (
-    <div className="stack tight">
-      <label className="field">
+    <div className="grid gap-1.5 *:min-w-0">
+      <label className="grid gap-1 font-semibold *:w-full *:font-normal">
         {props.label}
         <input
           type={visible ? 'text' : 'password'}
@@ -55,11 +55,11 @@ export function PasswordField(props: {
         />
       </label>
       {props.hint ? (
-        <p id="password-hint" className="small muted">
+        <p id="password-hint" className="text-[0.875rem] text-muted">
           {props.hint}
         </p>
       ) : null}
-      <label className="check">
+      <label className="flex min-h-9 items-center gap-2.5">
         <input type="checkbox" checked={visible} onChange={(event) => setVisible(event.target.checked)} />
         {t('show')}
       </label>
