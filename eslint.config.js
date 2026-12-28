@@ -3,7 +3,7 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-  { ignores: ['**/test-results/', '**/playwright-report/', '**/dist/', '**/.next/', '**/generated/', '**/next-env.d.ts'] },
+  { ignores: ['**/test-results/', '**/playwright-report/', '**/dist/', '**/.next/', '**/generated/', '**/next-env.d.ts', '.claude/'] },
   js.configs.recommended,
   {
     files: ['apps/web/public/sw.js'],
