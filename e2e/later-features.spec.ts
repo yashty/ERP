@@ -13,7 +13,7 @@ const go = async (page: Page, section: string, name: string) => {
 };
 const save = (page: Page) => page.getByRole('button', { name: 'Save', exact: true }).click();
 const pickParty = async (page: Page, text: string) => {
-  await page.getByRole('combobox', { name: 'Customer or supplier' }).fill(text);
+  await page.getByRole('combobox', { name: /^(Customer|Supplier)$/ }).fill(text);
   await page.getByRole('option', { name: new RegExp(text) }).click();
 };
 const addFan = async (page: Page, quantity: string, price: string) => {

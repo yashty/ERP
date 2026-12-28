@@ -693,6 +693,8 @@
     "system": "The system"
   },
   "fields": {
+    "customer": "Customer",
+    "supplier": "Supplier",
     "name": "Name",
     "gstin": "GSTIN",
     "gstTreatment": "GST type",
@@ -908,6 +910,8 @@
     "findSerial": "Serial number"
   },
   "hints": {
+    "customer": "Choose from the list.",
+    "supplier": "Choose from the list.",
     "name": "Enter a name of 2 to 200 letters.",
     "gstin": "Enter the 15-character GSTIN, or choose Unregistered.",
     "gstTreatment": "Use Registered, Composition, SEZ or Unregistered.",

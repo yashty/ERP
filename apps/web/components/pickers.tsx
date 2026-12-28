@@ -25,7 +25,7 @@ export function PartyField(props: {
   const { path } = useCompany();
   const { kind } = props;
   return (
-    <Field name={props.name ?? 'party'} span {...(props.wrong ? { wrong: true } : {})}>
+    <Field name={props.name ?? kind} span {...(props.wrong ? { wrong: true } : {})}>
       {(control) =>
         props.value ? (
           <div className="row between chosen">

@@ -693,6 +693,8 @@
     "system": "सिस्टम"
   },
   "fields": {
+    "customer": "ग्राहक",
+    "supplier": "सप्लायर",
     "name": "नाम",
     "gstin": "GSTIN",
     "gstTreatment": "GST का प्रकार",
@@ -908,6 +910,8 @@
     "findSerial": "सीरियल नंबर"
   },
   "hints": {
+    "customer": "सूची में से चुनें।",
+    "supplier": "सूची में से चुनें।",
     "name": "2 से 200 अक्षर का नाम लिखें।",
     "gstin": "15 अक्षर का GSTIN लिखें, या अनरजिस्टर्ड चुनें।",
     "gstTreatment": "Registered, Composition, SEZ या Unregistered लिखें।",
